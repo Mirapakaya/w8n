@@ -1,0 +1,8 @@
+{
+  "name": "KAC",
+  "description": "Use it, then lose it. No tracking, ever.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
