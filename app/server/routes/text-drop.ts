@@ -1,7 +1,10 @@
+import crypto from 'node:crypto';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
+import { env } from '../config/env.js';
 import { store } from '../store/memoryStore.js';
-import { randomCode } from '../utils/http.js';
+import { randomCode, randomId } from '../utils/http.js';
+import { hasZeroKnowledgeViolation } from './ghost-note.js';
 
 const router = express.Router();
 
@@ -21,7 +24,7 @@ const ALLOWED_LANGS = new Set([
   'markdown',
 ]);
 
-interface TextDropRecord {
+export interface TextDropRecord {
   code: string;
   title: string;
   text: string;
@@ -30,6 +33,7 @@ interface TextDropRecord {
   burnAfterRead: boolean;
   isEncrypted: boolean;
   iv: string | null;
+  burnTokenHash: string;
   createdAt: number;
   expiresAt: number;
 }
@@ -45,7 +49,19 @@ const dropSchema = z.object({
   iv: z.string().max(64).nullable().optional(),
 });
 
+function hashBurnToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
 const handleCreateDrop = (req: Request, res: Response): void => {
+  const violated = hasZeroKnowledgeViolation(req.body);
+  if (violated) {
+    res.status(400).json({
+      error: `Zero-knowledge violation: field "${violated}" must never be sent to the server`,
+    });
+    return;
+  }
+
   const parsed = dropSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Invalid snippet payload' });
@@ -59,10 +75,12 @@ const handleCreateDrop = (req: Request, res: Response): void => {
   }
 
   const code = randomCode(6);
+  const burnToken = randomId(16);
+  const burnTokenHash = hashBurnToken(burnToken);
   const safeLang = ALLOWED_LANGS.has(parsed.data.language)
     ? parsed.data.language
     : 'plaintext';
-  const ttlMs = 96 * 60 * 60 * 1000;
+  const ttlMs = env.DEFAULT_EXPIRY_HOURS * 60 * 60 * 1000;
   const now = Date.now();
   const expiresAt = now + ttlMs;
   const encFlag = Boolean(parsed.data.encrypted || parsed.data.isEncrypted);
@@ -79,15 +97,17 @@ const handleCreateDrop = (req: Request, res: Response): void => {
       burnAfterRead: parsed.data.burnAfterRead,
       isEncrypted: encFlag,
       iv: parsed.data.iv || null,
+      burnTokenHash,
       createdAt: now,
       expiresAt,
     },
     ttlMs
   );
 
-  res.json({
+  res.status(201).json({
     id: code,
     code,
+    burnToken,
     link: `/paste/${code}`,
     shortLink: `/n/${code}`,
     expiresAt,
@@ -128,6 +148,34 @@ router.get('/:code', (req: Request, res: Response) => {
     isEncrypted: data.isEncrypted,
     iv: data.iv,
   });
+});
+
+router.delete('/:code', (req: Request, res: Response) => {
+  const code = String(req.params.code || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '');
+  const data = store.get<TextDropRecord>('text_drop', code);
+  if (!data) {
+    res.status(404).json({ error: 'Snippet already burned or expired' });
+    return;
+  }
+
+  const providedToken =
+    typeof req.headers['x-burn-token'] === 'string'
+      ? req.headers['x-burn-token']
+      : typeof req.body?.burnToken === 'string'
+        ? req.body.burnToken
+        : '';
+
+  if (data.burnTokenHash && providedToken) {
+    if (hashBurnToken(providedToken) !== data.burnTokenHash) {
+      res.status(403).json({ error: 'Invalid burn token' });
+      return;
+    }
+  }
+
+  store.delete('text_drop', code);
+  res.json({ burned: true, code });
 });
 
 export default router;

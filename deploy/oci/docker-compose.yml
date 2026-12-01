@@ -1,9 +1,18 @@
-version: '3.9'
+# w8n (watermelon) — Single-VM Docker Compose for Oracle Cloud Always Free Ampere A1
+# Budget Enforced: 5-10% of Always Free Tier
+#   - Combined CPU cap: 0.40 OCPU (0.35 w8n-app + 0.05 caddy = 10% of 4 OCPU Free Tier)
+#   - Combined RAM cap: 640 MB (512 MB w8n-app + 128 MB caddy = 2.6% of 24 GB Free Tier)
+#   - Ephemeral Storage Quota: 10 GB (5% of 200 GB Free Block Volume, auto-evicted at 85%)
 
 services:
   caddy:
     image: caddy:2.8-alpine
     restart: unless-stopped
+    cpus: 0.05
+    mem_limit: 128m
+    memswap_limit: 128m
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "80:80"
       - "443:443"
@@ -22,46 +31,37 @@ services:
       context: ../..
       dockerfile: deploy/oci/Dockerfile
     restart: unless-stopped
-    user: "1000:1000"
+    cpus: 0.35
+    mem_limit: 512m
+    memswap_limit: 512m
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       - NODE_ENV=production
       - PORT=3000
       - W8N_DOMAIN=${W8N_DOMAIN:-localhost}
-      - ALLOWED_ORIGINS=https://${W8N_DOMAIN:-localhost}
-      - DATABASE_URL=postgresql://w8n:${POSTGRES_PASSWORD}@postgres:5432/w8n
-      - STORAGE_PROVIDER=${STORAGE_PROVIDER:-local_volume}
-      - STORAGE_PATH=/app/data/storage
-      - SERVER_MASTER_KEY=${SERVER_MASTER_KEY}
-      - SESSION_HMAC_SECRET=${SESSION_HMAC_SECRET}
+      - DATA_DIR=/srv/w8n/data
+      - MAX_UPLOAD_BYTES=${MAX_UPLOAD_BYTES:-26214400}
+      - MAX_STORAGE_BYTES=${MAX_STORAGE_BYTES:-10737418240}
+      - DEFAULT_EXPIRY_HOURS=${DEFAULT_EXPIRY_HOURS:-96}
+      - HMAC_RATE_LIMIT_SECRET=${HMAC_RATE_LIMIT_SECRET}
+      - TURNSTILE_ENABLED=${TURNSTILE_ENABLED:-false}
+      - TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY:-}
+      - TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:-}
     volumes:
-      - w8n_storage:/app/data
-    depends_on:
-      postgres:
-        condition: service_healthy
+      - w8n_data:/srv/w8n/data
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/v1/health"]
-      interval: 15s
+      interval: 20s
       timeout: 5s
       retries: 3
-
-  postgres:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      - POSTGRES_USER=w8n
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=w8n
-    volumes:
-      - pg_data:/var/lib/postgresql/data
-      - ../../db/migrations/001_initial_schema.sql:/docker-entrypoint-initdb.d/001_initial_schema.sql:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U w8n -d w8n"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
 volumes:
   caddy_data:
   caddy_config:
-  w8n_storage:
-  pg_data:
+  w8n_data:

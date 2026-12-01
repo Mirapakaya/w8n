@@ -1,3 +1,7 @@
+import { env } from '../config/env.js';
+import { FilesystemBlobStore } from './blobStore.js';
+import { SqliteStore } from './sqliteStore.js';
+
 export interface StoreRecord<T = unknown> {
   key: string;
   namespace: string;
@@ -16,7 +20,7 @@ export interface Store {
   ): StoreRecord<T>;
   delete(namespace: string, key: string): boolean;
   list<T = unknown>(namespace: string): StoreRecord<T>[];
-  sweep(): number;
+  sweep(now?: number): number;
 }
 
 const DEFAULT_TTL_MS = 96 * 60 * 60 * 1000; // 96 hours
@@ -51,7 +55,7 @@ export class InMemoryStore implements Store {
       namespace,
       value,
       createdAt: now,
-      expiresAt: now + Math.max(1000, ttlMs),
+      expiresAt: now + Math.max(1, ttlMs),
     };
     this.records.set(this.compositeKey(namespace, key), record);
     return record;
@@ -76,11 +80,10 @@ export class InMemoryStore implements Store {
     return out;
   }
 
-  public sweep(): number {
-    const now = Date.now();
+  public sweep(now: number = Date.now()): number {
     let purged = 0;
     for (const [ck, rec] of this.records.entries()) {
-      if (now > rec.expiresAt) {
+      if (now >= rec.expiresAt) {
         this.records.delete(ck);
         purged++;
       }
@@ -89,4 +92,9 @@ export class InMemoryStore implements Store {
   }
 }
 
-export const store: Store = new InMemoryStore();
+export const blobStore = new FilesystemBlobStore(
+  env.BLOB_DIR,
+  env.MAX_STORAGE_BYTES
+);
+
+export const store: Store = new SqliteStore(env.SQLITE_PATH, blobStore);

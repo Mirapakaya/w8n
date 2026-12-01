@@ -40,7 +40,8 @@ export const FileShare: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'send' | 'receive'>('send');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [enableE2ee, setEnableE2ee] = useState<boolean>(false);
+  // Zero-knowledge E2EE enabled by default
+  const [enableE2ee, setEnableE2ee] = useState<boolean>(true);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<{
     code: string;
@@ -48,6 +49,9 @@ export const FileShare: React.FC = () => {
     downloadUrl: string;
     fileName: string;
     size: number;
+    uploadedBytes: number;
+    compressed: boolean;
+    savedPercent: number;
     sha256: string;
     encrypted: boolean;
     qrDataUrl: string;
@@ -84,8 +88,10 @@ export const FileShare: React.FC = () => {
         throw new Error(data.error || 'Warp code not found or expired');
       }
       setRemoteInfo(data);
-    } catch (err: any) {
-      showToast(err?.message || 'Could not find file for that code', 'error');
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : 'Could not find file for that code';
+      showToast(msg, 'error');
     } finally {
       setIsFetchingInfo(false);
     }
@@ -105,6 +111,8 @@ export const FileShare: React.FC = () => {
       let uploadBlob: Blob = selectedFile;
       let secretKey = '';
       let ivB64 = '';
+      let compressed = false;
+      let savedPercent = 0;
 
       if (enableE2ee) {
         secretKey = await generateAesGcmKey();
@@ -113,6 +121,8 @@ export const FileShare: React.FC = () => {
           type: 'application/octet-stream',
         });
         ivB64 = enc.ivB64;
+        compressed = enc.compressed;
+        savedPercent = enc.savedPercent;
       }
 
       const fd = new FormData();
@@ -145,13 +155,22 @@ export const FileShare: React.FC = () => {
         downloadUrl: `${origin}/api/v1/share/download/${data.code}`,
         fileName: selectedFile.name,
         size: selectedFile.size,
+        uploadedBytes: uploadBlob.size,
+        compressed,
+        savedPercent,
         sha256: digest,
         encrypted: enableE2ee,
         qrDataUrl,
       });
-      showToast(`Warp Share code ${data.code} ready`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'File upload failed', 'error');
+      showToast(
+        compressed
+          ? `Warp code ${data.code} ready (Pre-E2EE Gzip saved ${savedPercent}%)`
+          : `Warp Share code ${data.code} ready`,
+        'success'
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'File upload failed';
+      showToast(msg, 'error');
     } finally {
       setIsUploading(false);
     }
@@ -191,8 +210,8 @@ export const FileShare: React.FC = () => {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast('Decrypted and downloaded locally', 'success');
-    } catch (err: any) {
+      showToast('Decrypted, decompressed & downloaded locally', 'success');
+    } catch {
       showToast('Decryption failed: check your #fragment key', 'error');
     } finally {
       setIsDownloading(false);
@@ -217,9 +236,11 @@ export const FileShare: React.FC = () => {
       <div className="border-b border-w8n-border pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex flex-wrap items-center gap-x-2">
-            <span className="text-[#10B981] font-semibold">SHA-256 Verified</span>
+            <span className="text-[#10B981] font-semibold">
+              Pre-E2EE Gzip + AES-256-GCM
+            </span>
             <span>·</span>
-            <span>Optional Client AES-256-GCM</span>
+            <span>SHA-256 Verified</span>
             <span>·</span>
             <span className="tabular-nums">96h Ephemeral Retention</span>
           </div>
@@ -227,7 +248,7 @@ export const FileShare: React.FC = () => {
             Warp Share
           </h1>
           <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
-            Transfer files up to 50 MB across devices via a 6-digit code or first-party link—no third-party domain rewrites.
+            Files are Gzip-compressed and AES-256-GCM encrypted in your browser before upload—minimizing bandwidth and disk usage on the 5–10% OCI Free-Tier slice.
           </p>
         </div>
 
@@ -291,6 +312,14 @@ export const FileShare: React.FC = () => {
                   {uploadResult.fileName} ({formatBytes(uploadResult.size)})
                 </span>
               </div>
+              {uploadResult.compressed && (
+                <div className="flex justify-between">
+                  <span className="text-w8n-muted">Pre-E2EE Compression:</span>
+                  <span className="text-[#10B981]">
+                    Saved {uploadResult.savedPercent}% ({formatBytes(uploadResult.uploadedBytes)} stored)
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-w8n-muted">SHA-256:</span>
                 <span className="text-[#10B981] truncate max-w-xs">
@@ -301,7 +330,7 @@ export const FileShare: React.FC = () => {
                 <span className="text-w8n-muted">Encryption:</span>
                 <span className="text-w8n-fg">
                   {uploadResult.encrypted
-                    ? 'Client AES-256-GCM (#fragment key)'
+                    ? 'Client Gzip + AES-256-GCM (#fragment key)'
                     : 'Standard TLS + Server Store'}
                 </span>
               </div>
@@ -367,7 +396,7 @@ export const FileShare: React.FC = () => {
                     {selectedFile.name}
                   </div>
                   <div className="text-xs font-mono text-[#10B981] tabular-nums">
-                    {formatBytes(selectedFile.size)} · Ready to transfer
+                    {formatBytes(selectedFile.size)} · Ready to compress & encrypt
                   </div>
                 </div>
               ) : (
@@ -376,7 +405,7 @@ export const FileShare: React.FC = () => {
                     Click to select a file for Warp Share
                   </div>
                   <div className="text-xs text-w8n-muted font-mono">
-                    Max 50 MB · All file types supported · 96h TTL
+                    Max 25 MB · Pre-E2EE Gzip Compression · 96h TTL
                   </div>
                 </div>
               )}
@@ -386,10 +415,10 @@ export const FileShare: React.FC = () => {
               <div className="space-y-0.5">
                 <div className="text-xs font-semibold text-w8n-fg flex items-center gap-1.5">
                   <Lock size={13} className="text-[#10B981]" />
-                  Encrypt file in-browser before upload (AES-256-GCM)
+                  Compress (Gzip) & Encrypt (AES-256-GCM) in-browser before upload
                 </div>
                 <div className="text-[11px] text-w8n-secondary">
-                  Generates a 256-bit key in the URL <code className="font-mono">#fragment</code> so the server stores only ciphertext.
+                  Compresses plaintext first, then encrypts with a 256-bit key in the URL <code className="font-mono">#fragment</code>.
                 </div>
               </div>
               <input
@@ -481,7 +510,7 @@ export const FileShare: React.FC = () => {
                 <Download size={15} />
                 <span>
                   {remoteInfo.encrypted
-                    ? 'Decrypt & Download File'
+                    ? 'Decrypt, Decompress & Download File'
                     : 'Download File'}
                 </span>
               </Button>

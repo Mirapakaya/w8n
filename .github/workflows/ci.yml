@@ -1,4 +1,4 @@
-name: w8n CI & Security Gate
+name: w8n CI, Security & Verification Gate
 
 on:
   push:
@@ -16,23 +16,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js from .nvmrc (Node 24)
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version-file: '.nvmrc'
 
-      - name: Secret Scan (Block Telegram Bot Tokens & Private Keys)
+      - name: Secret & Legacy Token Scan
         run: |
-          if grep -rnE '[0-9]{8,10}:[A-Za-z0-9_-]{35}|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY' app/ deploy/ db/ --exclude-dir=node_modules; then
-            echo "CRITICAL: Hardcoded secret detected!"
+          if grep -rnE '[0-9]{8,10}:[A-Za-z0-9_-]{35}|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY' app/ deploy/ docs/ --exclude-dir=node_modules; then
+            echo "CRITICAL: Hardcoded secret or Telegram token detected!"
             exit 1
           fi
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
-      - name: Run Unit & Security Regression Tests
-        run: npx --yes tsx --test app/tests/w8n.test.ts
-
-      - name: Build Production Bundle
-        run: npm run build
+      - name: Run Full Verification Gate (typecheck + lint + test + build)
+        run: npm run verify

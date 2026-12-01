@@ -39,6 +39,12 @@ export const TempNotes: React.FC = () => {
   const [maxReads, setMaxReads] = useState<number>(1);
   const [isCreating, setIsCreating] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
+  const [compressionStats, setCompressionStats] = useState<{
+    rawBytes: number;
+    payloadBytes: number;
+    compressed: boolean;
+    savedPercent: number;
+  } | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -60,7 +66,7 @@ export const TempNotes: React.FC = () => {
       const hashKey = window.location.hash.replace(/^#/, '');
       if (hashKey) setManualKey(hashKey);
       peekGhostNote(id)
-        .then((meta: any) => {
+        .then((meta) => {
           setNoteMeta({
             exists: Boolean(meta?.exists),
             readsLeft: meta?.readsLeft,
@@ -92,6 +98,12 @@ export const TempNotes: React.FC = () => {
         ttlMs: ttlHours * 60 * 60 * 1000,
       });
       setShareUrl(res.shareUrl);
+      setCompressionStats({
+        rawBytes: res.rawBytes,
+        payloadBytes: res.payloadBytes,
+        compressed: res.compressed,
+        savedPercent: res.savedPercent,
+      });
       try {
         const qr = await QRCode.toDataURL(res.shareUrl, {
           width: 220,
@@ -102,9 +114,15 @@ export const TempNotes: React.FC = () => {
       } catch {
         setQrDataUrl('');
       }
-      showToast('Encrypted in browser. Full 256-bit key placed in URL #fragment.', 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to create Ghost Note', 'error');
+      showToast(
+        res.compressed
+          ? `Compressed (${res.savedPercent}% saved) & AES-256-GCM encrypted in browser.`
+          : 'Encrypted in browser. Full 256-bit key placed in URL #fragment.',
+        'success'
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to create Ghost Note';
+      showToast(msg, 'error');
     } finally {
       setIsCreating(false);
     }
@@ -128,11 +146,12 @@ export const TempNotes: React.FC = () => {
           : `Note decrypted (${result.readsLeft} reads remaining).`,
         'success'
       );
-    } catch (err: any) {
-      setReadError(
-        err?.message ||
-          'Decryption failed. The key may be invalid or the note was already burned.'
-      );
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Decryption failed. The key may be invalid or the note was already burned.';
+      setReadError(msg);
     } finally {
       setIsDecrypting(false);
     }
@@ -148,6 +167,7 @@ export const TempNotes: React.FC = () => {
   const resetCreator = () => {
     setText('');
     setShareUrl('');
+    setCompressionStats(null);
     setQrDataUrl('');
     navigate('/notes');
   };
@@ -157,7 +177,9 @@ export const TempNotes: React.FC = () => {
       {/* Header & Crypto Boundary Bar */}
       <div className="border-b border-w8n-border pb-4">
         <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex flex-wrap items-center gap-x-2">
-          <span className="text-[#10B981] font-semibold">Client WebCrypto AES-256-GCM</span>
+          <span className="text-[#10B981] font-semibold">
+            Pre-E2EE Gzip + WebCrypto AES-256-GCM
+          </span>
           <span>·</span>
           <span>256-bit Key in URL #fragment</span>
           <span>·</span>
@@ -167,7 +189,7 @@ export const TempNotes: React.FC = () => {
           Ghost Note
         </h1>
         <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
-          Your plaintext is encrypted in browser memory before transmission. The server stores only ciphertext + IV and destroys it immediately upon reaching the read limit.
+          Your plaintext is Gzip-compressed and AES-256-GCM encrypted in browser memory before transmission. The server stores only compact ciphertext + IV and destroys it immediately upon reaching the read limit.
         </p>
       </div>
 
@@ -200,7 +222,7 @@ export const TempNotes: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-mono text-[#10B981] flex items-center gap-1.5">
                   <ShieldCheck size={15} />
-                  Decrypted locally via WebCrypto AES-256-GCM
+                  Decrypted & decompressed locally via WebCrypto AES-256-GCM
                 </span>
                 <span className="text-xs font-mono text-[#F43F5E] flex items-center gap-1">
                   <Flame size={13} />
@@ -286,13 +308,16 @@ export const TempNotes: React.FC = () => {
       ) : shareUrl ? (
         /* Mode B: Share Link Generated */
         <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[#10B981] text-xs font-mono">
               <ShieldCheck size={16} />
               <span>Ciphertext stored · Secret key isolated in #fragment</span>
             </div>
             <span className="text-xs font-mono text-w8n-muted tabular-nums">
               Max Reads: {maxReads} · TTL: {ttlHours}h
+              {compressionStats?.compressed
+                ? ` · Gzip saved ${compressionStats.savedPercent}% (${compressionStats.rawBytes}B → ${compressionStats.payloadBytes}B)`
+                : ''}
             </span>
           </div>
 
@@ -439,7 +464,7 @@ export const TempNotes: React.FC = () => {
 
           <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-w8n-border">
             <div className="text-[11px] font-mono text-w8n-muted">
-              Algorithm: <span className="text-w8n-fg">AES-256-GCM</span> · 96-bit CSPRNG IV
+              Pipeline: <span className="text-w8n-fg">Gzip → AES-256-GCM</span> · 96-bit CSPRNG IV
             </div>
             <Button
               type="submit"
@@ -448,7 +473,7 @@ export const TempNotes: React.FC = () => {
               data-testid="encrypt-ghost-btn"
             >
               <Flame size={15} />
-              <span>Encrypt & Generate #fragment Link</span>
+              <span>Compress, Encrypt & Generate #fragment Link</span>
             </Button>
           </div>
         </form>

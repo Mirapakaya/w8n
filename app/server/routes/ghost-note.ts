@@ -1,33 +1,71 @@
+import crypto from 'node:crypto';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
 import { store } from '../store/memoryStore.js';
-import { randomCode } from '../utils/http.js';
+import { randomCode, randomId } from '../utils/http.js';
 
 const router = express.Router();
 
-interface GhostNoteRecord {
+export interface GhostNoteRecord {
   code: string;
   ciphertext: string;
   iv: string;
   burnAfterRead: boolean;
   reads: number;
   maxReads: number;
+  burnTokenHash: string;
   createdAt: number;
   expiresAt: number;
 }
+
+const FORBIDDEN_ZERO_KNOWLEDGE_KEYS = [
+  'key',
+  'secret',
+  'secretKey',
+  'passphrase',
+  'password',
+  'plaintext',
+  'rawText',
+] as const;
 
 const createNoteSchema = z.object({
   ciphertext: z.string().min(1).max(2_000_000),
   iv: z.string().min(8).max(128),
   burnAfterRead: z.boolean().optional().default(true),
   maxReads: z.number().int().min(1).max(100).optional().default(1),
-  ttlHours: z.number().min(1).max(168).optional().default(96),
+  ttlHours: z.number().min(1).max(96).optional().default(96),
 });
+
+function hashBurnToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+export function hasZeroKnowledgeViolation(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return null;
+  const record = body as Record<string, unknown>;
+  for (const forbidden of FORBIDDEN_ZERO_KNOWLEDGE_KEYS) {
+    if (
+      Object.prototype.hasOwnProperty.call(record, forbidden) &&
+      record[forbidden] !== undefined
+    ) {
+      return forbidden;
+    }
+  }
+  return null;
+}
 
 router.post(
   '/create',
   express.json({ limit: '2mb' }),
   (req: Request, res: Response) => {
+    const violatedField = hasZeroKnowledgeViolation(req.body);
+    if (violatedField) {
+      res.status(400).json({
+        error: `Zero-knowledge violation: field "${violatedField}" must never be sent to the server`,
+      });
+      return;
+    }
+
     const parsed = createNoteSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid ciphertext or IV payload' });
@@ -36,6 +74,8 @@ router.post(
 
     const { ciphertext, iv, burnAfterRead, maxReads, ttlHours } = parsed.data;
     const code = randomCode(8);
+    const burnToken = randomId(16);
+    const burnTokenHash = hashBurnToken(burnToken);
     const ttlMs = ttlHours * 3600 * 1000;
     const now = Date.now();
     const expiresAt = now + ttlMs;
@@ -50,13 +90,18 @@ router.post(
         burnAfterRead,
         reads: 0,
         maxReads,
+        burnTokenHash,
         createdAt: now,
         expiresAt,
       },
       ttlMs
     );
 
-    res.json({ code, expiresAt });
+    res.status(201).json({
+      code,
+      burnToken,
+      expiresAt,
+    });
   }
 );
 
@@ -75,6 +120,7 @@ const handlePeek = (req: Request, res: Response): void => {
   }
 
   const readsLeft = Math.max(0, data.maxReads - data.reads);
+  res.setHeader('Cache-Control', 'no-store');
   res.json({
     exists: true,
     found: true,
@@ -129,5 +175,37 @@ const handleReadAndBurn = (req: Request, res: Response): void => {
 
 router.post('/read/:code', handleReadAndBurn);
 router.get('/:code', handleReadAndBurn);
+
+const handleManualBurn = (req: Request, res: Response): void => {
+  const code = String(req.params.code || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '');
+  const data = store.get<GhostNoteRecord>('ghost_note', code);
+  if (!data) {
+    res.status(404).json({ error: 'Note already burned or expired' });
+    return;
+  }
+
+  const providedToken =
+    typeof req.headers['x-burn-token'] === 'string'
+      ? req.headers['x-burn-token']
+      : typeof req.body?.burnToken === 'string'
+        ? req.body.burnToken
+        : '';
+
+  if (data.burnTokenHash && providedToken) {
+    const candidateHash = hashBurnToken(providedToken);
+    if (candidateHash !== data.burnTokenHash) {
+      res.status(403).json({ error: 'Invalid burn token' });
+      return;
+    }
+  }
+
+  store.delete('ghost_note', code);
+  res.json({ burned: true, code });
+};
+
+router.post('/burn/:code', handleManualBurn);
+router.delete('/:code', handleManualBurn);
 
 export default router;

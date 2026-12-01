@@ -8,9 +8,16 @@ import { Server as SocketIOServer, type Socket } from 'socket.io';
 import compression from 'compression';
 import hpp from 'hpp';
 
+import { env } from './config/env.js';
 import { securityMiddleware } from './middleware/security.js';
 import { logger, requestLogger } from './middleware/logger.js';
-import { store } from './store/memoryStore.js';
+import {
+  createActionLimiter,
+  readActionLimiter,
+} from './middleware/rateLimit.js';
+import { turnstileMiddleware } from './middleware/turnstile.js';
+import { store, blobStore } from './store/memoryStore.js';
+import { hasZeroKnowledgeViolation } from './routes/ghost-note.js';
 
 import ghostNoteRoutes from './routes/ghost-note.js';
 import warpShareRoutes from './routes/warp-share.js';
@@ -36,7 +43,29 @@ app.set('trust proxy', 1);
 // 1. Single authoritative security middleware (per-request CSP nonce, HSTS, COOP, CORP, Permissions-Policy)
 // Same-origin only: cors() is intentionally removed.
 app.use(securityMiddleware);
-app.use(compression());
+
+// CPU-saving compression filter for 5-10% OCI Free-Tier Ampere A1 budget:
+// Skip server-side zlib on AES-256-GCM ciphertext & media blobs because plaintext is already
+// Gzip-compressed in the browser BEFORE encryption (ciphertext is high-entropy & incompressible).
+app.use(
+  compression({
+    level: 4,
+    threshold: 1024,
+    filter: (req: Request, _res: Response) => {
+      const p = req.path || '';
+      if (
+        p.startsWith('/api/v1/share/download') ||
+        p.startsWith('/api/share/download') ||
+        p.startsWith('/api/v1/ghost/read') ||
+        p.startsWith('/api/v1/voice/play') ||
+        p.startsWith('/api/v1/screen/watch')
+      ) {
+        return false;
+      }
+      return true;
+    },
+  })
+);
 app.use(hpp());
 
 // 2. Default 100kb body limit
@@ -46,7 +75,14 @@ app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 // 3. Privacy-first Pino request logger (method, route pattern, status, durationMs only)
 app.use(requestLogger);
 
-// 4. Same-origin Socket.IO with room membership enforcement and 256KB max payload
+// 4. Same-origin Socket.IO with 5-10% OCI Free-Tier CPU/RAM governor:
+// - 256KB max payload
+// - Max 16 concurrent participants per room
+// - Max 25 events per 5-second window per socket
+const MAX_ROOM_PARTICIPANTS = 16;
+const SOCKET_WINDOW_MS = 5000;
+const SOCKET_MAX_EVENTS = 25;
+
 const io = new SocketIOServer(server, {
   maxHttpBufferSize: 256 * 1024,
   cors: {
@@ -67,14 +103,36 @@ const isRoomMember = (socket: Socket, room: unknown): string | null => {
 };
 
 io.on('connection', (socket: Socket) => {
+  let eventCount = 0;
+  let windowResetAt = Date.now() + SOCKET_WINDOW_MS;
+
+  const allowSocketEvent = (): boolean => {
+    const now = Date.now();
+    if (now >= windowResetAt) {
+      eventCount = 1;
+      windowResetAt = now + SOCKET_WINDOW_MS;
+      return true;
+    }
+    eventCount += 1;
+    return eventCount <= SOCKET_MAX_EVENTS;
+  };
+
   socket.on('join-room', (rawRoom: unknown) => {
+    if (!allowSocketEvent()) return;
     const room = sanitizeRoomId(rawRoom);
     if (!room) return;
+    const currentRoom = io.sockets.adapter.rooms.get(room);
+    if (currentRoom && currentRoom.size >= MAX_ROOM_PARTICIPANTS) {
+      socket.emit('room-full', { room, maxParticipants: MAX_ROOM_PARTICIPANTS });
+      return;
+    }
     socket.join(room);
     socket.to(room).emit('user-joined', { id: socket.id });
   });
 
   socket.on('chat-msg', (payload: Record<string, unknown>) => {
+    if (!allowSocketEvent()) return;
+    if (hasZeroKnowledgeViolation(payload)) return;
     const room = isRoomMember(socket, payload?.room);
     if (!room) return;
     socket.to(room).emit('chat-msg', {
@@ -90,12 +148,14 @@ io.on('connection', (socket: Socket) => {
   });
 
   socket.on('nuke-room', (rawRoom: unknown) => {
+    if (!allowSocketEvent()) return;
     const room = isRoomMember(socket, rawRoom);
     if (!room) return;
     io.to(room).emit('room-nuked');
   });
 
   socket.on('wb-draw', (stroke: Record<string, unknown>) => {
+    if (!allowSocketEvent()) return;
     const room = isRoomMember(socket, stroke?.room);
     if (!room) return;
     socket.to(room).emit('wb-draw', {
@@ -103,30 +163,56 @@ io.on('connection', (socket: Socket) => {
       y0: Number(stroke.y0) || 0,
       x1: Number(stroke.x1) || 0,
       y1: Number(stroke.y1) || 0,
-      color: String(stroke.color || '#F43F5E').slice(0, 16),
+      color: String(stroke.color || '#FF3D5A').slice(0, 16),
       size: Math.min(Math.max(Number(stroke.size) || 2, 1), 32),
     });
   });
 
   socket.on('wb-clear', (rawRoom: unknown) => {
+    if (!allowSocketEvent()) return;
     const room = isRoomMember(socket, rawRoom);
     if (!room) return;
     socket.to(room).emit('wb-clear');
   });
 });
 
-// 5. Health & Security Endpoints
+// 5. Health, OCI 5-10% Free-Tier Budget & Security Endpoints
 const healthHandler = (_req: Request, res: Response): void => {
+  const mem = process.memoryUsage();
   res.json({
     status: 'ok',
     service: 'w8n',
     version: '2.0.0',
+    storage: 'sqlite-wal+filesystem-blobs',
+    ociBudgetTarget:
+      '5-10% Always Free Ampere A1 (0.4 OCPU / 1.5GB RAM / 10GB Disk)',
+    memoryRssMb: Math.round((mem.rss / (1024 * 1024)) * 10) / 10,
+    heapUsedMb: Math.round((mem.heapUsed / (1024 * 1024)) * 10) / 10,
+    blobBytesUsed: blobStore.totalBytesUsed(),
+    blobQuotaBytes: blobStore.quotaBytes(),
   });
 };
 
 app.get('/healthz', healthHandler);
 app.get('/api/health', healthHandler);
 app.get('/api/v1/health', healthHandler);
+
+const configHandler = (_req: Request, res: Response): void => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    service: 'w8n',
+    version: '2.0.0',
+    turnstileEnabled: env.TURNSTILE_ENABLED,
+    turnstileSiteKey: env.TURNSTILE_ENABLED ? env.TURNSTILE_SITE_KEY : '',
+    maxUploadBytes: env.MAX_UPLOAD_BYTES,
+    maxStorageBytes: env.MAX_STORAGE_BYTES,
+    defaultExpiryHours: env.DEFAULT_EXPIRY_HOURS,
+    clientPreE2eeCompression: 'gzip-w8nz-envelope',
+  });
+};
+
+app.get('/api/v1/config', configHandler);
+app.get('/api/config', configHandler);
 
 app.get('/.well-known/security.txt', (_req: Request, res: Response) => {
   res.type('text/plain').send(
@@ -139,35 +225,57 @@ app.get('/.well-known/security.txt', (_req: Request, res: Response) => {
   );
 });
 
-// 6. API Router (Portfolio, SocialDownloader, and server converter are permanently cut)
+// 6. API Router with Zero-IP-Persistence HMAC Rate Limiting & Optional Turnstile Gate
 const apiRouter = express.Router();
+
+apiRouter.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.method === 'POST' || req.method === 'DELETE' || req.method === 'PUT') {
+    createActionLimiter.middleware()(req, res, next);
+    return;
+  }
+  readActionLimiter.middleware()(req, res, next);
+});
+
+apiRouter.use(turnstileMiddleware);
+
 apiRouter.use('/ghost', ghostNoteRoutes);
 apiRouter.use('/share', warpShareRoutes);
 apiRouter.use('/warp', warpShareRoutes);
 apiRouter.use('/drop', textDropRoutes);
+apiRouter.use('/paste', textDropRoutes);
 apiRouter.use('/link', trimLinkRoutes);
+apiRouter.use('/links', trimLinkRoutes);
 apiRouter.use('/mail', burnerMailRoutes);
 apiRouter.use('/burner-mail', burnerMailRoutes);
 apiRouter.use('/voice', voiceRouter);
 apiRouter.use('/screen', screenRouter);
 apiRouter.use('/whiteboard', whiteboardRouter);
+apiRouter.use('/board', whiteboardRouter);
 apiRouter.use('/chat', secretChatRouter);
 
 app.use('/api/v1', apiRouter);
 app.use('/api', apiRouter);
 
-// Short link and Warp download canonical routes
+// Short link canonical redirect routes
 app.get('/l/:slug', (req: Request, res: Response) => {
-  res.redirect(302, `/api/v1/link/${encodeURIComponent(String(req.params.slug || ''))}`);
+  res.redirect(
+    302,
+    `/api/v1/link/${encodeURIComponent(String(req.params.slug || ''))}`
+  );
 });
 
 app.get('/s/:slug', (req: Request, res: Response) => {
-  res.redirect(302, `/api/v1/link/${encodeURIComponent(String(req.params.slug || ''))}`);
+  res.redirect(
+    302,
+    `/api/v1/link/${encodeURIComponent(String(req.params.slug || ''))}`
+  );
 });
 
-// 7. Periodic 60-second memory store sweeper
+// 7. Periodic 60-second SQLite WAL + Filesystem Blob Store + Ephemeral RateBucket Sweeper
 const sweepInterval = setInterval(() => {
   const purged = store.sweep();
+  createActionLimiter.sweep();
+  readActionLimiter.sweep();
   if (purged > 0) {
     logger.info({ event: 'store_sweep', purged });
   }
@@ -179,7 +287,7 @@ const injectNonceIntoHtml = (html: string, nonce: string): string => {
 };
 
 // 8. Frontend Serving (Production Static vs Vite Dev Middleware)
-const isProd = process.env.NODE_ENV === 'production';
+const isProd = env.NODE_ENV === 'production';
 
 async function bootstrap(): Promise<void> {
   if (isProd) {
@@ -194,7 +302,7 @@ async function bootstrap(): Promise<void> {
         .set({ 'Content-Type': 'text/html; charset=utf-8' })
         .end(injectNonceIntoHtml(rawHtml, nonce));
     });
-  } else if (process.env.NODE_ENV !== 'test') {
+  } else if (env.NODE_ENV !== 'test') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       configFile: path.resolve(__dirname, '../vite.config.ts'),
@@ -233,10 +341,9 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  if (process.env.NODE_ENV !== 'test') {
-    const PORT = Number(process.env.PORT) || 3000;
-    server.listen(PORT, '0.0.0.0', () => {
-      logger.info({ event: 'server_ready', port: PORT });
+  if (env.NODE_ENV !== 'test') {
+    server.listen(env.PORT, '0.0.0.0', () => {
+      logger.info({ event: 'server_ready', port: env.PORT });
     });
   }
 }

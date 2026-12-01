@@ -1,5 +1,6 @@
-// Genuine WebCrypto AES-256-GCM & PBKDF2-SHA256 E2EE Library for w8n
-// Works in both Browser (window.crypto.subtle) and Node.js 20+ (globalThis.crypto.subtle)
+// Genuine WebCrypto AES-256-GCM, PBKDF2-SHA256 & Pre-Encryption Gzip E2EE Engine for w8n
+// Works identically in Browser (window.crypto.subtle + CompressionStream) and Node.js 20+
+// Offloads 100% of compression & encryption CPU from the OCI Always Free VM to the client.
 
 const getSubtle = (): SubtleCrypto => {
   if (typeof globalThis !== 'undefined' && globalThis.crypto?.subtle) {
@@ -56,6 +57,174 @@ export const base64ToBytes = (base64: string): Uint8Array => {
   }
   return bytes;
 };
+
+// Pre-Encryption Compression Envelope ("W8NZ" + 1-byte flag)
+// Compressing BEFORE AES-256-GCM is mandatory because encrypted ciphertext is high-entropy
+// and incompressible by HTTP/Caddy gzip.
+const W8NZ_MAGIC = [0x57, 0x38, 0x4e, 0x5a] as const; // "W8NZ"
+const FLAG_RAW_ESCAPED = 0x00;
+const FLAG_GZIP = 0x01;
+const MAX_DECOMPRESSED_BYTES = 100 * 1024 * 1024; // 100 MB decompression bomb guard
+
+function startsWithMagic(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 4 &&
+    bytes[0] === W8NZ_MAGIC[0] &&
+    bytes[1] === W8NZ_MAGIC[1] &&
+    bytes[2] === W8NZ_MAGIC[2] &&
+    bytes[3] === W8NZ_MAGIC[3]
+  );
+}
+
+export async function gzipCompressRaw(input: Uint8Array): Promise<Uint8Array> {
+  if (typeof CompressionStream === 'undefined') {
+    return input;
+  }
+  const cs = new CompressionStream('gzip');
+  const writer = cs.writable.getWriter();
+  await writer.write(input as unknown as BufferSource);
+  await writer.close();
+
+  const reader = cs.readable.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      chunks.push(value);
+      total += value.byteLength;
+    }
+  }
+
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+export async function gzipDecompressRaw(
+  compressed: Uint8Array,
+  maxBytes: number = MAX_DECOMPRESSED_BYTES
+): Promise<Uint8Array> {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('DecompressionStream API is unavailable');
+  }
+  const ds = new DecompressionStream('gzip');
+  const writer = ds.writable.getWriter();
+  const writePromise = writer
+    .write(compressed as unknown as BufferSource)
+    .then(() => writer.close());
+
+  const reader = ds.readable.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel('Decompression quota exceeded');
+        throw new Error('Decompressed payload exceeds safety limit');
+      }
+      chunks.push(value);
+    }
+  }
+
+  await writePromise;
+
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+export interface CompressionEnvelopeResult {
+  envelopeBytes: Uint8Array;
+  rawBytes: number;
+  payloadBytes: number;
+  compressed: boolean;
+  savedPercent: number;
+}
+
+export async function packCompressedEnvelope(
+  raw: Uint8Array
+): Promise<CompressionEnvelopeResult> {
+  const rawLen = raw.byteLength;
+
+  if (rawLen >= 72 && typeof CompressionStream !== 'undefined') {
+    try {
+      const gz = await gzipCompressRaw(raw);
+      if (gz.byteLength + 5 < rawLen) {
+        const envelope = new Uint8Array(5 + gz.byteLength);
+        envelope.set(W8NZ_MAGIC, 0);
+        envelope[4] = FLAG_GZIP;
+        envelope.set(gz, 5);
+        const savedPercent = Math.max(
+          1,
+          Math.round(((rawLen - envelope.byteLength) / rawLen) * 100)
+        );
+        return {
+          envelopeBytes: envelope,
+          rawBytes: rawLen,
+          payloadBytes: envelope.byteLength,
+          compressed: true,
+          savedPercent,
+        };
+      }
+    } catch {
+      // Fallback to raw if stream fails
+    }
+  }
+
+  if (startsWithMagic(raw)) {
+    const escaped = new Uint8Array(5 + rawLen);
+    escaped.set(W8NZ_MAGIC, 0);
+    escaped[4] = FLAG_RAW_ESCAPED;
+    escaped.set(raw, 5);
+    return {
+      envelopeBytes: escaped,
+      rawBytes: rawLen,
+      payloadBytes: escaped.byteLength,
+      compressed: false,
+      savedPercent: 0,
+    };
+  }
+
+  return {
+    envelopeBytes: raw,
+    rawBytes: rawLen,
+    payloadBytes: rawLen,
+    compressed: false,
+    savedPercent: 0,
+  };
+}
+
+export async function unpackCompressedEnvelope(
+  decrypted: Uint8Array
+): Promise<Uint8Array> {
+  if (!startsWithMagic(decrypted) || decrypted.byteLength < 5) {
+    return decrypted;
+  }
+  const flag = decrypted[4];
+  const body = decrypted.subarray(5);
+  if (flag === FLAG_GZIP) {
+    return gzipDecompressRaw(body);
+  }
+  if (flag === FLAG_RAW_ESCAPED) {
+    return body;
+  }
+  return decrypted;
+}
 
 export async function generateKey(): Promise<CryptoKey> {
   return getSubtle().generateKey(
@@ -115,17 +284,29 @@ export async function deriveKeyFromPassphrase(
 export async function encryptText(
   cryptoKey: CryptoKey,
   plaintext: string
-): Promise<{ ciphertext: string; iv: string }> {
+): Promise<{
+  ciphertext: string;
+  iv: string;
+  rawBytes: number;
+  payloadBytes: number;
+  compressed: boolean;
+  savedPercent: number;
+}> {
   const iv = getRandomBytes(12);
-  const encoded = new TextEncoder().encode(plaintext);
+  const rawEncoded = new TextEncoder().encode(plaintext);
+  const packed = await packCompressedEnvelope(rawEncoded);
   const ciphertext = await getSubtle().encrypt(
     { name: 'AES-GCM', iv: iv as unknown as BufferSource },
     cryptoKey,
-    encoded
+    packed.envelopeBytes as unknown as BufferSource
   );
   return {
     ciphertext: bytesToBase64(new Uint8Array(ciphertext)),
     iv: bytesToBase64(iv),
+    rawBytes: packed.rawBytes,
+    payloadBytes: packed.payloadBytes,
+    compressed: packed.compressed,
+    savedPercent: packed.savedPercent,
   };
 }
 
@@ -141,17 +322,32 @@ export async function decryptText(
     cryptoKey,
     ciphertextBytes as unknown as BufferSource
   );
-  return new TextDecoder().decode(decrypted);
+  const unpacked = await unpackCompressedEnvelope(new Uint8Array(decrypted));
+  return new TextDecoder().decode(unpacked);
 }
 
 export async function encryptTextAesGcm(
   plaintext: string,
   keyBase64: string | CryptoKey
-): Promise<{ ciphertextB64: string; ivB64: string }> {
+): Promise<{
+  ciphertextB64: string;
+  ivB64: string;
+  rawBytes: number;
+  payloadBytes: number;
+  compressed: boolean;
+  savedPercent: number;
+}> {
   const cryptoKey =
     typeof keyBase64 === 'string' ? await importKey(keyBase64) : keyBase64;
-  const { ciphertext, iv } = await encryptText(cryptoKey, plaintext);
-  return { ciphertextB64: ciphertext, ivB64: iv };
+  const res = await encryptText(cryptoKey, plaintext);
+  return {
+    ciphertextB64: res.ciphertext,
+    ivB64: res.iv,
+    rawBytes: res.rawBytes,
+    payloadBytes: res.payloadBytes,
+    compressed: res.compressed,
+    savedPercent: res.savedPercent,
+  };
 }
 
 export async function decryptTextAesGcm(
@@ -167,18 +363,30 @@ export async function decryptTextAesGcm(
 export async function encryptBytesAesGcm(
   rawBytes: Uint8Array,
   keyBase64: string | CryptoKey
-): Promise<{ ciphertextBytes: Uint8Array; ivB64: string }> {
+): Promise<{
+  ciphertextBytes: Uint8Array;
+  ivB64: string;
+  rawBytes: number;
+  payloadBytes: number;
+  compressed: boolean;
+  savedPercent: number;
+}> {
   const cryptoKey =
     typeof keyBase64 === 'string' ? await importKey(keyBase64) : keyBase64;
   const iv = getRandomBytes(12);
+  const packed = await packCompressedEnvelope(rawBytes);
   const cipherBuf = await getSubtle().encrypt(
     { name: 'AES-GCM', iv: iv as unknown as BufferSource },
     cryptoKey,
-    rawBytes as unknown as BufferSource
+    packed.envelopeBytes as unknown as BufferSource
   );
   return {
     ciphertextBytes: new Uint8Array(cipherBuf),
     ivB64: bytesToBase64(iv),
+    rawBytes: packed.rawBytes,
+    payloadBytes: packed.payloadBytes,
+    compressed: packed.compressed,
+    savedPercent: packed.savedPercent,
   };
 }
 
@@ -195,17 +403,27 @@ export async function decryptBytesAesGcm(
     cryptoKey,
     ciphertextBytes as unknown as BufferSource
   );
-  return new Uint8Array(plainBuf);
+  return unpackCompressedEnvelope(new Uint8Array(plainBuf));
 }
 
 export async function encryptWithPassphrase(
   plaintext: string,
   passphrase: string,
   saltString = 'w8n-room-salt'
-): Promise<{ ciphertextB64: string; ivB64: string }> {
+): Promise<{
+  ciphertextB64: string;
+  ivB64: string;
+  compressed: boolean;
+  savedPercent: number;
+}> {
   const key = await deriveKeyFromPassphrase(passphrase, saltString);
-  const { ciphertext, iv } = await encryptText(key, plaintext);
-  return { ciphertextB64: ciphertext, ivB64: iv };
+  const res = await encryptText(key, plaintext);
+  return {
+    ciphertextB64: res.ciphertext,
+    ivB64: res.iv,
+    compressed: res.compressed,
+    savedPercent: res.savedPercent,
+  };
 }
 
 export async function decryptWithPassphrase(
@@ -218,7 +436,9 @@ export async function decryptWithPassphrase(
   return decryptText(key, ciphertextB64, ivB64);
 }
 
-export async function sha256Hex(inputBytes: Uint8Array | string): Promise<string> {
+export async function sha256Hex(
+  inputBytes: Uint8Array | string
+): Promise<string> {
   const bytes =
     inputBytes instanceof Uint8Array
       ? inputBytes

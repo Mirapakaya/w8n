@@ -251,6 +251,12 @@ const AppShell: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-w8n-canvas text-w8n-fg">
+      <a
+        href="#w8n-main-workspace"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#FF3D5A] focus:text-white focus:font-mono focus:text-xs"
+      >
+        Skip to main workspace
+      </a>
       <header className="sticky top-0 z-40 h-14 bg-w8n-surface/90 backdrop-blur-md border-b border-w8n-border px-4 lg:px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <Link
@@ -403,7 +409,11 @@ const AppShell: React.FC = () => {
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0 pb-20 lg:pb-10">
+        <main
+          id="w8n-main-workspace"
+          tabIndex={-1}
+          className="flex-1 min-w-0 pb-20 lg:pb-10 focus:outline-none"
+        >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
             <Routes>
               <Route path="/" element={<Home />} />

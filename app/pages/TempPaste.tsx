@@ -8,6 +8,7 @@ import {
   Lock,
   Flame,
   RotateCcw,
+  ShieldCheck,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../context/ToastContext';
@@ -44,6 +45,12 @@ export const TempPaste: React.FC = () => {
   const [enableE2ee, setEnableE2ee] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
+  const [compressionStats, setCompressionStats] = useState<{
+    rawBytes: number;
+    payloadBytes: number;
+    compressed: boolean;
+    savedPercent: number;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
 
   // View existing paste
@@ -81,8 +88,12 @@ export const TempPaste: React.FC = () => {
           burnAfterRead: Boolean(data.burnAfterRead),
           encrypted: Boolean(data.encrypted),
         });
-      } catch (err: any) {
-        setLoadError(err?.message || 'Snippet expired or already burned');
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Snippet expired or already burned';
+        setLoadError(msg);
       }
     })();
   }, [id]);
@@ -98,12 +109,24 @@ export const TempPaste: React.FC = () => {
       let payloadContent = content;
       let iv = '';
       let key = '';
+      let stats: {
+        rawBytes: number;
+        payloadBytes: number;
+        compressed: boolean;
+        savedPercent: number;
+      } | null = null;
 
       if (enableE2ee) {
         key = await generateAesGcmKey();
         const enc = await encryptTextAesGcm(content, key);
         payloadContent = enc.ciphertextB64;
         iv = enc.ivB64;
+        stats = {
+          rawBytes: enc.rawBytes,
+          payloadBytes: enc.payloadBytes,
+          compressed: enc.compressed,
+          savedPercent: enc.savedPercent,
+        };
       }
 
       const res = await fetch('/api/v1/drop', {
@@ -125,9 +148,17 @@ export const TempPaste: React.FC = () => {
         ? `${window.location.origin}/paste/${data.id}#${key}`
         : `${window.location.origin}/paste/${data.id}`;
       setShareUrl(url);
-      showToast('Text Drop published', 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to publish snippet', 'error');
+      setCompressionStats(stats);
+      showToast(
+        stats?.compressed
+          ? `Text Drop published (Pre-E2EE Gzip saved ${stats.savedPercent}%)`
+          : 'Text Drop published',
+        'success'
+      );
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to publish snippet';
+      showToast(msg, 'error');
     } finally {
       setIsSaving(false);
     }
@@ -152,7 +183,9 @@ export const TempPaste: React.FC = () => {
       <div className="border-b border-w8n-border pb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex items-center gap-2">
-            <span className="text-[#10B981] font-semibold">Optional #fragment E2EE</span>
+            <span className="text-[#10B981] font-semibold">
+              Pre-E2EE Gzip + #fragment AES-256-GCM
+            </span>
             <span>·</span>
             <span>12 Syntax Modes</span>
             <span>·</span>
@@ -162,7 +195,7 @@ export const TempPaste: React.FC = () => {
             Text Drop
           </h1>
           <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
-            Share code, logs, or structured markdown with optional client-side encryption and burn-after-read.
+            Share code, logs, or structured markdown with client-side Gzip compression, AES-256-GCM encryption, and optional burn-after-read.
           </p>
         </div>
 
@@ -172,6 +205,7 @@ export const TempPaste: React.FC = () => {
             size="sm"
             onClick={() => {
               setShareUrl('');
+              setCompressionStats(null);
               navigate('/paste');
             }}
           >
@@ -239,8 +273,16 @@ export const TempPaste: React.FC = () => {
         >
           {shareUrl && (
             <div className="p-4 rounded-lg bg-w8n-canvas border border-[#10B981]/40 space-y-2">
-              <div className="text-xs font-mono text-[#10B981]">
-                Snippet published · Share link ready
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#10B981]">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck size={14} />
+                  Snippet published · Share link ready
+                </span>
+                {compressionStats?.compressed && (
+                  <span>
+                    Pre-E2EE Gzip saved {compressionStats.savedPercent}% ({compressionStats.rawBytes}B → {compressionStats.payloadBytes}B)
+                  </span>
+                )}
               </div>
               <div className="flex gap-2">
                 <input
@@ -326,7 +368,7 @@ export const TempPaste: React.FC = () => {
                   className="accent-[#F43F5E] rounded"
                 />
                 <Lock size={13} className="text-[#10B981]" />
-                <span>Encrypt in browser (#fragment key)</span>
+                <span>Compress (Gzip) & Encrypt in browser (#fragment key)</span>
               </label>
 
               <label className="inline-flex items-center gap-2 text-xs text-w8n-secondary cursor-pointer">

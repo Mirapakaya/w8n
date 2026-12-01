@@ -6,6 +6,9 @@ import { randomId, randomCode } from '../utils/http.js';
 
 const router = express.Router();
 
+// 5-10% OCI Free-Tier inbox memory/SQLite cap: max 25 messages per disposable mailbox
+const MAX_MESSAGES_PER_INBOX = 25;
+
 interface MailItem {
   id: string;
   from: { address: string; name: string };
@@ -19,6 +22,7 @@ interface MailboxSession {
   sessionRef: string;
   address: string;
   mode: string;
+  e2ee: false;
   messages: MailItem[];
   createdAt: number;
   expiresAt: number;
@@ -56,6 +60,7 @@ const handleGenerate = (_req: Request, res: Response): void => {
       sessionRef,
       address,
       mode: 'w8n-ephemeral-ingest',
+      e2ee: false,
       messages: [welcomeMessage],
       createdAt: now,
       expiresAt,
@@ -63,12 +68,16 @@ const handleGenerate = (_req: Request, res: Response): void => {
     ttlMs
   );
 
-  res.json({
+  res.status(201).json({
     address,
     email: address,
     token: sessionRef,
     sessionRef,
     mode: 'w8n-ephemeral-ingest',
+    e2ee: false,
+    securityDisclosure:
+      'Not E2EE: Standard SMTP email arrives in plaintext on the server.',
+    maxMessages: MAX_MESSAGES_PER_INBOX,
     expiresAt,
   });
 };
@@ -108,16 +117,24 @@ const handleSimulate = (req: Request, res: Response): void => {
   };
 
   session.messages.unshift(newMsg);
+  if (session.messages.length > MAX_MESSAGES_PER_INBOX) {
+    session.messages.length = MAX_MESSAGES_PER_INBOX;
+  }
+
   const remainingTtl = Math.max(1000, session.expiresAt - now);
   store.put<MailboxSession>('burner_mail', sessionRef, session, remainingTtl);
 
-  res.json({ success: true, message: newMsg });
+  res.json({
+    success: true,
+    e2ee: false,
+    message: newMsg,
+  });
 };
 
-router.post('/simulate', express.json({ limit: '100kb' }), handleSimulate);
+router.post('/simulate', express.json({ limit: '64kb' }), handleSimulate);
 router.post(
   '/:sessionRef/simulate',
-  express.json({ limit: '100kb' }),
+  express.json({ limit: '64kb' }),
   handleSimulate
 );
 
@@ -125,13 +142,32 @@ const handleInbox = (req: Request, res: Response): void => {
   const sessionRef = extractSessionRef(req);
   const session = store.get<MailboxSession>('burner_mail', sessionRef);
   if (!session) {
-    res.status(404).json({ messages: [], error: 'Session not found' });
+    res.status(404).json({ messages: [], e2ee: false, error: 'Session not found' });
     return;
   }
-  res.json({ messages: session.messages });
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    e2ee: false,
+    securityDisclosure:
+      'Not E2EE: Standard SMTP email arrives in plaintext on the server.',
+    messages: session.messages,
+  });
 };
 
 router.get('/inbox', handleInbox);
 router.get('/:sessionRef/inbox', handleInbox);
+
+const handleDeleteInbox = (req: Request, res: Response): void => {
+  const sessionRef = extractSessionRef(req);
+  if (!sessionRef) {
+    res.status(400).json({ error: 'Missing session reference' });
+    return;
+  }
+  store.delete('burner_mail', sessionRef);
+  res.json({ burned: true, sessionRef });
+};
+
+router.delete('/inbox', handleDeleteInbox);
+router.delete('/:sessionRef', handleDeleteInbox);
 
 export default router;

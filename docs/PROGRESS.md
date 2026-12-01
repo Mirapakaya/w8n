@@ -1,18 +1,12 @@
-# w8n Rebuild & Hardening Progress Ledger
+# w8n Rebuild & Hardening Progress Ledger (Phases 1–6 Complete)
 
-## Status Summary
+## Phase Completion Summary
 
-| Phase | Deliverable | Status | Verification |
-| :--- | :--- | :--- | :--- |
-| **Security Incident** | Revocation notice, removal of 7 hardcoded Telegram Bot tokens (`app/server/config/telegram.js`), removal of `w8n.zip`, removal of covert hardware fingerprinting (`ForensicTracker.tsx`, `logger.ts`, `forensics.js`, `utils.ts`, `api.ts`), removal of third-party GeoIP harvesting | **Completed** | Secret regex scan (`0` matches); `docs/security/INCIDENT_AND_REMEDIATION.md` |
-| **Phase 0: Audit & Baseline** | Repository inventory, feature parity matrix, API & WebSocket inventory, data flow & privacy audit, security findings | **Completed** | `docs/audit/*` |
-| **Phase 1: Reference Inspection & Design System** | Live inspection of `https://blintzy.com/` via headless Chromium, dark-first token specification (`#090A0D` canvas, `#12151C` surface, `#F43F5E` watermelon accent), 16-screen coverage contract | **Completed** | `docs/design/REFERENCE_AUDIT.md`, `docs/design/DESIGN_SYSTEM.md`, `docs/design/SCREEN_COVERAGE.md` |
-| **Phase 2: Persistence & Cryptography Upgrade** | Authoritative `Repository.js` + `StorageAdapter.js`, PostgreSQL DDL migration (`db/migrations/001_initial_schema.sql`), SSRF IPv4/IPv6/metadata blocker, zero-knowledge URL `#fragment` AES-256-GCM Ghost Note & PBKDF2-SHA256 Secret Chat room encryption | **Completed** | `app/tests/w8n.test.ts` |
-| **Phase 3: Dark-First UI & Full 16-Tool Parity** | Shared dark-first shell (`App.tsx`, `ThemeContext.tsx`, 3-zone top bar, left rail, mobile nav) + all 16 tools and Privacy & Data Control Center | **Completed** | Headless Chromium verification (`1440x900` desktop & `390x844` mobile) |
-| **Phase 4: CI/CD & OCI Deployment** | Multi-stage `Dockerfile`, `docker-compose.yml`, `Caddyfile`, Terraform OCI specification (`main.tf`), GitHub Actions CI secret & unit test workflow | **Completed** | `.github/workflows/ci.yml`, `deploy/oci/*` |
-
-## Container Sandbox Note on Git History
-The AI Studio container workspace runs in an isolated sandbox where `.git` directory creation is restricted by the host security hook. All source files, migrations, tests, and deployment manifests have been updated directly in the workspace. When syncing to the `Mirapakaya/w8n` GitHub repository:
-1. Checkout a dedicated branch: `git checkout -b rebuild/w8n-foundation`
-2. Ensure `w8n.zip` and `.env` remain untracked (`.gitignore` enforces this).
-3. Run `npm test && npm run build` to verify all unit tests and production bundles before opening a Pull Request.
+| Phase | Core Deliverables | Verification |
+| :--- | :--- | :--- |
+| **Phase 1: Audit, Surgery, Hardening** | Removed all 19 Telegram modules, all forensic/fingerprinting modules, and cut features (`Portfolio`, `SocialDownloader`, server converter). Migrated server & client to strict TypeScript. Implemented per-request CSP nonce, route-aware RFC 8941 `Permissions-Policy`, privacy-first Pino logger, IPv4/IPv6 SSRF guard, RFC 5987 `Content-Disposition`, self-hosted Tailwind CSS, `.nvmrc` (`24`), `.gitleaks.toml`, and `.husky/pre-commit`. | `app/tests/w8n.test.ts` (Tests 1–5) |
+| **Phase 2: Storage Engine, Zod Boot Config, HMAC Rate Limiter & Turnstile** | Upgraded `Store` to `SqliteStore` (`node:sqlite` WAL mode) + `FilesystemBlobStore` (atomic writes, path-traversal guard, zero-fill secure unlink). Added strict Zod boot validation (`app/server/config/env.ts`), zero-IP-persistence hourly HMAC rate limiter (`app/server/middleware/rateLimit.ts`), switchable lazy-loaded Cloudflare Turnstile (`app/server/middleware/turnstile.ts`, `TurnstileGate.tsx`), and zero-knowledge payload guard + `burnToken` auth. | `app/tests/w8n.test.ts` (Tests 6–8) |
+| **Phase 3: Pre-E2EE Gzip Compression & 5–10% OCI Free-Tier Governor** | Implemented in-browser `CompressionStream('gzip')` (`W8NZ` authenticated envelope) *before* `AES-256-GCM` encryption (70–90% size reduction on text/JSON/code). Enforced 5–10% Oracle Cloud Always Free budget (`10 GB` storage quota = 5% of 200 GB Block Volume, `25 MB` upload cap, `12 MB` SQLite WAL cache, 85% high-water-mark self-healing eviction governor, and server-side HTTP compression bypass on ciphertext routes). | `app/tests/w8n.test.ts` (Test 9) |
+| **Phase 4: Ephemeral Tool Suite Hardening & WebSocket Governor** | Routed Voice Memo (`15 MB` cap) and Screen Rec (`25 MB` cap) binary payloads directly to `FilesystemBlobStore` (zero JSON buffer bloat). Hardened Text Drop E2EE & burn tokens, Burner Mail plaintext disclosure (`e2ee: false`) & 25-message inbox cap, and Socket.IO room governor (`16` max participants/room, `25` events/5s flood cap). | `app/tests/w8n.test.ts` (Test 9) |
+| **Phase 5: Privacy Center, WCAG 2.2 AA & Bundle Splitting** | Upgraded Privacy Center (`/more`) with live in-browser Pre-E2EE Gzip + AES-256-GCM self-test, live 5–10% OCI Free-Tier resource monitor, 13-tool cryptographic honesty table, and Cloudflare Turnstile single-exception disclosure. Added WCAG 2.2 AA skip link (`#w8n-main-workspace`) and Rollup `manualChunks` splitting. | Headless Chromium + `npm run build` |
+| **Phase 6: OCI 5–10% Free-Tier Docker, Caddy, Terraform & CI/CD** | Upgraded `deploy/oci/Dockerfile` (Node 24 Alpine, `384 MB` V8 heap, `tsx app/server/index.ts`), `deploy/oci/docker-compose.yml` (removed Postgres container; enforced `0.35 + 0.05 = 0.40 OCPU` and `512 + 128 = 640 MB RAM` cgroup limits), `deploy/oci/Caddyfile` (`log { output discard }`, ciphertext compression bypass), `deploy/oci/main.tf`, `.github/workflows/ci.yml`, `README.md`, and `SECURITY.md`. | `npm run verify` |

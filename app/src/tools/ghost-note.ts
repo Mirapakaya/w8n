@@ -11,8 +11,13 @@ export interface GhostNoteCreateOptions {
 
 export interface GhostNoteCreated {
   code: string;
+  burnToken?: string;
   expiresAt: number;
   shareUrl: string;
+  rawBytes: number;
+  payloadBytes: number;
+  compressed: boolean;
+  savedPercent: number;
 }
 
 export interface GhostNotePeekResult {
@@ -35,21 +40,18 @@ export const createGhostNote = async (
 ): Promise<GhostNoteCreated> => {
   const maxReads = options.maxReads || 1;
   const ttlHours = options.ttlMs
-    ? Math.max(1, Math.round(options.ttlMs / (60 * 60 * 1000)))
+    ? Math.max(1, Math.min(96, Math.round(options.ttlMs / (60 * 60 * 1000))))
     : 24;
 
   const fullKeyBase64 = await generateAesGcmKey();
-  const { ciphertextB64, ivB64 } = await encryptTextAesGcm(
-    content,
-    fullKeyBase64
-  );
+  const enc = await encryptTextAesGcm(content, fullKeyBase64);
 
   const res = await fetch('/api/v1/ghost/create', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      ciphertext: ciphertextB64,
-      iv: ivB64,
+      ciphertext: enc.ciphertextB64,
+      iv: enc.ivB64,
       burnAfterRead: maxReads === 1,
       maxReads,
       ttlHours,
@@ -61,15 +63,21 @@ export const createGhostNote = async (
     throw new Error(err.error || 'Failed to store encrypted note');
   }
 
-  const { code, expiresAt } = (await res.json()) as {
+  const { code, burnToken, expiresAt } = (await res.json()) as {
     code: string;
+    burnToken?: string;
     expiresAt: number;
   };
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   return {
     code,
+    burnToken,
     expiresAt,
     shareUrl: `${origin}/g/${code}#${fullKeyBase64}`,
+    rawBytes: enc.rawBytes,
+    payloadBytes: enc.payloadBytes,
+    compressed: enc.compressed,
+    savedPercent: enc.savedPercent,
   };
 };
 
