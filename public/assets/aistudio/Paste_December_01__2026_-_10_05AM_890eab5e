@@ -1,0 +1,709 @@
+=> => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 118.5s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 118.6s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 118.8s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 118.9s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 119.1s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 119.2s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 119.4s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 119.5s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 119.7s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 119.8s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 120.0s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 120.1s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 120.3s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 120.4s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 120.6s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 120.7s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 120.9s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 121.0s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 121.2s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 121.3s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 121.5s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 121.6s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 121.8s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 121.9s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 122.0s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 122.2s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 122.4s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 122.5s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 122.7s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 122.8s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 123.0s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 123.1s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 123.3s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 123.4s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 123.6s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 123.7s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 123.8s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 124.0s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 124.2s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 124.3s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 124.5s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 124.6s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 124.8s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 124.9s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 125.1s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 125.2s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 125.4s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 125.5s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 125.7s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 125.8s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 126.0s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 126.1s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 126.3s (10/20)
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+[+] Building 126.4s (10/20)
+ => => extracting sha256:5b2f1fd9e405956ee00f7ae3d1  0.2s
+ => => extracting sha256:fbecf08b9a44e63796d7aace92  0.1s
+ => [internal] load build context                    0.6s
+ => => transferring context: 1.07MB                  0.4s
+ => [builder 2/6] WORKDIR /build                     1.2s
+ => [runner  2/10] WORKDIR /srv/w8n                  1.2s
+ => [builder 3/6] COPY package*.json ./              0.3s
+ => [runner  3/10] RUN addgroup -S w8n && adduser -  3.0s
+ => [builder 4/6] RUN npm install --no-audit --no  102.3s
+ => => # npm warn deprecated whatwg-encoding@2.0.0: Use @
+ => => # exodus/bytes instead for a more spec-conformant
+[+] Building 297.0s (13/20)
+[+] Building 299.1s (13/20)
+[+] Building 456.1s (22/22) FINISHED
+ => [internal] load local bake definitions           0.0s
+ => => reading from stdin 475B                       0.0s
+ => [internal] load build definition from Dockerfil  0.1s
+ => => transferring dockerfile: 1.61kB               0.0s
+ => [internal] load metadata for docker.io/library/  2.1s
+ => [internal] load .dockerignore                    0.1s
+ => => transferring context: 2B                      0.0s
+ => [builder 1/6] FROM docker.io/library/node:24-a  19.7s
+ => => resolve docker.io/library/node:24-alpine@sha  0.1s
+ => => sha256:fbecf08b9a44e63796d7aace9 442B / 442B  0.2s
+ => => sha256:5b2f1fd9e405956ee00f7 1.26MB / 1.26MB  0.5s
+ => => sha256:4a0011987d99284c0f 57.63MB / 57.63MB  11.2s
+ => => sha256:881fc932939efef04ca12 3.85MB / 3.85MB  3.6s
+ => => extracting sha256:881fc932939efef04ca120ad44  0.7s
+ => => extracting sha256:4a0011987d99284c0f307d045c  7.4s
+ => => extracting sha256:5b2f1fd9e405956ee00f7ae3d1  0.2s
+ => => extracting sha256:fbecf08b9a44e63796d7aace92  0.1s
+ => [internal] load build context                    0.6s
+ => => transferring context: 1.07MB                  0.4s
+ => [builder 2/6] WORKDIR /build                     1.2s
+ => [runner  2/10] WORKDIR /srv/w8n                  1.2s
+ => [builder 3/6] COPY package*.json ./              0.3s
+ => [runner  3/10] RUN addgroup -S w8n && adduser -  3.0s
+ => [builder 4/6] RUN npm install --no-audit --no  148.5s
+ => [builder 5/6] COPY . .                           6.3s
+ => [builder 6/6] RUN npm run typecheck && npm ru  106.4s
+ => [runner  4/10] COPY --from=builder --chown=w8n:  2.2s
+ => [runner  5/10] COPY --from=builder --chown=w8n  32.6s
+ => [runner  6/10] COPY --from=builder --chown=w8n:  1.4s
+ => [runner  7/10] COPY --from=builder --chown=w8n:  0.3s
+ => [runner  8/10] COPY --from=builder --chown=w8n:  0.2s
+ => [runner  9/10] COPY --from=builder --chown=w8n:  0.3s
+ => [runner 10/10] COPY --from=builder --chown=w8n:  0.2s
+ => exporting to image                              80.3s
+ => => exporting layers                             47.1s
+ => => exporting manifest sha256:5a63693db4cabb4f63  0.1s
+ => => exporting config sha256:50c59d42c10da810bc5d  0.0s
+ => => exporting attestation manifest sha256:99be9a  0.0s
+ => => exporting manifest list sha256:6050b7475c676  0.1s
+ => => naming to docker.io/library/oci-w8n-app:late  0.0s
+ => => unpacking to docker.io/library/oci-w8n-app:  32.1s
+ => resolving provenance for metadata file           0.4s
+[+] up 15/15
+ ✔ Image caddy:2.8-alpine  Pulled                     7.1s
+ ✔ Image oci-w8n-app       Built                    457.0s
+ ✔ Network oci_default     Created                    0.5s
+ ✔ Volume oci_caddy_config Created                    0.0s
+ ✔ Volume oci_caddy_data   Created                    0.0s
+ ✔ Volume oci_w8n_data     Created                    0.0s
+ ✔ Container oci-w8n-app-1 Healthy                   11.8s
+ ✔ Container oci-caddy-1   Started                   13.0s
+WARN[0000] The "HMAC_RATE_LIMIT_SECRET" variable is not set. Defaulting to a blank string.
+NAME            IMAGE              COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+oci-caddy-1     caddy:2.8-alpine   "caddy run --config …"   caddy     16 seconds ago   Up 3 seconds              0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp, 443/udp, 2019/tcp
+oci-w8n-app-1   oci-w8n-app        "docker-entrypoint.s…"   w8n-app   16 seconds ago   Up 14 seconds (healthy)   3000/tcp
+ubuntu@w8n-watermelon:/opt/w8n$

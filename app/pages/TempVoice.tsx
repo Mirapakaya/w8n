@@ -97,7 +97,7 @@ export const TempVoice: React.FC = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="space-y-6">
       <div className="border-b border-w8n-border pb-4">
         <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex items-center gap-2">
           <span className="text-[#10B981] font-semibold">Local WebAudio Capture</span>

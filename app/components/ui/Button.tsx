@@ -19,12 +19,13 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseStyles =
-    'inline-flex items-center justify-center font-medium transition-colors duration-150 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E] focus-visible:ring-offset-1 focus-visible:ring-offset-[#090A0D] disabled:opacity-50 disabled:pointer-events-none select-none';
+    'inline-flex items-center justify-center font-bold transition-all duration-150 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF3D5A] focus-visible:ring-offset-1 focus-visible:ring-offset-[#09090B] disabled:opacity-50 disabled:pointer-events-none select-none';
 
   const variants = {
-    primary: 'bg-[#F43F5E] text-white hover:bg-[#FB7185] shadow-sm',
+    primary:
+      'bg-[#FF3D5A] text-white hover:bg-[#FF546D] shadow-md shadow-[#FF3D5A]/25',
     secondary:
-      'bg-w8n-elevated text-w8n-fg border border-w8n-borderStrong hover:border-[#F43F5E]/40',
+      'bg-w8n-elevated text-w8n-fg border border-w8n-borderStrong hover:border-[#FF3D5A]/60',
     outline:
       'border border-w8n-borderStrong bg-transparent hover:bg-w8n-elevated text-w8n-fg',
     ghost: 'hover:bg-w8n-elevated text-w8n-secondary hover:text-w8n-fg',
@@ -33,10 +34,10 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const sizes = {
-    sm: 'h-8 px-3 text-xs gap-1.5',
-    md: 'h-10 px-4 text-sm gap-2',
-    lg: 'h-11 px-6 text-sm gap-2',
-    icon: 'h-9 w-9 p-0',
+    sm: 'h-9 px-3.5 text-xs gap-1.5 rounded-xl',
+    md: 'h-11 px-5 text-xs sm:text-sm gap-2',
+    lg: 'h-12 px-6 text-sm gap-2.5',
+    icon: 'h-10 w-10 p-0 rounded-xl',
   };
 
   const widthClass = fullWidth ? 'w-full' : '';

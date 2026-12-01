@@ -5,34 +5,40 @@
 :root,
 html.dark {
   --bg-canvas: #09090B;
-  --bg-surface: #111114;
-  --bg-elevated: #18181C;
-  --bg-glass: rgba(17, 17, 20, 0.86);
-  --fg-primary: #F4F4F5;
+  --bg-surface: #111115;
+  --bg-elevated: #18181E;
+  --bg-glass: rgba(17, 17, 21, 0.88);
+  --fg-primary: #F4F4F6;
   --fg-secondary: #A1A1AA;
   --fg-muted: #71717A;
   --accent-primary: #FF3D5A;
   --accent-hover: #FB7185;
-  --accent-emerald: #6EE7B7;
+  --accent-emerald: #10B981;
   --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --card-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
 html.light {
-  --bg-canvas: #F7F8FA;
+  --bg-canvas: #FAFAFC;
   --bg-surface: #FFFFFF;
-  --bg-elevated: #F0F2F5;
-  --bg-glass: rgba(255, 255, 255, 0.90);
-  --fg-primary: #09090B;
-  --fg-secondary: #52525B;
-  --fg-muted: #71717A;
-  --accent-primary: #E11D48;
-  --accent-hover: #BE123C;
-  --accent-emerald: #1F9D63;
-  --border-subtle: rgba(9, 9, 11, 0.09);
-  --border-strong: rgba(9, 9, 11, 0.18);
+  --bg-elevated: #F3F4F8;
+  --bg-glass: rgba(255, 255, 255, 0.92);
+  --fg-primary: #0F172A;
+  --fg-secondary: #475569;
+  --fg-muted: #64748B;
+  --accent-primary: #FF3D5A;
+  --accent-hover: #E11D48;
+  --accent-emerald: #059669;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+  --card-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
   color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -40,8 +46,22 @@ body {
   color: var(--fg-primary);
   overflow-x: hidden;
   margin: 0;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+.blintzy-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.5rem;
+  box-shadow: var(--card-shadow);
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.blintzy-card:hover {
+  border-color: rgba(255, 61, 90, 0.45);
+}
+

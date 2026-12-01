@@ -185,7 +185,7 @@ export const TempWhiteboard: React.FC = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4">
+    <div className="space-y-4">
       <div className="border-b border-w8n-border pb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex items-center gap-2">

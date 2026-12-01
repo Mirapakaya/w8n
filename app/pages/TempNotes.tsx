@@ -173,7 +173,7 @@ export const TempNotes: React.FC = () => {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="space-y-6">
       {/* Header & Crypto Boundary Bar */}
       <div className="border-b border-w8n-border pb-4">
         <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex flex-wrap items-center gap-x-2">

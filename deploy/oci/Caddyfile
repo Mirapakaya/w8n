@@ -1,17 +1,28 @@
 # w8n (watermelon) — Privacy-First Caddy Reverse Proxy Configuration
-# Designed to sit behind Cloudflare on an Oracle Cloud Always Free Ampere A1 VM.
+# Designed to sit behind Cloudflare on an Oracle Cloud Always Free VM.
 
-{$W8N_DOMAIN:localhost} {
+{
+	admin off
+	auto_https disable_redirects
+}
+
+{$W8N_DOMAIN:w8n.pw}, www.{$W8N_DOMAIN:w8n.pw}, :80 {
+	tls internal
+
 	# Privacy Non-Negotiable #2: Discard all HTTP access logs so visitor IPs
 	# and user agents are never written to disk.
 	log {
 		output discard
 	}
 
+	request_body {
+		max_size 60MB
+	}
+
 	# Only compress static assets and JSON metadata; never waste CPU re-compressing
 	# high-entropy AES-256-GCM ciphertext or WebM media streams.
 	@compressible {
-		not path /api/v1/share/download/* /api/share/download/* /api/v1/ghost/read/* /api/v1/voice/play/* /api/v1/screen/watch/*
+		not path /api/v1/share/download/* /api/share/download/* /api/v1/ghost/read/* /api/v1/voice/play/* /api/v1/screen/watch/* /api/v1/files/download/*
 	}
 	encode @compressible zstd gzip
 
@@ -25,5 +36,11 @@
 	}
 	header @ephemeral Cache-Control "no-store, no-cache, must-revalidate"
 
-	reverse_proxy w8n-app:3000
+	reverse_proxy w8n-app:3000 {
+		header_up -X-Forwarded-For
+		header_up -X-Real-IP
+		header_up -CF-Connecting-IP
+		header_up -True-Client-IP
+	}
 }
+
