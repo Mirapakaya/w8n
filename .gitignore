@@ -6,3 +6,13 @@ dist/
 build/
 *.log
 .DS_Store
+data/
+uploads/
+*.sqlite
+*.sqlite3
+*.db
+*.pem
+*.key
+*.crt
+*.zip
+.playwright-cli/

@@ -1,105 +1,303 @@
 import React, { useState, useEffect } from 'react';
-import { Trash, ExternalLink, Copy, Check, Link2 } from 'lucide-react';
-import { api } from '../services/api';
-import { useDialog } from '../context/DialogContext';
+import {
+  Link2,
+  Copy,
+  Check,
+  RefreshCw,
+  Trash2,
+  ExternalLink,
+  ShieldCheck,
+  BarChart3,
+} from 'lucide-react';
+import QRCode from 'qrcode';
+import { Button } from '../components/ui/Button';
+import { useToast } from '../context/ToastContext';
 
-interface LinkItem { code: string; url: string; timestamp: number; }
+interface ShortLinkRecord {
+  slug: string;
+  targetUrl: string;
+  shortUrl: string;
+  clicks: number;
+  createdAt: number;
+  qrDataUrl?: string;
+}
 
-const Sec: React.FC<{ title: string }> = ({ title }) => (
-  <div className="px-5 pb-1.5 pt-5 text-[10px] font-[700] text-[#75757e] dark:text-[#818181] uppercase tracking-[0.15em]">{title}</div>
-);
-const Group: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="bg-white dark:bg-[#191919] rounded-[11px] overflow-hidden mx-4 shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset]">{children}</div>
-);
+const STORAGE_KEY = 'w8n_trim_links';
 
 export const ShortLinks: React.FC = () => {
-  const [url, setUrl]   = useState('');
-  const [list, setList] = useState<LinkItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [copied, setCopied]   = useState<string | null>(null);
-  const { showDialog } = useDialog();
+  const { showToast } = useToast();
+  const [urlInput, setUrlInput] = useState('');
+  const [customSlug, setCustomSlug] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+  const [links, setLinks] = useState<ShortLinkRecord[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem('kac_links');
-    if (saved) setList(JSON.parse(saved));
-  }, []);
-
-  const save = (l: LinkItem[]) => { setList(l); localStorage.setItem('kac_links', JSON.stringify(l)); };
-
-  const add = async () => {
-    if (!url) return;
-    setLoading(true);
     try {
-      const res  = await api.fetch('/api/link/create', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ url }) });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(links));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [links]);
+
+  const handleShorten = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = urlInput.trim();
+    if (!target) {
+      showToast('Enter a destination URL (https://...)', 'warning');
+      return;
+    }
+    setIsCreating(true);
+    try {
+      const res = await fetch('/api/v1/link/shorten', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: target,
+          customSlug: customSlug.trim() || undefined,
+        }),
+      });
       const data = await res.json();
-      if (data.shortUrl || data.short_url || window.location.origin + "/l/" + data.slug) {
-        let short = data.shortUrl;
-        try {
-          const u = new URL(short);
-          
-          u.hostname = "tus.kac.pw"; u.pathname = "/kts" + u.pathname;
-          u.protocol = 'https:';
-          short = u.toString();
-        } catch {}
-        save([{ code: short.split('/').pop() || '', url: short, timestamp: Date.now() }, ...list]);
-        setUrl('');
-      } else { showDialog('Error', 'Failed to shorten', 'error'); }
-    } catch { showDialog('Error', 'Network error', 'error'); }
-    setLoading(false);
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to shorten URL');
+      }
+
+      const firstPartyUrl = `${window.location.origin}/l/${data.slug}`;
+      const qrDataUrl = await QRCode.toDataURL(firstPartyUrl, {
+        width: 140,
+        margin: 1,
+        color: { dark: '#F3F5F8', light: '#12151C' },
+      });
+
+      const nextRecord: ShortLinkRecord = {
+        slug: data.slug,
+        targetUrl: data.targetUrl || target,
+        shortUrl: firstPartyUrl,
+        clicks: data.clicks || 0,
+        createdAt: Date.now(),
+        qrDataUrl,
+      };
+
+      setLinks((prev) => [
+        nextRecord,
+        ...prev.filter((item) => item.slug !== nextRecord.slug),
+      ]);
+      setUrlInput('');
+      setCustomSlug('');
+      showToast(`Created short link /l/${data.slug}`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'URL rejected by SSRF policy', 'error');
+    } finally {
+      setIsCreating(false);
+    }
   };
 
-  const copy = (u: string) => { navigator.clipboard.writeText(u); setCopied(u); setTimeout(() => setCopied(null), 2000); };
+  const refreshStats = async (slug: string) => {
+    try {
+      const res = await fetch(`/api/v1/link/stats/${encodeURIComponent(slug)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Not found');
+      setLinks((prev) =>
+        prev.map((item) =>
+          item.slug === slug ? { ...item, clicks: data.clicks ?? item.clicks } : item
+        )
+      );
+      showToast(`Updated click count for /l/${slug}`, 'info');
+    } catch (err: any) {
+      showToast(err?.message || 'Could not refresh stats', 'error');
+    }
+  };
+
+  const removeLink = (slug: string) => {
+    setLinks((prev) => prev.filter((item) => item.slug !== slug));
+    showToast(`Removed /l/${slug} from local list`, 'info');
+  };
 
   return (
-    <div className="flex-1 flex flex-col min-h-full bg-[#f4f4f4] dark:bg-[#0a0a0a]">
-      <div className="w-full max-w-2xl mx-auto pt-5 pb-8">
-        <div className="mx-5 mb-4">
-          <h1 className="text-[22px] font-[600] text-[#0f0f0f] dark:text-[#e1e1e1] tracking-[-0.5px]">Trim Link</h1>
-          <p className="text-[12.5px] text-[#75757e] dark:text-[#818181] font-[500] mt-0.5">Shorten any URL.</p>
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="border-b border-w8n-border pb-4">
+        <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex flex-wrap items-center gap-x-2">
+          <span className="text-[#10B981] font-semibold">SSRF & Private IP Hardened</span>
+          <span>·</span>
+          <span>First-Party /l/:slug Redirect</span>
+          <span>·</span>
+          <span className="tabular-nums">96h Max TTL</span>
         </div>
+        <h1 className="text-2xl font-display font-bold text-w8n-fg">
+          Trim Link
+        </h1>
+        <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
+          Create clean first-party short links with aggregate click counters and local QR codes. Private network, loopback, and metadata IPs are strictly blocked.
+        </p>
+      </div>
 
-        <Sec title="Paste URL" />
-        <div className="mx-4 mb-2">
-          <div className="flex gap-2.5">
-            <div className="flex-1 h-[44px] bg-white dark:bg-[#191919] rounded-[11px] shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] flex items-center px-4 focus-within:shadow-[0_0_0_2px_#2f8af9_inset] transition-shadow">
-              <input className="w-full bg-transparent outline-none text-[14px] text-[#0f0f0f] dark:text-[#e1e1e1] placeholder:text-[#adadb7]"
-                placeholder="Paste a long URL…" value={url} onChange={e => setUrl(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && add()} />
-            </div>
-            <button onClick={add} disabled={loading || !url}
-              className="w-[44px] h-[44px] rounded-[11px] bg-[#2f8af9] dark:bg-[#2a7ce1] text-white flex items-center justify-center transition-opacity disabled:opacity-40 active:scale-95">
-              <Link2 size={18} />
-            </button>
+      <form
+        onSubmit={handleShorten}
+        className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-4"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="trim-target-url"
+              className="block text-xs font-medium text-w8n-secondary mb-1.5"
+            >
+              Destination URL (HTTPS / HTTP)
+            </label>
+            <input
+              id="trim-target-url"
+              type="text"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="https://example.com/documentation/security-guide"
+              className="w-full h-10 px-3.5 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs sm:text-sm text-w8n-fg placeholder:text-w8n-muted focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="trim-custom-slug"
+              className="block text-xs font-medium text-w8n-secondary mb-1.5"
+            >
+              Custom Slug (Optional)
+            </label>
+            <input
+              id="trim-custom-slug"
+              type="text"
+              maxLength={32}
+              value={customSlug}
+              onChange={(e) => setCustomSlug(e.target.value)}
+              placeholder="e.g. sec-guide"
+              className="w-full h-10 px-3.5 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs sm:text-sm text-w8n-fg placeholder:text-w8n-muted focus:outline-none"
+            />
           </div>
         </div>
 
-        <Sec title={`Your Links${list.length > 0 ? ` · ${list.length}` : ''}`} />
-        <Group>
-          {list.length === 0 ? (
-            <div className="p-8 text-center text-[12.5px] text-[#adadb7] font-[500]">No links yet.</div>
-          ) : (
-            list.map((l, i) => (
-              <div key={l.code} className={`p-4 flex flex-col gap-1.5 ${i !== list.length - 1 ? 'border-b border-[rgba(0,0,0,0.05)] dark:border-[rgba(255,255,255,0.05)]' : ''}`}>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[13px] font-[600] text-[#2f8af9] dark:text-[#2a7ce1] truncate max-w-[180px]">{l.url}</span>
-                  <div className="flex gap-3">
-                    <button onClick={() => copy(l.url)} className="text-[#adadb7] hover:text-[#0f0f0f] dark:hover:text-[#e1e1e1] transition-colors">
-                      {copied === l.url ? <Check size={15} className="text-[#30bd1b]" /> : <Copy size={15} />}
-                    </button>
-                    <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-[#adadb7] hover:text-[#0f0f0f] dark:hover:text-[#e1e1e1] transition-colors">
-                      <ExternalLink size={15} />
-                    </a>
-                    <button onClick={() => save(list.filter(x => x.code !== l.code))} className="text-[#adadb7] hover:text-[#ed2236] transition-colors">
-                      <Trash size={15} />
-                    </button>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <span className="text-[11px] font-mono text-w8n-muted flex items-center gap-1.5">
+            <ShieldCheck size={14} className="text-[#10B981]" />
+            No visitor IP logging · Aggregate counter only
+          </span>
+          <Button
+            type="submit"
+            variant="primary"
+            isLoading={isCreating}
+            data-testid="shorten-url-btn"
+          >
+            <Link2 size={15} />
+            <span>Create Short Link</span>
+          </Button>
+        </div>
+      </form>
+
+      {/* Active Links Ledger */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-display font-bold text-w8n-fg">
+            Your Active Trim Links ({links.length})
+          </h2>
+          {links.length > 0 && (
+            <button
+              onClick={() => setLinks([])}
+              className="text-xs font-mono text-w8n-muted hover:text-[#F43F5E] transition-colors"
+            >
+              Clear local history
+            </button>
+          )}
+        </div>
+
+        {links.length === 0 ? (
+          <div className="bg-w8n-surface border border-w8n-border rounded-xl p-8 text-center text-xs text-w8n-muted">
+            No short links created in this session yet.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {links.map((item) => (
+              <div
+                key={item.slug}
+                className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-4 min-w-0">
+                  {item.qrDataUrl && (
+                    <img
+                      src={item.qrDataUrl}
+                      alt={`QR for ${item.slug}`}
+                      className="w-14 h-14 rounded-lg border border-w8n-border shrink-0 hidden sm:block"
+                    />
+                  )}
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={item.shortUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid={`short-link-${item.slug}`}
+                        className="font-mono font-semibold text-sm text-[#F43F5E] hover:underline truncate inline-flex items-center gap-1"
+                      >
+                        {item.shortUrl}
+                        <ExternalLink size={12} />
+                      </a>
+                    </div>
+                    <div className="text-xs text-w8n-secondary truncate max-w-md">
+                      Target: {item.targetUrl}
+                    </div>
                   </div>
                 </div>
-                <div className="text-[11px] text-[#adadb7] font-[500]">{new Date(l.timestamp).toLocaleDateString()}</div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-w8n-canvas border border-w8n-border text-xs font-mono text-w8n-fg inline-flex items-center gap-1.5 tabular-nums">
+                    <BarChart3 size={13} className="text-[#10B981]" />
+                    <span>{item.clicks} clicks</span>
+                  </div>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => refreshStats(item.slug)}
+                    title="Refresh click count"
+                  >
+                    <RefreshCw size={13} />
+                  </Button>
+
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      navigator.clipboard.writeText(item.shortUrl);
+                      setCopiedSlug(item.slug);
+                      showToast('Short link copied', 'success');
+                      setTimeout(() => setCopiedSlug(null), 1800);
+                    }}
+                  >
+                    {copiedSlug === item.slug ? (
+                      <Check size={13} />
+                    ) : (
+                      <Copy size={13} />
+                    )}
+                    <span>Copy</span>
+                  </Button>
+
+                  <button
+                    onClick={() => removeLink(item.slug)}
+                    className="p-2 rounded-lg text-w8n-muted hover:text-[#F43F5E] hover:bg-w8n-elevated transition-colors"
+                    aria-label="Remove from list"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               </div>
-            ))
-          )}
-        </Group>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
 };
+
+export default ShortLinks;

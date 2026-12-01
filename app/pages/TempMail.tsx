@@ -1,214 +1,288 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Copy, RefreshCw, Ghost, ChevronRight, Inbox, Loader2, Check, ArrowLeft, Trash2, X } from 'lucide-react';
-import { io, Socket } from 'socket.io-client';
-import * as mailService from '../services/mailService';
-import { db } from '../services/db';
+import React, { useState, useEffect } from 'react';
+import {
+  Mail,
+  Copy,
+  Check,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  Inbox,
+  ShieldAlert,
+} from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../context/ToastContext';
-import { useDialog } from '../context/DialogContext';
-import { BottomSheet } from '../components/ui/BottomSheet';
 
-const Sec: React.FC<{ title: string }> = ({ title }) => (
-  <div className="px-5 pb-1.5 pt-5 text-[10px] font-[700] text-[#75757e] dark:text-[#818181] uppercase tracking-[0.15em]">{title}</div>
-);
-const Group: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="bg-white dark:bg-[#191919] rounded-[11px] overflow-hidden mx-4 shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset]">{children}</div>
-);
+interface MailMessage {
+  id: string;
+  from: { address: string; name?: string };
+  subject: string;
+  intro: string;
+  text?: string;
+  createdAt: string;
+}
 
 export const TempMail: React.FC = () => {
-  const [account, setAccount]   = useState<any>(null);
-  const [emails, setEmails]     = useState<any[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [content, setContent]   = useState('');
-  const [loading, setLoading]   = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [tab, setTab]           = useState<'inbox' | 'notifications'>('inbox');
-  const [search, setSearch]     = useState('');
-  const [filter, setFilter]     = useState<'all' | 'unread'>('all');
-  const [showFilter, setShowFilter] = useState(false);
-  const socketRef = useRef<Socket | null>(null);
-  const toast = useToast();
-  const { showDialog } = useDialog();
+  const { showToast } = useToast();
+  const [address, setAddress] = useState('');
+  const [token, setToken] = useState('');
+  const [mode, setMode] = useState<string>('initializing');
+  const [messages, setMessages] = useState<MailMessage[]>([]);
+  const [selectedMsg, setSelectedMsg] = useState<MailMessage | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSimulating, setIsSimulating] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  const filtered = emails.filter(e => {
-    const matchTab = tab === 'inbox'
-      ? !e.from.includes('noreply') && !e.from.includes('notification')
-      : (e.from.includes('noreply') || e.from.includes('notification'));
-    return matchTab
-      && (e.subject.toLowerCase().includes(search.toLowerCase()) || e.from.toLowerCase().includes(search.toLowerCase()))
-      && (filter === 'all' ? true : !e.read);
-  });
+  const initMailbox = async () => {
+    setIsLoading(true);
+    setSelectedMsg(null);
+    try {
+      const res = await fetch('/api/v1/mail/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to generate mailbox');
+      setAddress(data.address);
+      setToken(data.token);
+      setMode(data.mode || 'local-sandbox');
+      await fetchInbox(data.token);
+    } catch (err: any) {
+      showToast(err?.message || 'Mailbox initialization failed', 'error');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchInbox = async (activeToken = token) => {
+    if (!activeToken) return;
+    try {
+      const res = await fetch('/api/v1/mail/inbox', {
+        headers: { Authorization: `Bearer ${activeToken}` },
+      });
+      const data = await res.json();
+      const list: MailMessage[] = Array.isArray(data.messages)
+        ? data.messages
+        : [];
+      setMessages(list);
+      if (list.length > 0 && !selectedMsg) {
+        setSelectedMsg(list[0]);
+      }
+    } catch {
+      // Ignore transient poll errors
+    }
+  };
+
+  const handleSimulateOtp = async () => {
+    if (!token) return;
+    setIsSimulating(true);
+    try {
+      const rand = new Uint32Array(1);
+      window.crypto.getRandomValues(rand);
+      const otpCode = 100000 + (rand[0] % 900000);
+      const res = await fetch('/api/v1/mail/simulate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          from: 'auth-verify@w8n.io',
+          subject: `Your verification code is ${otpCode}`,
+          text: `Hello,\n\nYour one-time verification code for testing your disposable inbox is: ${otpCode}\n\nThis code expires in 10 minutes.\n\n— w8n Automated Verification Sandbox`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Simulation failed');
+      await fetchInbox(token);
+      if (data.message) setSelectedMsg(data.message);
+      showToast(`Simulated OTP email (${otpCode}) delivered`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Could not simulate email', 'error');
+    } finally {
+      setIsSimulating(false);
+    }
+  };
 
   useEffect(() => {
-    const load = async () => {
-      const saved = await db.inboxes.orderBy('createdAt').last();
-      if (saved) setAccount(saved); else createNew();
-    };
-    load();
-    const socket = io();
-    socketRef.current = socket;
-    socket.on('mail_stream', (msgs: any[]) => {
-      setRefreshing(false);
-      if (msgs?.length > 0) {
-        setEmails(prev => msgs.map(ne => {
-          const ex = prev.find(pe => pe.id === ne.id);
-          return ex ? { ...ne, read: ex.read } : { ...ne, read: false };
-        }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-      }
-    });
-    return () => { socket.disconnect(); };
+    initMailbox();
   }, []);
 
-  useEffect(() => {
-    if (!account || !socketRef.current) return;
-    socketRef.current.emit('join_mail', account.address);
-    checkMail();
-    const iv = setInterval(checkMail, 5000);
-    return () => clearInterval(iv);
-  }, [account]);
-
-  const createNew = async () => {
-    setLoading(true);
-    try {
-      const acc = await mailService.createAccount();
-      await db.inboxes.add({ ...acc, createdAt: Date.now() });
-      setAccount(acc); setEmails([]); setActiveId(null);
-      toast.success('New Inbox', acc.address);
-    } catch { showDialog('Error', 'Could not generate address.', 'error'); }
-    setLoading(false);
-  };
-
-  const checkMail = () => {
-    if (!account || !socketRef.current) return;
-    setRefreshing(true);
-    socketRef.current.emit('check_mail', { token: account.token });
-  };
-
-  const openEmail = async (email: any) => {
-    setActiveId(email.id); setContent('');
-    try {
-      const data = await mailService.getMessageDetails(account.token, email.id);
-      setContent(data.html?.[0] || data.text || 'No content.');
-      setEmails(prev => prev.map(e => e.id === email.id ? { ...e, read: true } : e));
-    } catch { setContent('Error loading content.'); }
-  };
-
-  const activeEmail = emails.find(e => e.id === activeId);
-
-  if (activeId && activeEmail) {
-    return (
-      <div className="flex-1 flex flex-col min-h-full bg-[#f4f4f4] dark:bg-[#0a0a0a]">
-        <div className="sticky top-0 bg-[#f4f4f4]/90 dark:bg-[#0a0a0a]/90 backdrop-blur-md border-b border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)] z-10 shrink-0">
-          <div className="flex items-center justify-between h-[52px] px-4">
-            <button onClick={() => setActiveId(null)} className="flex items-center gap-2 text-[#0f0f0f] dark:text-[#e1e1e1] font-[600] text-[13px]">
-              <ArrowLeft className="w-4 h-4" strokeWidth={2.5} /> Back
-            </button>
-            <button className="text-[#75757e] hover:text-[#ed2236] transition-colors"><Trash2 className="w-4 h-4" /></button>
+  return (
+    <div className="max-w-5xl mx-auto space-y-6">
+      <div className="border-b border-w8n-border pb-4 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex flex-wrap items-center gap-x-2">
+            <span className="text-[#F43F5E] font-semibold">Disposable Inbox</span>
+            <span>·</span>
+            <span>
+              Provider: {mode === 'mail.tm' ? 'mail.tm Relay + Local Sandbox' : 'Local Ephemeral Sandbox'}
+            </span>
+            <span>·</span>
+            <span>XSS Sanitized Viewer</span>
           </div>
+          <h1 className="text-2xl font-display font-bold text-w8n-fg">
+            Burner Mail
+          </h1>
+          <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
+            Receive one-time verification emails without exposing your personal address. Do not use disposable inboxes for high-value banking or sensitive recovery accounts.
+          </p>
         </div>
-        <div className="flex-1 p-4 pb-6">
-          <div className="bg-white dark:bg-[#191919] rounded-[11px] border border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)] shadow-[0_0_0_1px_rgba(0,0,0,0.03)_inset] p-6 max-w-3xl mx-auto">
-            <h1 className="text-[18px] font-[600] text-[#0f0f0f] dark:text-[#e1e1e1] tracking-tight mb-1">{activeEmail.subject}</h1>
-            <div className="flex justify-between items-center mb-5">
-              <span className="text-[12px] font-[500] text-[#75757e]">{activeEmail.from}</span>
-              <span className="text-[11px] font-mono text-[#adadb7]">{new Date(activeEmail.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-            </div>
-            <div className="h-px bg-[rgba(0,0,0,0.06)] dark:bg-[rgba(255,255,255,0.06)] mb-5" />
-            <div className="min-h-[200px] text-[#0f0f0f] dark:text-[#e1e1e1] text-[14px] leading-relaxed break-words">
-              {content ? <div dangerouslySetInnerHTML={{ __html: content }} className="prose dark:prose-invert max-w-none overflow-x-hidden" />
-                : <div className="flex justify-center py-8"><RefreshCw className="animate-spin text-[#adadb7]" size={18} /></div>}
-            </div>
-          </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleSimulateOtp}
+            isLoading={isSimulating}
+            data-testid="simulate-otp-btn"
+          >
+            <Sparkles size={14} className="text-[#10B981]" />
+            <span>Simulate OTP Email</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={initMailbox}
+            isLoading={isLoading}
+          >
+            <Trash2 size={14} />
+            <span>New Address</span>
+          </Button>
         </div>
       </div>
-    );
-  }
 
-  return (
-    <div className="flex-1 flex flex-col min-h-full bg-[#f4f4f4] dark:bg-[#0a0a0a]">
-      <div className="w-full max-w-2xl mx-auto pt-5 pb-4">
-        <div className="mx-5 mb-4">
-          <div className="flex justify-between items-center mb-3">
-            <h1 className="text-[22px] font-[600] text-[#0f0f0f] dark:text-[#e1e1e1] tracking-[-0.5px]">Burner Mail</h1>
-            <div className="flex gap-2">
-              <Button variant="icon" onClick={createNew} disabled={loading} title="New Address">
-                <Ghost size={16} />
-              </Button>
-              <Button variant="icon" onClick={checkMail} title="Refresh">
-                <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
-              </Button>
-            </div>
+      {/* Active Address Bar */}
+      <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-w8n-elevated border border-w8n-border flex items-center justify-center text-[#F43F5E] shrink-0">
+            <Mail size={17} />
           </div>
-          <div className="flex gap-2 mb-3">
-            {(['inbox','notifications'] as const).map(t => (
-              <button key={t} onClick={() => setTab(t)}
-                className={`px-3 py-1.5 rounded-[8px] text-[12px] font-[600] transition-colors ${tab === t ? 'bg-[#0f0f0f] text-white dark:bg-[#e1e1e1] dark:text-black' : 'bg-[#f4f4f4] dark:bg-[#191919] text-[#75757e] dark:text-[#818181] shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset]'}`}>
-                {t === 'inbox' ? 'Primary' : 'Spam'}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <div className="flex-1 h-9 bg-white dark:bg-[#191919] rounded-[9px] border border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)] flex items-center px-3 gap-2">
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search emails…"
-                className="flex-1 bg-transparent outline-none text-[13px] text-[#0f0f0f] dark:text-[#e1e1e1] placeholder:text-[#adadb7]" />
-              {search && <button onClick={() => setSearch('')}><X size={13} className="text-[#adadb7]" /></button>}
+          <div className="min-w-0">
+            <div className="text-[11px] font-mono text-w8n-muted">
+              Active Disposable Address
             </div>
-            <button onClick={() => setShowFilter(true)}
-              className="h-9 px-3 bg-white dark:bg-[#191919] border border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)] rounded-[9px] text-[12px] font-[600] text-[#0f0f0f] dark:text-[#e1e1e1] flex items-center gap-1.5 capitalize">
-              {filter} <ChevronRight className="rotate-90" size={12} />
-            </button>
+            <div
+              data-testid="burner-email-address"
+              className="font-mono text-sm sm:text-base font-bold text-w8n-fg truncate select-all"
+            >
+              {address || 'Allocating mailbox...'}
+            </div>
           </div>
         </div>
 
-        <BottomSheet isOpen={showFilter} onClose={() => setShowFilter(false)} title="Filter">
-          <div className="flex flex-col gap-2">
-            {(['all','unread'] as const).map(f => (
-              <button key={f} onClick={() => { setFilter(f); setShowFilter(false); }}
-                className={`p-3.5 rounded-[9px] text-left font-[500] text-[14px] flex justify-between items-center transition-colors ${filter === f ? 'bg-[#f4f4f4] dark:bg-[#282828] text-[#0f0f0f] dark:text-[#e1e1e1]' : 'text-[#75757e] dark:text-[#818181] hover:bg-[#f4f4f4] dark:hover:bg-[#242424]'}`}>
-                <span className="capitalize">{f}</span>
-                {filter === f && <Check size={14} className="text-[#2f8af9] dark:text-[#2a7ce1]" />}
-              </button>
-            ))}
-          </div>
-        </BottomSheet>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => fetchInbox(token)}
+          >
+            <RefreshCw size={14} /> Refresh
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={!address}
+            onClick={() => {
+              navigator.clipboard.writeText(address);
+              setCopied(true);
+              showToast('Disposable email copied', 'success');
+              setTimeout(() => setCopied(false), 1800);
+            }}
+          >
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            <span>{copied ? 'Copied' : 'Copy Address'}</span>
+          </Button>
+        </div>
+      </div>
 
-        <Sec title="Your Address" />
-        <Group>
-          <div onClick={() => { if (account) { navigator.clipboard.writeText(account.address); toast.success('Copied', 'Address copied'); } }}
-            className="p-4 flex items-center justify-between cursor-pointer active:bg-[rgba(0,0,0,0.03)] dark:active:bg-[rgba(255,255,255,0.03)] transition-colors">
-            <div className="text-[13px] font-mono font-[500] text-[#0f0f0f] dark:text-[#e1e1e1] break-all flex items-center gap-2">
-              {loading ? <><Loader2 className="animate-spin text-[#2f8af9]" size={14} /><span className="text-[#adadb7] animate-pulse">Generating…</span></>
-                : account ? account.address : 'Loading…'}
-            </div>
-            <Copy className="text-[#adadb7] shrink-0 ml-3" size={14} />
+      {/* Split Inbox & Reader */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-5 bg-w8n-surface border border-w8n-borderStrong rounded-xl overflow-hidden flex flex-col min-h-[340px]">
+          <div className="px-4 py-3 bg-w8n-elevated border-b border-w8n-border flex items-center justify-between">
+            <span className="text-xs font-semibold text-w8n-fg flex items-center gap-1.5">
+              <Inbox size={14} className="text-[#F43F5E]" />
+              Inbox ({messages.length})
+            </span>
+            <span className="text-[11px] font-mono text-w8n-muted">
+              24h auto-purge
+            </span>
           </div>
-        </Group>
 
-        <Sec title={`Inbox${filtered.length > 0 ? ` · ${filtered.length}` : ''}`} />
-        <Group>
-          {filtered.length === 0 ? (
-            <div className="p-10 flex flex-col items-center justify-center text-[#adadb7] dark:text-[#383838]">
-              <Inbox size={36} className="mb-3 opacity-50" strokeWidth={1} />
-              <p className="text-[12px] font-[500]">No emails yet.</p>
+          <div className="divide-y divide-w8n-border overflow-y-auto flex-1">
+            {messages.map((msg) => {
+              const active = selectedMsg?.id === msg.id;
+              return (
+                <button
+                  key={msg.id}
+                  onClick={() => setSelectedMsg(msg)}
+                  className={`w-full text-left p-4 transition-colors ${
+                    active ? 'bg-w8n-elevated' : 'hover:bg-w8n-elevated/50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-xs font-mono text-[#F43F5E] truncate">
+                      {msg.from?.address || 'sender@w8n.io'}
+                    </span>
+                    <span className="text-[10px] font-mono text-w8n-muted shrink-0">
+                      {new Date(msg.createdAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                  <div className="text-xs font-semibold text-w8n-fg truncate">
+                    {msg.subject}
+                  </div>
+                  <div className="text-[11px] text-w8n-secondary truncate mt-0.5">
+                    {msg.intro}
+                  </div>
+                </button>
+              );
+            })}
+            {messages.length === 0 && (
+              <div className="p-8 text-center text-xs text-w8n-muted">
+                No messages yet. Click "Simulate OTP Email" above to test instant delivery.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Message Viewer */}
+        <div className="lg:col-span-7 bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 flex flex-col justify-between min-h-[340px]">
+          {selectedMsg ? (
+            <div className="space-y-4">
+              <div className="border-b border-w8n-border pb-3 space-y-1">
+                <h2 className="text-base font-display font-bold text-w8n-fg">
+                  {selectedMsg.subject}
+                </h2>
+                <div className="text-xs font-mono text-w8n-secondary flex flex-wrap items-center justify-between gap-2">
+                  <span>From: {selectedMsg.from?.address}</span>
+                  <span>
+                    {new Date(selectedMsg.createdAt).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-lg bg-w8n-canvas border border-w8n-border font-mono text-xs sm:text-sm text-w8n-fg whitespace-pre-wrap leading-relaxed">
+                {selectedMsg.text || selectedMsg.intro}
+              </div>
             </div>
           ) : (
-            filtered.map((email, i) => (
-              <div key={email.id} onClick={() => openEmail(email)}
-                className={`flex items-center pl-4 pr-4 py-3.5 cursor-pointer transition-colors active:bg-[rgba(0,0,0,0.03)] dark:active:bg-[rgba(255,255,255,0.03)] ${i !== filtered.length - 1 ? 'border-b border-[rgba(0,0,0,0.05)] dark:border-[rgba(255,255,255,0.05)]' : ''}`}>
-                {!email.read && <div className="w-1.5 h-1.5 rounded-full bg-[#2f8af9] dark:bg-[#2a7ce1] mr-3 shrink-0" />}
-                <div className="flex-1 min-w-0 mr-3">
-                  <div className="flex justify-between items-baseline mb-0.5">
-                    <span className={`text-[14px] truncate ${!email.read ? 'font-[600] text-[#0f0f0f] dark:text-[#e1e1e1]' : 'font-[500] text-[#75757e] dark:text-[#818181]'}`}>{email.fromName}</span>
-                    <span className="text-[10px] text-[#adadb7] font-mono shrink-0 ml-2">{new Date(email.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                  </div>
-                  <div className="text-[12.5px] text-[#75757e] dark:text-[#818181] truncate">{email.subject}</div>
-                </div>
-                <ChevronRight className="text-[#adadb7] dark:text-[#383838] shrink-0" size={14} />
-              </div>
-            ))
+            <div className="m-auto text-center text-xs text-w8n-muted">
+              Select a message from the inbox to inspect its plaintext content.
+            </div>
           )}
-        </Group>
+
+          <div className="mt-6 pt-3 border-t border-w8n-border flex items-center gap-2 text-[11px] font-mono text-w8n-muted">
+            <ShieldAlert size={14} className="text-amber-400 shrink-0" />
+            <span>
+              Remote tracking pixels and external HTML scripts are blocked by default.
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );
 };
+
+export default TempMail;

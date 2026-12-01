@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+set -e
+
+echo "[w8n pre-commit] Scanning staged files for secrets..."
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --config .gitleaks.toml
+fi
+
+if grep -rnE '[0-9]{8,10}:[A-Za-z0-9_-]{35}' app/ deploy/ docs/ 2>/dev/null; then
+  echo "ERROR: Hardcoded Telegram bot token detected! Commit aborted."
+  exit 1
+fi
+
+echo "[w8n pre-commit] Secret check passed."

@@ -1,77 +1,251 @@
-import React, { useState } from 'react';
-import { QrCode, Download } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  QrCode,
+  Download,
+  Share2,
+  Copy,
+  Check,
+  ShieldCheck,
+} from 'lucide-react';
+import QRCode from 'qrcode';
 import { Button } from '../components/ui/Button';
-import { api } from '../services/api';
-
-const Sec: React.FC<{ title: string }> = ({ title }) => (
-  <div className="px-5 pb-1.5 pt-5 text-[10px] font-[700] text-[#75757e] dark:text-[#818181] uppercase tracking-[0.15em]">{title}</div>
-);
+import { useToast } from '../context/ToastContext';
 
 export const QrCodes: React.FC = () => {
-  const [text, setText] = useState('');
-  const [img, setImg]   = useState('');
-  const [loading, setLoading] = useState(false);
+  const { showToast } = useToast();
+  const [template, setTemplate] = useState<'url' | 'wifi' | 'text'>('url');
+  const [textInput, setTextInput] = useState('https://w8n.io/notes');
+  const [wifiSsid, setWifiSsid] = useState('');
+  const [wifiPass, setWifiPass] = useState('');
+  const [errorLevel, setErrorLevel] = useState<'L' | 'M' | 'Q' | 'H'>('M');
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [sharedUrl, setSharedUrl] = useState('');
+  const [isSharing, setIsSharing] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  React.useEffect(() => {
-    const timer = setTimeout(async () => {
-      if (!text) { setImg(''); return; }
-      setLoading(true);
-      try {
-        const qrUrl  = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(text)}`;
-        const blob   = await (await fetch(qrUrl)).blob();
-        const fd     = new FormData();
-        fd.append('file', blob, 'qrcode.png');
-        fd.append('text', text);
-        const res  = await api.fetch('/api/qr/save', { method:'POST', body: fd });
-        const data = await res.json();
-        if (data.downloadLink) setImg(`${window.location.origin}${data.downloadLink}`);
-      } catch {}
-      setLoading(false);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [text]);
+  const effectivePayload =
+    template === 'wifi'
+      ? `WIFI:T:WPA;S:${wifiSsid || 'w8n-network'};P:${wifiPass};;`
+      : textInput || 'w8n';
+
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(effectivePayload, {
+      width: 320,
+      margin: 2,
+      errorCorrectionLevel: errorLevel,
+      color: { dark: '#090A0D', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [effectivePayload, errorLevel]);
+
+  const handleDownload = () => {
+    if (!qrDataUrl) return;
+    const a = document.createElement('a');
+    a.href = qrDataUrl;
+    a.download = `w8n-qr-${Date.now()}.png`;
+    a.click();
+    showToast('QR PNG downloaded locally', 'success');
+  };
+
+  const handleServerShare = async () => {
+    setIsSharing(true);
+    try {
+      const res = await fetch('/api/v1/qr/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: effectivePayload }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to create share link');
+      const fullUrl = `${window.location.origin}${data.url || `/api/v1/share/download/${data.code}`}`;
+      setSharedUrl(fullUrl);
+      showToast('96h share link generated', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Could not publish QR link', 'error');
+    } finally {
+      setIsSharing(false);
+    }
+  };
 
   return (
-    <div className="flex-1 flex flex-col min-h-full bg-[#f4f4f4] dark:bg-[#0a0a0a]">
-      <div className="max-w-2xl mx-auto pt-5 pb-8 w-full">
-        <div className="mx-5 mb-4">
-          <h1 className="text-[22px] font-[600] text-[#0f0f0f] dark:text-[#e1e1e1] tracking-[-0.5px]">QR Maker</h1>
-          <p className="text-[12.5px] text-[#75757e] dark:text-[#818181] font-[500] mt-0.5">Turn any text into a scannable code.</p>
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="border-b border-w8n-border pb-4">
+        <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex items-center gap-2">
+          <span className="text-[#10B981] font-semibold">100% Local Canvas Render</span>
+          <span>·</span>
+          <span>Zero External QR API Leakage</span>
+          <span>·</span>
+          <span>Optional 96h Share</span>
         </div>
+        <h1 className="text-2xl font-display font-bold text-w8n-fg">
+          QR Maker
+        </h1>
+        <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
+          Generate high-contrast QR codes locally in your browser without leaking URLs or Wi-Fi credentials to third-party QR servers.
+        </p>
+      </div>
 
-        <Sec title="Input" />
-        <div className="mx-4 mb-2">
-          <div className="bg-white dark:bg-[#191919] rounded-[11px] shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] p-4 focus-within:shadow-[0_0_0_2px_#2f8af9_inset] transition-shadow">
-            <input
-              className="w-full bg-transparent outline-none text-[14px] text-[#0f0f0f] dark:text-[#e1e1e1] placeholder:text-[#adadb7]"
-              placeholder="URL, text, Wi-Fi, contact…"
-              value={text}
-              onChange={e => setText(e.target.value)}
-            />
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6">
+        {/* Left Configuration Column */}
+        <div className="md:col-span-7 space-y-4">
+          <div className="flex gap-2">
+            {[
+              { id: 'url', label: 'URL / Link' },
+              { id: 'text', label: 'Plain Text' },
+              { id: 'wifi', label: 'Wi-Fi Access' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setTemplate(tab.id as any)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                  template === tab.id
+                    ? 'bg-[#F43F5E]/15 border-[#F43F5E] text-[#F43F5E]'
+                    : 'bg-w8n-canvas border-w8n-border text-w8n-secondary hover:text-w8n-fg'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
+
+          {template === 'wifi' ? (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-w8n-secondary mb-1">
+                  Network SSID
+                </label>
+                <input
+                  type="text"
+                  value={wifiSsid}
+                  onChange={(e) => setWifiSsid(e.target.value)}
+                  placeholder="e.g. w8n-guest-5G"
+                  className="w-full h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs text-w8n-fg focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-w8n-secondary mb-1">
+                  WPA2/WPA3 Password
+                </label>
+                <input
+                  type="password"
+                  value={wifiPass}
+                  onChange={(e) => setWifiPass(e.target.value)}
+                  placeholder="Enter Wi-Fi passphrase (stays in browser)"
+                  className="w-full h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs text-w8n-fg focus:outline-none"
+                />
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label
+                htmlFor="qr-payload-input"
+                className="block text-xs font-medium text-w8n-secondary mb-1.5"
+              >
+                QR Payload
+              </label>
+              <textarea
+                id="qr-payload-input"
+                rows={4}
+                value={textInput}
+                onChange={(e) => setTextInput(e.target.value)}
+                placeholder="Enter URL, key fingerprint, or text..."
+                className="w-full p-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs text-w8n-fg focus:outline-none resize-none"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-medium text-w8n-secondary mb-1.5">
+              Reed-Solomon Error Correction
+            </label>
+            <div className="grid grid-cols-4 gap-2">
+              {(['L', 'M', 'Q', 'H'] as const).map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setErrorLevel(lvl)}
+                  className={`h-8 rounded-lg font-mono text-xs border transition-colors ${
+                    errorLevel === lvl
+                      ? 'bg-[#F43F5E]/15 border-[#F43F5E] text-[#F43F5E]'
+                      : 'bg-w8n-canvas border-w8n-border text-w8n-secondary'
+                  }`}
+                >
+                  Level {lvl}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {sharedUrl && (
+            <div className="p-3 rounded-lg bg-w8n-canvas border border-[#10B981]/40 space-y-1.5">
+              <div className="text-[11px] font-mono text-[#10B981]">
+                96-Hour Ephemeral PNG Link
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={sharedUrl}
+                  className="flex-1 h-8 px-2.5 rounded bg-w8n-surface border border-w8n-border font-mono text-xs text-w8n-fg"
+                />
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard.writeText(sharedUrl);
+                    setCopied(true);
+                    showToast('QR link copied', 'success');
+                    setTimeout(() => setCopied(false), 1800);
+                  }}
+                >
+                  {copied ? <Check size={13} /> : <Copy size={13} />}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
-        <Sec title="Result" />
-        <div className="mx-4">
-          <div className="bg-white dark:bg-[#191919] rounded-[11px] shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] p-8 flex flex-col items-center justify-center min-h-[280px]">
-            {loading ? (
-              <div className="text-[12.5px] font-[500] text-[#adadb7] animate-pulse">Generating…</div>
-            ) : img ? (
-              <>
-                <img src={img} className="w-48 h-48 mb-6 rounded-[9px] border border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.08)]" alt="QR code" />
-                <a href={img} download="KAC-QR.png" className="w-full max-w-[200px]">
-                  <Button className="w-full gap-2"><Download size={14}/> Save Image</Button>
-                </a>
-              </>
-            ) : (
-              <div className="text-center text-[#adadb7] dark:text-[#383838]">
-                <QrCode size={48} strokeWidth={1} className="mx-auto mb-3 opacity-50" />
-                <p className="text-[12.5px] font-[500]">Type something above.</p>
-              </div>
-            )}
+        {/* Right Preview Column */}
+        <div className="md:col-span-5 flex flex-col items-center justify-between p-4 rounded-xl bg-w8n-canvas border border-w8n-border">
+          {qrDataUrl ? (
+            <img
+              src={qrDataUrl}
+              alt="Generated QR code"
+              data-testid="qr-preview-img"
+              className="w-48 h-48 rounded-lg border border-w8n-borderStrong shadow-md bg-white p-1"
+            />
+          ) : (
+            <div className="w-48 h-48 flex items-center justify-center text-xs text-w8n-muted">
+              Rendering...
+            </div>
+          )}
+
+          <div className="w-full space-y-2 mt-4">
+            <Button variant="primary" fullWidth onClick={handleDownload}>
+              <Download size={15} />
+              <span>Download PNG Locally</span>
+            </Button>
+            <Button
+              variant="secondary"
+              fullWidth
+              onClick={handleServerShare}
+              isLoading={isSharing}
+            >
+              <Share2 size={14} />
+              <span>Create 96h Share Link</span>
+            </Button>
           </div>
         </div>
       </div>
     </div>
   );
 };
+
+export default QrCodes;

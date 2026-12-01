@@ -1,19 +1,28 @@
 {
-  "name": "kac",
-  "version": "1.0.0",
+  "name": "w8n",
+  "version": "2.0.0",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "dev": "node app/server/index.js",
+    "dev": "tsx app/server/index.ts",
     "build": "vite build -c app/vite.config.ts",
-    "start": "node app/server/index.js"
+    "start": "tsx app/server/index.ts",
+    "typecheck": "tsc --noEmit -p app/tsconfig.json",
+    "lint": "tsc --noEmit -p app/tsconfig.json",
+    "test": "tsx --test app/tests/w8n.test.ts",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "^4.2.1",
+    "@types/archiver": "^8.0.0",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^18.2.55",
     "@types/react-dom": "^18.2.19",
+    "@vitejs/plugin-react": "^4.2.1",
     "archiver": "^6.0.1",
     "autoprefixer": "^10.4.17",
     "axios": "^1.6.7",
@@ -34,7 +43,9 @@
     "mime-types": "^2.1.35",
     "multer": "^1.4.5-lts.1",
     "node-cron": "^3.0.3",
+    "pdfjs-dist": "^3.11.174",
     "peerjs": "^1.5.2",
+    "pino": "^10.4.0",
     "postcss": "^8.4.35",
     "qrcode": "^1.5.3",
     "react": "^18.2.0",
@@ -46,12 +57,13 @@
     "socket.io-client": "^4.7.4",
     "tailwindcss": "^3.4.1",
     "terser": "^5.27.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.3.3",
     "ua-parser-js": "^1.0.41",
     "uuid": "^9.0.1",
     "vite": "^5.1.0",
     "ws": "^8.16.0",
     "xss": "^1.0.15",
-    "pdfjs-dist": "^3.11.174"
+    "zod": "^4.6.7"
   }
 }

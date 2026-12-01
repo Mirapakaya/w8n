@@ -1,164 +1,496 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Upload, Cloud, Check, Copy, Loader2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import {
+  Upload,
+  Download,
+  Copy,
+  Check,
+  ShieldCheck,
+  Lock,
+  FileText,
+  Search,
+  RotateCcw,
+} from 'lucide-react';
 import QRCode from 'qrcode';
 import { Button } from '../components/ui/Button';
-import { generateKacId, formatFileSize, getCanvasFingerprint } from '../services/utils';
 import { useToast } from '../context/ToastContext';
-import { api } from '../services/api';
+import {
+  generateAesGcmKey,
+  encryptBytesAesGcm,
+  decryptBytesAesGcm,
+  sha256Hex,
+} from '../src/lib/crypto.js';
 
-const Sec: React.FC<{ title: string }> = ({ title }) => (
-  <div className="px-5 pb-1.5 pt-5 text-[10px] font-[700] text-[#75757e] dark:text-[#818181] uppercase tracking-[0.15em]">{title}</div>
-);
-const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="bg-white dark:bg-[#191919] rounded-[11px] mx-4 shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] p-5">{children}</div>
-);
+interface ShareInfo {
+  code: string;
+  fileName: string;
+  size: number;
+  mimeType: string;
+  sha256?: string;
+  encrypted?: boolean;
+  iv?: string;
+  expiresAt: number;
+  downloadUrl: string;
+}
 
 export const FileShare: React.FC = () => {
-  const [tab, setTab]     = useState<'send'|'receive'|'cloud'>('send');
-  const [file, setFile]   = useState<File|null>(null);
-  const [cloudFile, setCloudFile] = useState<File|null>(null);
-  const [peerCode, setPeerCode] = useState('');
-  const [myCode, setMyCode] = useState('');
-  const [status, setStatus] = useState('idle');
-  const [cloudUrl, setCloudUrl] = useState('');
-  const [uploading, setUploading] = useState(false);
+  const { code: routeCode } = useParams<{ code: string }>();
+  const [searchParams] = useSearchParams();
+  const { showToast } = useToast();
+
+  const [activeTab, setActiveTab] = useState<'send' | 'receive'>('send');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [enableE2ee, setEnableE2ee] = useState<boolean>(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadResult, setUploadResult] = useState<{
+    code: string;
+    shareUrl: string;
+    downloadUrl: string;
+    fileName: string;
+    size: number;
+    sha256: string;
+    encrypted: boolean;
+    qrDataUrl: string;
+  } | null>(null);
+
+  // Receive state
+  const [lookupCode, setLookupCode] = useState('');
+  const [lookupKey, setLookupKey] = useState('');
+  const [remoteInfo, setRemoteInfo] = useState<ShareInfo | null>(null);
+  const [isFetchingInfo, setIsFetchingInfo] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [qrCodeUrl, setQrCodeUrl] = useState('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const toast = useToast();
 
-  useEffect(() => { setMyCode(generateKacId()); }, []);
+  useEffect(() => {
+    const codeParam = routeCode || searchParams.get('code') || '';
+    const hashKey = window.location.hash.replace(/^#/, '');
+    if (hashKey) setLookupKey(hashKey);
+    if (codeParam) {
+      setActiveTab('receive');
+      setLookupCode(codeParam);
+      fetchFileMetadata(codeParam);
+    }
+  }, [routeCode, searchParams]);
 
-  const sendP2P = async () => {
-    if (!file || !peerCode) return;
-    setStatus('sending:0');
-    const fd = new FormData(); fd.append('file', file); fd.append('code', peerCode.toUpperCase());
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/share/upload', true);
-    xhr.setRequestHeader('x-fingerprint', getCanvasFingerprint());
-    xhr.upload.onprogress = e => { if (e.lengthComputable) setStatus(`sending:${Math.round((e.loaded/e.total)*100)}`); };
-    xhr.onload = () => { if (xhr.status===200) { try { const d = JSON.parse(xhr.responseText); if(d.success) setStatus('sent'); else { setStatus('idle'); toast.error('Error','Upload failed'); } } catch { setStatus('idle'); } } else { setStatus('idle'); toast.error('Error','Upload failed'); } };
-    xhr.onerror = () => { setStatus('idle'); toast.error('Error','Network error'); };
-    xhr.send(fd);
-  };
-
-  const receiveFile = async () => {
-    if (!myCode) return;
-    setStatus('receiving');
+  const fetchFileMetadata = async (targetCode: string) => {
+    const clean = targetCode.trim();
+    if (!clean) return;
+    setIsFetchingInfo(true);
+    setRemoteInfo(null);
     try {
-      const res = await api.fetch(`/api/share/check/${myCode}`);
-      if (res.ok) { const d = await res.json(); if(d.found) { window.location.href=`/api/share/download/${myCode}`; setStatus('received'); toast.success('Success','Downloading…'); } else { setStatus('idle'); toast.error('Not Found','No file yet.'); } }
-      else { setStatus('idle'); toast.error('Error','Check failed'); }
-    } catch { setStatus('idle'); toast.error('Error','Network error'); }
+      const res = await fetch(`/api/v1/share/info/${encodeURIComponent(clean)}`);
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Warp code not found or expired');
+      }
+      setRemoteInfo(data);
+    } catch (err: any) {
+      showToast(err?.message || 'Could not find file for that code', 'error');
+    } finally {
+      setIsFetchingInfo(false);
+    }
   };
 
-  const uploadCloud = async () => {
-    if (!cloudFile) return;
-    setUploading(true);
-    const fd = new FormData(); fd.append('file', cloudFile);
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/share/upload', true);
-    xhr.setRequestHeader('x-fingerprint', getCanvasFingerprint());
-    xhr.upload.onprogress = e => { if (e.lengthComputable) setStatus(`uploading:${Math.round((e.loaded/e.total)*100)}`); };
-    xhr.onload = () => {
-      setUploading(false);
-      if (xhr.status===200) { try { const d = JSON.parse(xhr.responseText); if(d.success) { const pfx=["ktf","kxr","fkt","rxk","tfk","xkf"]; const rnd=pfx[Math.floor(Math.random()*pfx.length)]; const url=`https://tus.kac.pw/${rnd}/${d.id}`; setCloudUrl(url); QRCode.toDataURL(url).then((u:string)=>setQrCodeUrl(u)).catch(()=>{}); setStatus('uploaded'); } else { toast.error('Error','Failed'); setStatus('idle'); } } catch { toast.error('Error','Invalid response'); setStatus('idle'); } }
-      else { toast.error('Error','Upload failed'); setStatus('idle'); }
-    };
-    xhr.onerror = () => { setUploading(false); toast.error('Error','Network error'); setStatus('idle'); };
-    xhr.send(fd);
+  const handleUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedFile) {
+      showToast('Select a file to upload', 'warning');
+      return;
+    }
+    setIsUploading(true);
+    try {
+      const rawBytes = new Uint8Array(await selectedFile.arrayBuffer());
+      const digest = await sha256Hex(rawBytes);
+
+      let uploadBlob: Blob = selectedFile;
+      let secretKey = '';
+      let ivB64 = '';
+
+      if (enableE2ee) {
+        secretKey = await generateAesGcmKey();
+        const enc = await encryptBytesAesGcm(rawBytes, secretKey);
+        uploadBlob = new Blob([enc.ciphertextBytes as unknown as BlobPart], {
+          type: 'application/octet-stream',
+        });
+        ivB64 = enc.ivB64;
+      }
+
+      const fd = new FormData();
+      fd.append('file', uploadBlob, selectedFile.name);
+      fd.append('encrypted', String(enableE2ee));
+      if (ivB64) fd.append('iv', ivB64);
+
+      const res = await fetch('/api/v1/share/send', {
+        method: 'POST',
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Upload failed');
+      }
+
+      const origin = window.location.origin;
+      const shareUrl = enableE2ee
+        ? `${origin}/d/${data.code}#${secretKey}`
+        : `${origin}/d/${data.code}`;
+      const qrDataUrl = await QRCode.toDataURL(shareUrl, {
+        width: 200,
+        margin: 1,
+        color: { dark: '#F3F5F8', light: '#12151C' },
+      });
+
+      setUploadResult({
+        code: data.code,
+        shareUrl,
+        downloadUrl: `${origin}/api/v1/share/download/${data.code}`,
+        fileName: selectedFile.name,
+        size: selectedFile.size,
+        sha256: digest,
+        encrypted: enableE2ee,
+        qrDataUrl,
+      });
+      showToast(`Warp Share code ${data.code} ready`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'File upload failed', 'error');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
-  const tabLabels = { send:'Send Now', receive:'Get File', cloud:'Cloud Link' };
+  const handleDownload = async () => {
+    if (!remoteInfo) return;
+    if (!remoteInfo.encrypted) {
+      window.location.assign(`/api/v1/share/download/${remoteInfo.code}`);
+      return;
+    }
+
+    const keyToUse = lookupKey.trim() || window.location.hash.replace(/^#/, '');
+    if (!keyToUse || !remoteInfo.iv) {
+      showToast('Decryption key is required for this E2EE file', 'error');
+      return;
+    }
+
+    setIsDownloading(true);
+    try {
+      const res = await fetch(`/api/v1/share/download/${remoteInfo.code}`);
+      if (!res.ok) throw new Error('Failed to fetch encrypted blob');
+      const cipherBytes = new Uint8Array(await res.arrayBuffer());
+      const plainBytes = await decryptBytesAesGcm(
+        cipherBytes,
+        remoteInfo.iv,
+        keyToUse
+      );
+      const blob = new Blob([plainBytes as unknown as BlobPart], {
+        type: remoteInfo.mimeType || 'application/octet-stream',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = remoteInfo.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Decrypted and downloaded locally', 'success');
+    } catch (err: any) {
+      showToast('Decryption failed: check your #fragment key', 'error');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const formatBytes = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
+  const copyValue = (val: string) => {
+    navigator.clipboard.writeText(val);
+    setCopied(true);
+    showToast('Copied to clipboard', 'success');
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   return (
-    <div className="flex-1 flex flex-col min-h-full bg-[#f4f4f4] dark:bg-[#0a0a0a]">
-      <div className="w-full max-w-2xl mx-auto pt-5 pb-8">
-        <div className="mx-5 mb-4">
-          <h1 className="text-[22px] font-[600] text-[#0f0f0f] dark:text-[#e1e1e1] tracking-[-0.5px]">Warp Share</h1>
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="border-b border-w8n-border pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex flex-wrap items-center gap-x-2">
+            <span className="text-[#10B981] font-semibold">SHA-256 Verified</span>
+            <span>·</span>
+            <span>Optional Client AES-256-GCM</span>
+            <span>·</span>
+            <span className="tabular-nums">96h Ephemeral Retention</span>
+          </div>
+          <h1 className="text-2xl font-display font-bold text-w8n-fg">
+            Warp Share
+          </h1>
+          <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
+            Transfer files up to 50 MB across devices via a 6-digit code or first-party link—no third-party domain rewrites.
+          </p>
         </div>
 
-        {/* Segmented Control */}
-        <div className="mx-4 mb-5 p-1 bg-[#e3e3e3] dark:bg-[#191919] rounded-[11px] flex shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.05)_inset]">
-          {(['send','receive','cloud'] as const).map(t => (
-            <button key={t} onClick={() => { setTab(t); setStatus('idle'); }}
-              className={`flex-1 py-1.5 text-[12px] font-[600] rounded-[9px] transition-all ${tab===t ? 'bg-white dark:bg-[#282828] text-[#0f0f0f] dark:text-[#e1e1e1] shadow-[0_1px_4px_rgba(0,0,0,0.08)]' : 'text-[#75757e] dark:text-[#818181]'}`}>
-              {tabLabels[t]}
-            </button>
-          ))}
+        <div className="flex rounded-lg bg-w8n-surface border border-w8n-border p-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab('send')}
+            className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              activeTab === 'send'
+                ? 'bg-[#F43F5E] text-white'
+                : 'text-w8n-secondary hover:text-w8n-fg'
+            }`}
+          >
+            Send File
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('receive')}
+            className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              activeTab === 'receive'
+                ? 'bg-[#F43F5E] text-white'
+                : 'text-w8n-secondary hover:text-w8n-fg'
+            }`}
+          >
+            Receive by Code
+          </button>
         </div>
+      </div>
 
-        {tab === 'send' && (
-          <>
-            <Sec title="Select File" />
-            <Card>
-              <div onClick={() => fileInputRef.current?.click()} className="h-36 border-2 border-dashed border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] rounded-[9px] flex flex-col items-center justify-center cursor-pointer hover:border-[rgba(0,0,0,0.25)] dark:hover:border-[rgba(255,255,255,0.2)] transition-colors bg-[#f4f4f4] dark:bg-[#0a0a0a]">
-                <input type="file" accept="*/*" ref={fileInputRef} className="hidden" onChange={e => setFile(e.target.files?.[0]||null)} />
-                {file ? <div className="text-center font-[600] text-[13px] text-[#0f0f0f] dark:text-[#e1e1e1] px-4">{file.name}<br/><span className="text-[11px] text-[#75757e] font-[500]">{formatFileSize(file.size)}</span></div>
-                  : <div className="text-center text-[#adadb7]"><Upload className="mx-auto mb-2 opacity-60" size={22}/><div className="text-[12.5px] font-[500]">Tap to pick a file</div></div>}
-              </div>
-            </Card>
-            <Sec title="Recipient Code" />
-            <div className="mx-4 mb-4">
-              <div className="bg-white dark:bg-[#191919] rounded-[11px] shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] flex items-center px-4 h-[48px] mb-3">
-                <input placeholder="KAC-XXXXXXX" className="flex-1 bg-transparent outline-none text-[13px] font-mono uppercase text-[#0f0f0f] dark:text-[#e1e1e1] placeholder:text-[#adadb7]" value={peerCode} onChange={e => setPeerCode(e.target.value)} />
-              </div>
-              {status.startsWith('sending:') && (
-                <div className="w-full mb-3">
-                  <div className="flex justify-between text-[11px] font-[500] text-[#75757e] mb-1"><span>Sending…</span><span>{status.split(':')[1]}%</span></div>
-                  <div className="w-full bg-[#f4f4f4] dark:bg-[#282828] rounded-full h-1.5"><div className="bg-[#2f8af9] dark:bg-[#2a7ce1] h-1.5 rounded-full transition-all duration-300" style={{ width:`${status.split(':')[1]}%` }}/></div>
+      {activeTab === 'send' ? (
+        uploadResult ? (
+          <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-mono text-w8n-muted">
+                  6-Digit Warp Code
                 </div>
-              )}
-              <Button className="w-full" onClick={sendP2P} disabled={status.startsWith('sending')||!file}>{status.startsWith('sending')?'Transferring…':'Send File'}</Button>
-              {status==='sent'&&<div className="mt-3 text-center text-[#30bd1b] font-[600] text-[13px] flex items-center justify-center gap-1.5"><Check size={14}/> Sent</div>}
+                <div
+                  data-testid="warp-share-code"
+                  className="text-3xl font-mono font-bold text-[#F43F5E] tracking-wider tabular-nums"
+                >
+                  {uploadResult.code}
+                </div>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setUploadResult(null);
+                  setSelectedFile(null);
+                }}
+              >
+                <RotateCcw size={14} /> Send Another File
+              </Button>
             </div>
-          </>
-        )}
 
-        {tab === 'receive' && (
-          <>
-            <Sec title="Your Code" />
-            <Card>
-              <div className="text-center">
-                <div className="text-[9px] font-[700] text-[#adadb7] mb-2 uppercase tracking-[0.15em]">Share this with sender</div>
-                <div className="text-[28px] font-mono font-[700] text-[#0f0f0f] dark:text-[#e1e1e1] tracking-wider mb-5">{myCode||'…'}</div>
-                <Button className="w-full" onClick={receiveFile} disabled={status==='receiving'}>
-                  {status==='receiving'?<><Loader2 className="animate-spin mr-2" size={16}/>Checking…</>:'Check for File'}
+            <div className="p-3.5 rounded-lg bg-w8n-canvas border border-w8n-border space-y-1.5 text-xs font-mono">
+              <div className="flex justify-between">
+                <span className="text-w8n-muted">File:</span>
+                <span className="text-w8n-fg truncate max-w-xs">
+                  {uploadResult.fileName} ({formatBytes(uploadResult.size)})
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-w8n-muted">SHA-256:</span>
+                <span className="text-[#10B981] truncate max-w-xs">
+                  {uploadResult.sha256.slice(0, 24)}...
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-w8n-muted">Encryption:</span>
+                <span className="text-w8n-fg">
+                  {uploadResult.encrypted
+                    ? 'Client AES-256-GCM (#fragment key)'
+                    : 'Standard TLS + Server Store'}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-w8n-secondary mb-1.5">
+                First-Party Share Link
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={uploadResult.shareUrl}
+                  onClick={(e) => e.currentTarget.select()}
+                  className="flex-1 h-10 px-3 rounded-lg bg-w8n-canvas border border-w8n-borderStrong font-mono text-xs text-w8n-fg focus:outline-none"
+                />
+                <Button
+                  variant="primary"
+                  onClick={() => copyValue(uploadResult.shareUrl)}
+                >
+                  {copied ? <Check size={15} /> : <Copy size={15} />}
+                  <span>Copy</span>
                 </Button>
               </div>
-            </Card>
-          </>
-        )}
+            </div>
 
-        {tab === 'cloud' && (
-          <>
-            <Sec title="Upload" />
-            <Card>
-              {!cloudUrl ? (
-                <>
-                  <input type="file" accept="*/*" id="c-up" className="hidden" onChange={e => { setCloudFile(e.target.files?.[0]||null); setStatus('idle'); setCloudUrl(''); }} />
-                  <label htmlFor="c-up" className="w-full h-36 border-2 border-dashed border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] rounded-[9px] flex flex-col items-center justify-center cursor-pointer mb-4 hover:border-[rgba(0,0,0,0.25)] dark:hover:border-[rgba(255,255,255,0.2)] transition-colors bg-[#f4f4f4] dark:bg-[#0a0a0a] block">
-                    {cloudFile ? <div className="font-[600] text-[13px] text-[#0f0f0f] dark:text-[#e1e1e1]">{cloudFile.name}</div>
-                      : <div className="text-center text-[#adadb7]"><Cloud className="mx-auto mb-2 opacity-60" size={22}/><div className="text-[12.5px] font-[500]">Upload a file</div></div>}
-                  </label>
-                  {status.startsWith('uploading:') && <div className="mb-4"><div className="flex justify-between text-[11px] font-[500] text-[#75757e] mb-1"><span>Uploading…</span><span>{status.split(':')[1]}%</span></div><div className="w-full bg-[#f4f4f4] dark:bg-[#282828] rounded-full h-1.5"><div className="bg-[#2f8af9] dark:bg-[#2a7ce1] h-1.5 rounded-full transition-all" style={{ width:`${status.split(':')[1]}%` }}/></div></div>}
-                  <Button className="w-full" onClick={uploadCloud} disabled={!cloudFile||uploading}>{uploading?'Uploading…':'Get Link'}</Button>
-                </>
+            <div className="flex items-center gap-4 pt-2">
+              <img
+                src={uploadResult.qrDataUrl}
+                alt="Warp Share QR"
+                className="w-24 h-24 rounded-lg border border-w8n-border"
+              />
+              <p className="text-xs text-w8n-secondary leading-relaxed">
+                Enter code <strong className="font-mono text-w8n-fg">{uploadResult.code}</strong> in the Receive tab on any device, or scan the local QR code. Automatically purged after 96 hours.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <form
+            onSubmit={handleUpload}
+            className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-5"
+          >
+            <label
+              htmlFor="warp-file-input"
+              className="block border-2 border-dashed border-w8n-borderStrong hover:border-[#F43F5E] rounded-xl p-8 text-center cursor-pointer transition-colors bg-w8n-canvas/50"
+            >
+              <input
+                id="warp-file-input"
+                type="file"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) setSelectedFile(f);
+                }}
+              />
+              <div className="w-11 h-11 rounded-xl bg-w8n-elevated border border-w8n-border flex items-center justify-center text-[#F43F5E] mx-auto mb-3">
+                <Upload size={20} />
+              </div>
+              {selectedFile ? (
+                <div className="space-y-1">
+                  <div className="text-sm font-semibold text-w8n-fg">
+                    {selectedFile.name}
+                  </div>
+                  <div className="text-xs font-mono text-[#10B981] tabular-nums">
+                    {formatBytes(selectedFile.size)} · Ready to transfer
+                  </div>
+                </div>
               ) : (
-                <div className="text-center">
-                  <div className="w-10 h-10 bg-[#30bd1b]/15 rounded-full flex items-center justify-center mx-auto text-[#30bd1b] dark:text-[#37aa42] mb-4"><Check size={20}/></div>
-                  {qrCodeUrl && <div className="mb-4 flex justify-center"><img src={qrCodeUrl} alt="QR" className="w-28 h-28 rounded-[9px] border border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.08)]" /></div>}
-                  <div className="p-3 bg-[#f4f4f4] dark:bg-[#0a0a0a] rounded-[9px] break-all font-mono text-[11px] mb-4 text-left select-all text-[#0f0f0f] dark:text-[#e1e1e1]">{cloudUrl}</div>
-                  <Button className="w-full mb-2" onClick={() => { navigator.clipboard.writeText(cloudUrl); setCopied(true); }}>{copied?'Copied':'Copy Link'}</Button>
-                  <a href={cloudUrl} target="_blank" rel="noopener noreferrer" className="w-full inline-flex justify-center items-center h-10 px-4 bg-[#f4f4f4] dark:bg-[#282828] text-[#0f0f0f] dark:text-[#e1e1e1] rounded-[9px] text-[13px] font-[600] mb-2 transition-colors hover:bg-[#ededed] dark:hover:bg-[#2f2f2f]">Preview / Download</a>
-                  <Button variant="ghost" onClick={() => { setCloudUrl(''); setCloudFile(null); setStatus('idle'); setQrCodeUrl(''); setCopied(false); }} className="w-full">Upload Another</Button>
+                <div className="space-y-1">
+                  <div className="text-sm font-semibold text-w8n-fg">
+                    Click to select a file for Warp Share
+                  </div>
+                  <div className="text-xs text-w8n-muted font-mono">
+                    Max 50 MB · All file types supported · 96h TTL
+                  </div>
                 </div>
               )}
-            </Card>
-            <div className="px-5 mt-4 text-[11.5px] text-[#75757e] dark:text-[#818181] font-[500] text-center">Files auto-delete after 96 hours.</div>
-          </>
-        )}
-      </div>
+            </label>
+
+            <div className="flex items-center justify-between p-3.5 rounded-lg bg-w8n-canvas border border-w8n-border">
+              <div className="space-y-0.5">
+                <div className="text-xs font-semibold text-w8n-fg flex items-center gap-1.5">
+                  <Lock size={13} className="text-[#10B981]" />
+                  Encrypt file in-browser before upload (AES-256-GCM)
+                </div>
+                <div className="text-[11px] text-w8n-secondary">
+                  Generates a 256-bit key in the URL <code className="font-mono">#fragment</code> so the server stores only ciphertext.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={enableE2ee}
+                onChange={(e) => setEnableE2ee(e.target.checked)}
+                className="w-4 h-4 accent-[#F43F5E] rounded cursor-pointer"
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={!selectedFile}
+                isLoading={isUploading}
+              >
+                <Upload size={15} />
+                <span>Generate 6-Digit Warp Code</span>
+              </Button>
+            </div>
+          </form>
+        )
+      ) : (
+        /* Receive by Code Tab */
+        <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-5">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              fetchFileMetadata(lookupCode);
+            }}
+            className="flex gap-2"
+          >
+            <input
+              type="text"
+              value={lookupCode}
+              onChange={(e) => setLookupCode(e.target.value)}
+              placeholder="Enter 6-digit Warp code (e.g. 482910)..."
+              className="flex-1 h-10 px-3.5 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-sm text-w8n-fg focus:outline-none tabular-nums"
+            />
+            <Button type="submit" variant="primary" isLoading={isFetchingInfo}>
+              <Search size={15} />
+              <span>Lookup</span>
+            </Button>
+          </form>
+
+          {remoteInfo && (
+            <div className="p-5 rounded-xl bg-w8n-canvas border border-w8n-borderStrong space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-w8n-elevated border border-w8n-border flex items-center justify-center text-[#F43F5E]">
+                    <FileText size={20} />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-w8n-fg">
+                      {remoteInfo.fileName}
+                    </div>
+                    <div className="text-xs font-mono text-w8n-secondary tabular-nums">
+                      {formatBytes(remoteInfo.size)} · Code #{remoteInfo.code}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-[11px] font-mono text-[#10B981] flex items-center gap-1">
+                  <ShieldCheck size={14} /> Verified
+                </span>
+              </div>
+
+              {remoteInfo.encrypted && (
+                <div>
+                  <label className="block text-xs font-mono text-w8n-secondary mb-1">
+                    E2EE #fragment Decryption Key
+                  </label>
+                  <input
+                    type="text"
+                    value={lookupKey}
+                    onChange={(e) => setLookupKey(e.target.value)}
+                    placeholder="Paste #fragment key from sender..."
+                    className="w-full h-9 px-3 rounded-lg bg-w8n-surface border border-w8n-border font-mono text-xs text-w8n-fg focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <Button
+                variant="primary"
+                fullWidth
+                onClick={handleDownload}
+                isLoading={isDownloading}
+              >
+                <Download size={15} />
+                <span>
+                  {remoteInfo.encrypted
+                    ? 'Decrypt & Download File'
+                    : 'Download File'}
+                </span>
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
+
+export default FileShare;

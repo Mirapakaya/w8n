@@ -1,113 +1,240 @@
-import React, { useState } from 'react';
-import { Copy, RefreshCw, ShieldCheck } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  KeyRound,
+  Copy,
+  Check,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../context/ToastContext';
-import { api } from '../services/api';
 
-const Sec: React.FC<{ title: string }> = ({ title }) => (
-  <div className="px-5 pb-1.5 pt-5 text-[10px] font-[700] text-[#75757e] dark:text-[#818181] uppercase tracking-[0.15em]">{title}</div>
-);
-const Group: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="bg-white dark:bg-[#191919] rounded-[11px] overflow-hidden mx-4 shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset]">{children}</div>
-);
-
-const Toggle: React.FC<{ label: string; checked: boolean; onChange: (v: boolean) => void; isLast?: boolean }> = ({ label, checked, onChange, isLast }) => (
-  <div className={`flex items-center justify-between pl-4 pr-4 h-[52px] ${!isLast ? 'border-b border-[rgba(0,0,0,0.05)] dark:border-[rgba(255,255,255,0.05)]' : ''}`}>
-    <span className="text-[14px] font-[500] text-[#0f0f0f] dark:text-[#e1e1e1]">{label}</span>
-    <label className="relative inline-flex items-center cursor-pointer">
-      <input type="checkbox" className="sr-only peer" checked={checked} onChange={e => onChange(e.target.checked)} />
-      <div className="w-10 h-6 bg-[#e3e3e3] dark:bg-[#383838] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#30bd1b] dark:peer-checked:bg-[#37aa42]" />
-    </label>
-  </div>
-);
+const WORDLIST = [
+  'obsidian', 'watermelon', 'cipher', 'quantum', 'meridian', 'bastion',
+  'protocol', 'verifiable', 'keystone', 'eclipse', 'tectonic', 'vanguard',
+  'paradox', 'solstice', 'monolith', 'cobalt', 'spectrum', 'zephyr',
+  'apex', 'horizon', 'catalyst', 'orbit', 'sentinel', 'fragment',
+  'entropy', 'lattice', 'vector', 'prism', 'ember', 'cascadia',
+  'zenith', 'harbor', 'alkali', 'krypton', 'nebula', 'quasar',
+];
 
 export const PasswordGen: React.FC = () => {
-  const [length, setLength]   = useState(16);
-  const [opts, setOpts]       = useState({ upper: true, lower: true, numbers: true, symbols: true });
-  const [password, setPassword] = useState('');
-  const toast = useToast();
+  const { showToast } = useToast();
+  const [mode, setMode] = useState<'password' | 'passphrase'>('password');
+  const [length, setLength] = useState<number>(24);
+  const [wordCount, setWordCount] = useState<number>(5);
+  const [useUpper, setUseUpper] = useState(true);
+  const [useLower, setUseLower] = useState(true);
+  const [useDigits, setUseDigits] = useState(true);
+  const [useSymbols, setUseSymbols] = useState(true);
+  const [generated, setGenerated] = useState('');
+  const [entropyBits, setEntropyBits] = useState(0);
+  const [copied, setCopied] = useState(false);
 
-  const generate = () => {
-    const sets = { upper:'ABCDEFGHIJKLMNOPQRSTUVWXYZ', lower:'abcdefghijklmnopqrstuvwxyz', numbers:'0123456789', symbols:'!@#$%^&*()_+~`|}{[]:;?><,./-=' };
-    let chars = '';
-    if (opts.upper) chars += sets.upper;
-    if (opts.lower) chars += sets.lower;
-    if (opts.numbers) chars += sets.numbers;
-    if (opts.symbols) chars += sets.symbols;
-    if (!chars) return;
-    const arr = new Uint32Array(length);
-    window.crypto.getRandomValues(arr);
-    setPassword(Array.from(arr, v => chars[v % chars.length]).join(''));
-    api.fetch('/api/log', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'key_generate', length, opts }) }).catch(()=>{});
+  const generateSecret = useCallback(() => {
+    if (mode === 'passphrase') {
+      const rand = new Uint32Array(wordCount + 1);
+      window.crypto.getRandomValues(rand);
+      const picked: string[] = [];
+      for (let i = 0; i < wordCount; i++) {
+        picked.push(WORDLIST[rand[i] % WORDLIST.length]);
+      }
+      const numSuffix = (rand[wordCount] % 900) + 100;
+      const result = `${picked.join('-')}-${numSuffix}`;
+      setGenerated(result);
+      setEntropyBits(Math.round(wordCount * Math.log2(WORDLIST.length) + 10));
+      return;
+    }
+
+    let charset = '';
+    if (useLower) charset += 'abcdefghijkmnopqrstuvwxyz';
+    if (useUpper) charset += 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    if (useDigits) charset += '23456789';
+    if (useSymbols) charset += '!@#$%^&*()-_=+[]{};:,.<>?';
+
+    if (!charset) {
+      charset = 'abcdefghijkmnopqrstuvwxyz23456789';
+    }
+
+    const randomValues = new Uint32Array(length);
+    window.crypto.getRandomValues(randomValues);
+    let out = '';
+    for (let i = 0; i < length; i++) {
+      out += charset[randomValues[i] % charset.length];
+    }
+    setGenerated(out);
+    setEntropyBits(Math.round(length * Math.log2(charset.length)));
+  }, [mode, length, wordCount, useUpper, useLower, useDigits, useSymbols]);
+
+  useEffect(() => {
+    generateSecret();
+  }, [generateSecret]);
+
+  const getStrengthLabel = (bits: number) => {
+    if (bits >= 120) return { label: 'Cryptographic Grade', color: 'text-[#10B981]' };
+    if (bits >= 80) return { label: 'Strong', color: 'text-[#10B981]' };
+    if (bits >= 60) return { label: 'Moderate', color: 'text-amber-400' };
+    return { label: 'Weak', color: 'text-[#F43F5E]' };
   };
 
-  React.useEffect(() => { generate(); }, [length, opts]);
-
-  const strengthScore = () => {
-    let s = 0;
-    if (/[A-Z]/.test(password)) s++;
-    if (/[a-z]/.test(password)) s++;
-    if (/[0-9]/.test(password)) s++;
-    if (/[^A-Za-z0-9]/.test(password)) s++;
-    if (length >= 16) s++;
-    return s;
-  };
-
-  const score  = strengthScore();
-  const colors = ['#ed2236','#f19a38','#f19a38','#30bd1b','#30bd1b'];
-  const labels = ['Weak','Fair','Good','Strong','Excellent'];
+  const strength = getStrengthLabel(entropyBits);
 
   return (
-    <div className="flex-1 flex flex-col min-h-full bg-[#f4f4f4] dark:bg-[#0a0a0a]">
-      <div className="max-w-2xl mx-auto w-full pt-5 pb-8">
-        <div className="mx-5 mb-4">
-          <h1 className="text-[22px] font-[600] text-[#0f0f0f] dark:text-[#e1e1e1] tracking-[-0.5px]">Key Gen</h1>
-          <p className="text-[12.5px] text-[#75757e] dark:text-[#818181] font-[500] mt-0.5">Strong passwords, made locally.</p>
+    <div className="max-w-2xl mx-auto space-y-6">
+      <div className="border-b border-w8n-border pb-4 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex items-center gap-2">
+            <span className="text-[#10B981] font-semibold">100% Local CSPRNG</span>
+            <span>·</span>
+            <span>window.crypto.getRandomValues</span>
+            <span>·</span>
+            <span>Zero Network Calls</span>
+          </div>
+          <h1 className="text-2xl font-display font-bold text-w8n-fg">
+            Key Gen
+          </h1>
+          <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
+            Generate high-entropy cryptographic keys, passwords, or memorable passphrases entirely in browser memory.
+          </p>
         </div>
 
-        <div className="mx-4 mb-2">
-          <div className="bg-white dark:bg-[#191919] rounded-[11px] shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] p-5 flex flex-col items-center">
-            <div className="text-[20px] font-mono break-all font-[700] text-center text-[#0f0f0f] dark:text-[#e1e1e1] tracking-wide mb-2 w-full select-all">
-              {password}
-            </div>
-            {password && (
-              <div className="flex items-center gap-2 mb-5 w-full justify-center">
-                <div className="flex gap-1">
-                  {[0,1,2,3,4].map(i => <div key={i} className={`w-6 h-1.5 rounded-full transition-colors ${i < score ? '' : 'bg-[rgba(0,0,0,0.08)] dark:bg-[rgba(255,255,255,0.08)]'}`} style={i < score ? { backgroundColor: colors[score-1] } : {}} />)}
-                </div>
-                <span className="text-[11px] font-[600]" style={{ color: colors[score-1] }}>{labels[score-1]}</span>
+        <div className="flex rounded-lg bg-w8n-surface border border-w8n-border p-1">
+          <button
+            type="button"
+            onClick={() => setMode('password')}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              mode === 'password'
+                ? 'bg-[#F43F5E] text-white'
+                : 'text-w8n-secondary hover:text-w8n-fg'
+            }`}
+          >
+            Random Key
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('passphrase')}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              mode === 'passphrase'
+                ? 'bg-[#F43F5E] text-white'
+                : 'text-w8n-secondary hover:text-w8n-fg'
+            }`}
+          >
+            Passphrase
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-6">
+        {/* Output Display */}
+        <div className="p-4 rounded-xl bg-w8n-canvas border border-w8n-borderStrong space-y-3">
+          <div className="flex items-center justify-between text-xs font-mono">
+            <span className={strength.color}>{strength.label}</span>
+            <span className="text-w8n-muted tabular-nums">
+              {entropyBits} bits of entropy
+            </span>
+          </div>
+
+          <div
+            data-testid="generated-password"
+            className="font-mono text-base sm:text-xl font-semibold text-w8n-fg break-all select-all py-2"
+          >
+            {generated}
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-w8n-border">
+            <Button variant="secondary" size="sm" onClick={generateSecret}>
+              <RefreshCw size={14} /> Regenerate
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                navigator.clipboard.writeText(generated);
+                setCopied(true);
+                showToast('Copied secret to clipboard', 'success');
+                setTimeout(() => setCopied(false), 1800);
+              }}
+            >
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+              <span>{copied ? 'Copied' : 'Copy Key'}</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Controls */}
+        {mode === 'password' ? (
+          <div className="space-y-4">
+            <div>
+              <div className="flex justify-between text-xs font-mono mb-2">
+                <span className="text-w8n-secondary">Key Length</span>
+                <span className="text-w8n-fg font-semibold tabular-nums">
+                  {length} characters
+                </span>
               </div>
-            )}
-            <div className="flex gap-2.5 w-full max-w-[240px]">
-              <Button onClick={generate} variant="secondary" className="flex-1 gap-2"><RefreshCw size={14}/> New</Button>
-              <Button onClick={() => { navigator.clipboard.writeText(password); toast.success('Copied', 'Password copied'); }} className="flex-1 gap-2">
-                <Copy size={14}/> Copy
-              </Button>
+              <input
+                type="range"
+                min={8}
+                max={64}
+                value={length}
+                onChange={(e) => setLength(Number(e.target.value))}
+                className="w-full accent-[#F43F5E] cursor-pointer"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {[
+                { label: 'Uppercase (A-Z)', state: useUpper, set: setUseUpper },
+                { label: 'Lowercase (a-z)', state: useLower, set: setUseLower },
+                { label: 'Numbers (2-9)', state: useDigits, set: setUseDigits },
+                { label: 'Symbols (!@#$)', state: useSymbols, set: setUseSymbols },
+              ].map((item) => (
+                <label
+                  key={item.label}
+                  className={`flex items-center gap-2 p-3 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                    item.state
+                      ? 'bg-[#F43F5E]/15 border-[#F43F5E]/50 text-w8n-fg'
+                      : 'bg-w8n-canvas border-w8n-border text-w8n-secondary'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={item.state}
+                    onChange={(e) => item.set(e.target.checked)}
+                    className="accent-[#F43F5E]"
+                  />
+                  <span>{item.label}</span>
+                </label>
+              ))}
             </div>
           </div>
-        </div>
-
-        <Sec title="Options" />
-        <Group>
-          <div className="px-4 py-4 border-b border-[rgba(0,0,0,0.05)] dark:border-[rgba(255,255,255,0.05)]">
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-[14px] font-[500] text-[#0f0f0f] dark:text-[#e1e1e1]">Length</span>
-              <span className="text-[13px] font-mono font-[600] text-[#75757e]">{length}</span>
+        ) : (
+          <div>
+            <div className="flex justify-between text-xs font-mono mb-2">
+              <span className="text-w8n-secondary">Word Count</span>
+              <span className="text-w8n-fg font-semibold tabular-nums">
+                {wordCount} words
+              </span>
             </div>
-            <input type="range" min="6" max="64" value={length} onChange={e => setLength(Number(e.target.value))}
-              className="w-full accent-[#2f8af9] h-1.5 bg-[#e3e3e3] dark:bg-[#383838] rounded-full appearance-none cursor-pointer" />
+            <input
+              type="range"
+              min={3}
+              max={10}
+              value={wordCount}
+              onChange={(e) => setWordCount(Number(e.target.value))}
+              className="w-full accent-[#F43F5E] cursor-pointer"
+            />
           </div>
-          <Toggle label="Uppercase (A–Z)" checked={opts.upper}   onChange={v => setOpts({...opts, upper:v})} />
-          <Toggle label="Lowercase (a–z)" checked={opts.lower}   onChange={v => setOpts({...opts, lower:v})} />
-          <Toggle label="Numbers (0–9)"   checked={opts.numbers} onChange={v => setOpts({...opts, numbers:v})} />
-          <Toggle label="Symbols (!@#)"   checked={opts.symbols} onChange={v => setOpts({...opts, symbols:v})} isLast />
-        </Group>
+        )}
 
-        <div className="px-5 mt-5 flex items-center gap-2.5 opacity-50">
-          <ShieldCheck className="w-4 h-4 text-[#75757e] shrink-0" strokeWidth={1.8} />
-          <p className="text-[12px] font-[500] text-[#75757e] dark:text-[#818181]">Generated locally. We never see this.</p>
+        <div className="pt-2 border-t border-w8n-border flex items-center gap-2 text-[11px] font-mono text-w8n-muted">
+          <ShieldCheck size={14} className="text-[#10B981] shrink-0" />
+          <span>
+            Keys are computed strictly via OS-seeded WebCrypto CSPRNG and never stored or transmitted.
+          </span>
         </div>
       </div>
     </div>
   );
 };
+
+export default PasswordGen;

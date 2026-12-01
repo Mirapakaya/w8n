@@ -1,88 +1,307 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
-  Mail, MessageSquare, ArrowRightLeft, PenTool, Link,
-  QrCode, Video, ChevronRight, KeyRound, FileCode,
-  Monitor, Mic, Presentation, Shield, Download, RefreshCw, Layout
+  ArrowRight,
+  Lock,
+  Share2,
+  ShieldCheck,
+  Search,
+  KeyRound,
+  Terminal,
+  Sparkles,
+  CheckCircle2,
 } from 'lucide-react';
+import { W8N_TOOLS } from '../App';
 
-const Sec: React.FC<{ title: string }> = ({ title }) => (
-  <div className="px-5 pb-1.5 pt-5 text-[10px] font-[700] text-[#75757e] dark:text-[#818181] uppercase tracking-[0.15em]">{title}</div>
-);
+export const Home: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [quickCode, setQuickCode] = useState('');
+  const [instantNote, setInstantNote] = useState('');
 
-const Group: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="bg-white dark:bg-[#191919] rounded-[11px] overflow-hidden mx-4 shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset]">
-    {children}
-  </div>
-);
+  const categories = [
+    'All',
+    ...Array.from(new Set(W8N_TOOLS.map((t) => t.category))),
+  ];
 
-const Item: React.FC<{ icon: any; label: string; desc?: string; onClick: () => void; isLast?: boolean }> = ({ icon: Icon, label, desc, onClick, isLast }) => (
-  <div onClick={onClick}
-    className={`flex items-center justify-between pl-4 pr-4 min-h-[58px] cursor-pointer transition-colors duration-100 active:bg-[rgba(0,0,0,0.04)] dark:active:bg-[rgba(255,255,255,0.04)] group ${!isLast ? 'border-b border-[rgba(0,0,0,0.05)] dark:border-[rgba(255,255,255,0.05)]' : ''}`}
-  >
-    <div className="flex items-center gap-3.5">
-      <div className="w-9 h-9 rounded-[9px] bg-[#f4f4f4] dark:bg-[#282828] flex items-center justify-center text-[#282828] dark:text-[#e1e1e1] shrink-0">
-        <Icon className="w-4 h-4" strokeWidth={1.8} />
-      </div>
-      <div>
-        <div className="text-[14px] font-[500] text-[#0f0f0f] dark:text-[#e1e1e1] leading-tight">{label}</div>
-        {desc && <div className="text-[11.5px] text-[#75757e] dark:text-[#818181] leading-tight mt-0.5">{desc}</div>}
-      </div>
-    </div>
-    <ChevronRight className="w-3.5 h-3.5 text-[#adadb7] dark:text-[#383838] opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={2.5} />
-  </div>
-);
+  const filteredTools = W8N_TOOLS.filter((tool) => {
+    const matchesCategory =
+      activeCategory === 'All' || tool.category === activeCategory;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      tool.name.toLowerCase().includes(q) ||
+      tool.desc.toLowerCase().includes(q) ||
+      tool.badge.toLowerCase().includes(q);
+    return matchesCategory && matchesQuery;
+  });
 
-const Home: React.FC = () => {
-  const nav = useNavigate();
+  const handleQuickReceive = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = quickCode.trim();
+    if (!cleaned) return;
+    navigate(`/files?code=${encodeURIComponent(cleaned)}`);
+  };
+
+  const handleQuickGhostDraft = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!instantNote.trim()) {
+      navigate('/notes');
+      return;
+    }
+    sessionStorage.setItem('w8n_ghost_draft', instantNote);
+    navigate('/notes');
+  };
+
   return (
-    <div className="flex-1 flex flex-col bg-[#f4f4f4] dark:bg-[#0a0a0a] min-h-full">
-      <div className="max-w-2xl mx-auto pt-5 w-full pb-8">
-        <div className="mx-5 mb-5">
-          <h1 className="text-[22px] font-[600] text-[#0f0f0f] dark:text-[#e1e1e1] tracking-[-0.5px]">Utilities</h1>
-          <p className="text-[12.5px] text-[#75757e] dark:text-[#818181] font-[500] mt-0.5">Pick what you need.</p>
+    <div className="space-y-8">
+      {/* Split Command Hero (Blintzy-translated high-contrast precision) */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div className="lg:col-span-7 bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div className="text-xs font-mono text-w8n-secondary mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-[#F43F5E] font-semibold">w8n · watermelon</span>
+              <span>·</span>
+              <span className="text-[#10B981]">WebCrypto AES-256-GCM</span>
+              <span>·</span>
+              <span>Zero Covert Telemetry</span>
+              <span>·</span>
+              <span className="tabular-nums">96h Max TTL</span>
+            </div>
+
+            <h1 className="font-display font-extrabold text-2xl sm:text-4xl tracking-tight text-w8n-fg leading-[1.12] mb-4">
+              Zero-knowledge utilities and ephemeral collaboration.
+            </h1>
+
+            <p className="text-sm sm:text-base text-w8n-secondary leading-relaxed max-w-2xl mb-6">
+              Encrypt burn-after-read notes where the 256-bit key never leaves your URL{' '}
+              <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-w8n-elevated text-w8n-fg">
+                #fragment
+              </code>
+              , transfer files with SHA-256 integrity checks, spin up passphrase-encrypted rooms, or convert media locally in browser memory.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Link
+              to="/notes"
+              className="h-10 px-5 rounded-lg bg-[#F43F5E] hover:bg-[#FB7185] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors shadow-sm"
+            >
+              <Lock size={15} />
+              <span>Create Ghost Note</span>
+              <ArrowRight size={15} />
+            </Link>
+            <Link
+              to="/files"
+              className="h-10 px-4 rounded-lg bg-w8n-elevated border border-w8n-borderStrong hover:border-[#F43F5E]/50 text-w8n-fg text-sm font-medium inline-flex items-center gap-2 transition-colors"
+            >
+              <Share2 size={15} className="text-[#F43F5E]" />
+              <span>Warp Share File</span>
+            </Link>
+            <Link
+              to="/more"
+              className="h-10 px-3.5 rounded-lg text-w8n-secondary hover:text-w8n-fg hover:bg-w8n-elevated text-xs font-mono inline-flex items-center gap-1.5 transition-colors"
+            >
+              <ShieldCheck size={15} className="text-[#10B981]" />
+              <span>Verify Privacy Posture</span>
+            </Link>
+          </div>
         </div>
 
-        <Sec title="Connect" />
-        <Group>
-          <Item icon={Mail}          label="Burner Mail"   desc="For spam & signups"       onClick={() => nav('/mail')} />
-          <Item icon={MessageSquare} label="Secret Chat"   desc="No logs, totally private"  onClick={() => nav('/chat')} />
-          <Item icon={Video}         label="Secure Meet"   desc="Direct call, no login"     onClick={() => nav('/meet')} isLast />
-        </Group>
+        {/* Right Column: Interactive Quick-Launch & Warp Code Receiver */}
+        <div className="lg:col-span-5 bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 flex flex-col justify-between gap-5">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-mono uppercase tracking-wider text-w8n-secondary flex items-center gap-1.5">
+                <Terminal size={13} className="text-[#F43F5E]" />
+                Quick Dispatch Console
+              </span>
+              <span className="text-[11px] font-mono text-[#10B981]">
+                Client-first execution
+              </span>
+            </div>
 
-        <Sec title="Transfer" />
-        <Group>
-          <Item icon={ArrowRightLeft} label="Warp Share"  desc="Direct to another device"  onClick={() => nav('/files')} />
-          <Item icon={Link}           label="Trim Link"   desc="Make them small"            onClick={() => nav('/links')} />
-          <Item icon={FileCode}       label="Text Drop"   desc="Share code or text"         onClick={() => nav('/paste')} isLast />
-        </Group>
+            {/* Instant Receive by Warp Code */}
+            <form onSubmit={handleQuickReceive} className="mb-4">
+              <label
+                htmlFor="quick-warp-code"
+                className="block text-xs font-medium text-w8n-secondary mb-1.5"
+              >
+                Receive Warp Share by 6-digit code
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="quick-warp-code"
+                  type="text"
+                  maxLength={12}
+                  value={quickCode}
+                  onChange={(e) => setQuickCode(e.target.value)}
+                  placeholder="Enter 6-digit code (e.g. 482910)"
+                  className="flex-1 h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs font-mono text-w8n-fg placeholder:text-w8n-muted focus:outline-none tabular-nums"
+                />
+                <button
+                  type="submit"
+                  className="h-9 px-3.5 rounded-lg bg-w8n-elevated border border-w8n-borderStrong hover:border-[#F43F5E] text-xs font-medium text-w8n-fg transition-colors"
+                >
+                  Fetch
+                </button>
+              </div>
+            </form>
 
-        <Sec title="Create" />
-        <Group>
-          <Item icon={Presentation} label="Whiteboard"  desc="Draw together"   onClick={() => nav('/board')} />
-          <Item icon={Mic}          label="Voice Memo"  desc="Record sound"    onClick={() => nav('/voice')} />
-          <Item icon={Monitor}      label="Screen Rec"  desc="Capture screen"  onClick={() => nav('/screen')} isLast />
-        </Group>
+            {/* Instant Ghost Note Staging */}
+            <form onSubmit={handleQuickGhostDraft}>
+              <label
+                htmlFor="quick-ghost-input"
+                className="block text-xs font-medium text-w8n-secondary mb-1.5"
+              >
+                Stage zero-knowledge Ghost Note
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="quick-ghost-input"
+                  type="text"
+                  value={instantNote}
+                  onChange={(e) => setInstantNote(e.target.value)}
+                  placeholder="Paste secret credential or API key to encrypt..."
+                  className="flex-1 h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs text-w8n-fg placeholder:text-w8n-muted focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="h-9 px-3.5 rounded-lg bg-[#F43F5E] hover:bg-[#FB7185] text-white text-xs font-semibold transition-colors shrink-0"
+                >
+                  Encrypt
+                </button>
+              </div>
+            </form>
+          </div>
 
-        <Sec title="Safety" />
-        <Group>
-          <Item icon={QrCode}   label="QR Maker"  desc="Turn text into a code"  onClick={() => nav('/qr')} />
-          <Item icon={KeyRound} label="Key Gen"   desc="Strong passwords"        onClick={() => nav('/passwords')} />
-          <Item icon={PenTool}  label="Ghost Note" desc="For your eyes only"     onClick={() => nav('/notes')} isLast />
-        </Group>
-
-        <Sec title="Tools" />
-        <Group>
-          <Item icon={Download}  label="Social Downloader" desc="Save from IG, X, FB, YT" onClick={() => nav('/social')} />
-          <Item icon={RefreshCw} label="File Converter"    desc="PDF to Image & more"      onClick={() => nav('/convert')} />
-          <Item icon={Layout}    label="Portfolio Maker"   desc="Build a 1-page site"      onClick={() => nav('/portfolio')} isLast />
-        </Group>
-
-        <div className="mt-8 flex justify-center items-center gap-1.5 opacity-30">
-          <Shield size={10} />
-          <span className="text-[9px] font-[700] uppercase tracking-[0.2em] text-[#75757e]">No Logs. No Tracking.</span>
+          <div className="pt-3 border-t border-w8n-border grid grid-cols-3 gap-2 text-left">
+            <div>
+              <div className="text-[11px] font-mono text-w8n-muted">Key Scope</div>
+              <div className="text-xs font-mono font-semibold text-w8n-fg">
+                URL #fragment
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] font-mono text-w8n-muted">Tracking</div>
+              <div className="text-xs font-mono font-semibold text-[#10B981]">
+                0 Fingerprints
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] font-mono text-w8n-muted">Auto-Reaper</div>
+              <div className="text-xs font-mono font-semibold text-w8n-fg tabular-nums">
+                &le; 96 Hours
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
+
+      {/* Filter Bar & Search */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-w8n-border pb-4">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                  activeCategory === cat
+                    ? 'bg-[#F43F5E] text-white'
+                    : 'bg-w8n-surface text-w8n-secondary hover:text-w8n-fg border border-w8n-border'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-w8n-muted"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter 16 utilities..."
+              aria-label="Filter utilities"
+              className="w-full h-9 pl-8 pr-3 rounded-lg bg-w8n-surface border border-w8n-border focus:border-[#F43F5E] text-xs text-w8n-fg placeholder:text-w8n-muted focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* 16-Tool Precision Grid (Max 3 data points per card: Title+Icon, 1-line Description, Execution Scope metadata) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredTools.map((tool) => (
+            <Link
+              key={tool.path}
+              to={tool.path}
+              className="group bg-w8n-surface border border-w8n-border hover:border-[#F43F5E]/50 rounded-xl p-5 flex flex-col justify-between transition-all hover:bg-w8n-elevated/40"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-w8n-elevated border border-w8n-border flex items-center justify-center text-[#F43F5E] group-hover:bg-[#F43F5E] group-hover:text-white transition-colors">
+                      <tool.icon size={16} />
+                    </div>
+                    <h2 className="font-display font-bold text-sm text-w8n-fg group-hover:text-[#F43F5E] transition-colors">
+                      {tool.name}
+                    </h2>
+                  </div>
+                  <span className="text-[11px] font-mono text-w8n-muted">
+                    {tool.badge}
+                  </span>
+                </div>
+                <p className="text-xs text-w8n-secondary leading-relaxed">
+                  {tool.desc}
+                </p>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-w8n-border flex items-center justify-between text-[11px] font-mono text-w8n-muted">
+                <span>{tool.category}</span>
+                <span className="text-w8n-fg group-hover:text-[#F43F5E] inline-flex items-center gap-1 transition-colors">
+                  Open <ArrowRight size={11} />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Honest Cryptographic & Privacy Architecture Footer Panel */}
+      <section className="bg-w8n-surface border border-w8n-border rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-xs font-mono text-[#10B981] flex items-center gap-1.5">
+            <CheckCircle2 size={14} />
+            <span>Verifiable Security & Data Minimization Guarantee</span>
+          </div>
+          <p className="text-xs text-w8n-secondary max-w-3xl leading-relaxed">
+            Unlike legacy utilities that proxy user data to unencrypted chat channels or harvest canvas/audio/battery fingerprints,{' '}
+            <strong className="text-w8n-fg font-semibold">w8n</strong> enforces strict URL{' '}
+            <code className="font-mono">#fragment</code> key isolation, SSRF private-network blocking, and automatic 96-hour storage reaping.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Link
+            to="/passwords"
+            className="h-8 px-3 rounded-lg bg-w8n-elevated border border-w8n-borderStrong hover:border-[#F43F5E] text-xs font-medium text-w8n-fg inline-flex items-center gap-1.5 transition-colors"
+          >
+            <KeyRound size={13} className="text-[#F43F5E]" />
+            <span>CSPRNG Key Gen</span>
+          </Link>
+          <Link
+            to="/convert"
+            className="h-8 px-3 rounded-lg bg-w8n-elevated border border-w8n-borderStrong hover:border-[#F43F5E] text-xs font-medium text-w8n-fg inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Sparkles size={13} className="text-[#10B981]" />
+            <span>Local Converter</span>
+          </Link>
+        </div>
+      </section>
     </div>
   );
 };

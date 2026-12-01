@@ -1,99 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" class="antialiased">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>KAC</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            mono: ['IBM Plex Mono', 'monospace'],
-          },
-          colors: {
-            cobalt: {
-              blue:   '#2f8af9',
-              red:    '#ed2236',
-              green:  '#30bd1b',
-              orange: '#f19a38',
-              gray:   '#75757e',
-            }
-          },
-          animation: {
-            'fade-in':   'fadeIn 180ms cubic-bezier(0.16,1,0.3,1)',
-            'slide-up':  'slideUp 260ms cubic-bezier(0.16,1,0.3,1)',
-            'slide-in':  'slideIn 280ms cubic-bezier(0.16,1,0.3,1)',
-          },
-          keyframes: {
-            fadeIn:  { '0%': { opacity:'0' }, '100%': { opacity:'1' } },
-            slideUp: { '0%': { transform:'translateY(8px)', opacity:'0' }, '100%': { transform:'translateY(0)', opacity:'1' } },
-            slideIn: { '0%': { transform:'translateX(12px)', opacity:'0' }, '100%': { transform:'translateX(0)', opacity:'1' } },
-          },
-          borderRadius: {
-            DEFAULT: '11px',
-          },
-        }
-      }
-    }
-  </script>
-  <style>
-    :root {
-      --border-radius: 11px;
-      --padding: 12px;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-
-    html, body {
-      height: 100%; width: 100%;
-      margin: 0; padding: 0;
-      overflow: hidden;
-      background-color: #ffffff;
-      color: #0f0f0f;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      font-family: 'Inter', -apple-system, sans-serif;
-      font-size: 14px;
-      font-weight: 400;
-      touch-action: pan-x pan-y;
-    }
-
-    .dark body, .dark html { background-color: #0a0a0a; color: #e1e1e1; }
-
-    #root { height: 100%; width: 100%; display: flex; flex-direction: column; }
-
-    /* Hide scrollbars globally */
-    * { scrollbar-width: none; -ms-overflow-style: none; }
-    *::-webkit-scrollbar { display: none; }
-
-    /* Inputs & buttons */
-    input, textarea, button, select {
-      touch-action: manipulation;
-      font-family: inherit;
-    }
-
-    /* iOS tap highlight */
-    * { -webkit-tap-highlight-color: transparent; }
-
-    /* Prose styles for email content */
-    .prose { font-size: 14px; line-height: 1.6; }
-    .prose a { color: #2f8af9; }
-    .dark .prose-invert { color: #e1e1e1; }
-
-    /* Safe area utilities */
-    .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
-    .pt-safe { padding-top: env(safe-area-inset-top); }
-  </style>
-</head>
-<body>
-  <div id="root"></div>
-  <script type="module" src="/index.tsx"></script>
-</body>
+<html lang="en" class="dark antialiased">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09090B" />
+    <title>w8n — Use it. Lose it. Nobody else sees it.</title>
+    <meta name="description" content="w8n (watermelon) is a privacy-first, zero-knowledge, ephemeral toolkit. Use it. Lose it. Nobody else sees it." />
+    <meta property="og:title" content="w8n — Use it. Lose it. Nobody else sees it." />
+    <meta property="og:description" content="w8n (watermelon) is a privacy-first, zero-knowledge, ephemeral toolkit. Use it. Lose it. Nobody else sees it." />
+    <meta property="og:type" content="website" />
+  </head>
+  <body class="bg-w8n-canvas text-w8n-fg selection:bg-[#FF3D5A] selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
 </html>

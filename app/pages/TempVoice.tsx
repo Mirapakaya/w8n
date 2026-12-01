@@ -1,164 +1,200 @@
 import React, { useState, useRef } from 'react';
+import {
+  Mic,
+  Square,
+  Download,
+  Share2,
+  Copy,
+  Check,
+  RotateCcw,
+} from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Mic, Download } from 'lucide-react';
-import { api } from '../services/api';
+import { useToast } from '../context/ToastContext';
 
 export const TempVoice: React.FC = () => {
-  const [recording, setRecording] = useState(false);
-  const [audioURL, setAudioURL]   = useState('');
-  const [duration, setDuration]   = useState(0);
-  const [transcript, setTranscript] = useState('');
+  const { showToast } = useToast();
+  const [isRecording, setIsRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [shareUrl, setShareUrl] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  const mediaRecorder = useRef<MediaRecorder | null>(null);
-  const chunks        = useRef<Blob[]>([]);
-  const timerRef      = useRef<number | null>(null);
-  const canvasRef     = useRef<HTMLCanvasElement>(null);
-  const audioCtx      = useRef<AudioContext | null>(null);
-  const analyser      = useRef<AnalyserNode | null>(null);
-  const dataArr       = useRef<Uint8Array | null>(null);
-  const rafId         = useRef<number | null>(null);
-  const recognitionRef = useRef<any>(null);
-
-  const drawVisualizer = () => {
-    const canvas = canvasRef.current;
-    if (!canvas || !analyser.current || !dataArr.current) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const draw = () => {
-      rafId.current = requestAnimationFrame(draw);
-      analyser.current!.getByteFrequencyData(dataArr.current!);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const barW = 3, gap = 2;
-      const totalW = dataArr.current!.length * (barW + gap);
-      let x = (canvas.width - totalW) / 2;
-      for (let i = 0; i < dataArr.current!.length; i++) {
-        const pct = dataArr.current![i] / 255;
-        const barH = Math.max(3, canvas.height * pct * 0.75);
-        ctx.fillStyle = '#ed2236';
-        ctx.beginPath();
-        ctx.roundRect(x, (canvas.height - barH) / 2, barW, barH, 1.5);
-        ctx.fill();
-        x += barW + gap;
-      }
-    };
-    draw();
-  };
-
-  const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<BlobPart[]>([]);
+  const timerRef = useRef<number | null>(null);
 
   const startRecording = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, sampleRate: 44100 } });
-      mediaRecorder.current  = new MediaRecorder(stream);
-      chunks.current         = [];
-      mediaRecorder.current.ondataavailable = e => chunks.current.push(e.data);
-      mediaRecorder.current.onstop = () => {
-        const blob = new Blob(chunks.current, { type: 'audio/webm' });
-        setAudioURL(URL.createObjectURL(blob));
-        stream.getTracks().forEach(t => t.stop());
-        if (rafId.current) cancelAnimationFrame(rafId.current);
-        const fd = new FormData();
-        fd.append('file', blob, `voice-${Date.now()}.webm`);
-        api.fetch('/api/voice/save', { method: 'POST', body: fd })
-          .then(r => r.json())
-          .then(d => { if (d.transcription) setTranscript(p => p + '\n\n' + d.transcription); })
-          .catch(() => {});
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      mediaRecorderRef.current = mr;
+      chunksRef.current = [];
+
+      mr.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
       };
-      audioCtx.current = new AudioContext();
-      const src = audioCtx.current.createMediaStreamSource(stream);
-      analyser.current = audioCtx.current.createAnalyser();
-      analyser.current.fftSize = 64;
-      src.connect(analyser.current);
-      dataArr.current = new Uint8Array(analyser.current.frequencyBinCount);
-      drawVisualizer();
-      mediaRecorder.current.start();
-      setRecording(true);
-      setDuration(0);
-      timerRef.current = window.setInterval(() => setDuration(p => p + 1), 1000);
-      const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (SR) {
-        const r = new SR();
-        r.continuous = true; r.interimResults = true;
-        r.onresult = (ev: any) => {
-          let final = '';
-          for (let i = ev.resultIndex; i < ev.results.length; i++) {
-            if (ev.results[i].isFinal) final += ev.results[i][0].transcript;
-          }
-          if (final) setTranscript(p => p + ' ' + final);
-        };
-        r.start();
-        recognitionRef.current = r;
-      }
-    } catch { toast && toast.error ? toast.error("Microphone","Please allow microphone access in your browser settings, then reload.") : console.error("Microphone denied"); }
+
+      mr.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        setAudioBlob(blob);
+        setAudioUrl(URL.createObjectURL(blob));
+        stream.getTracks().forEach((t) => t.stop());
+      };
+
+      mr.start();
+      setIsRecording(true);
+      setSeconds(0);
+      setShareUrl('');
+      timerRef.current = window.setInterval(() => {
+        setSeconds((s) => s + 1);
+      }, 1000);
+    } catch (err: any) {
+      showToast(
+        'Microphone permission denied or unavailable in this browser environment',
+        'error'
+      );
+    }
   };
 
   const stopRecording = () => {
-    mediaRecorder.current?.stop();
-    recognitionRef.current?.stop();
-    setRecording(false);
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+      if (timerRef.current) clearInterval(timerRef.current);
+    }
+  };
+
+  const handlePublish = async () => {
+    if (!audioBlob) return;
+    setIsUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('audioBytes', audioBlob, 'voice-memo.webm');
+      fd.append('duration', String(seconds));
+      const res = await fetch('/api/v1/voice/upload', {
+        method: 'POST',
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      setShareUrl(`${window.location.origin}${data.url}`);
+      showToast('96h audio share link ready', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Could not publish memo', 'error');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const formatTimer = (s: number) => {
+    const mins = Math.floor(s / 60)
+      .toString()
+      .padStart(2, '0');
+    const secs = (s % 60).toString().padStart(2, '0');
+    return `${mins}:${secs}`;
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-full bg-[#f4f4f4] dark:bg-[#0a0a0a]">
-      <div className="flex-1 flex flex-col items-center justify-center p-6 relative">
-        <div className="text-[10px] font-[700] uppercase tracking-[0.2em] text-[#adadb7] dark:text-[#383838] mb-6">
-          {recording ? '● REC' : 'READY'}
+    <div className="max-w-2xl mx-auto space-y-6">
+      <div className="border-b border-w8n-border pb-4">
+        <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex items-center gap-2">
+          <span className="text-[#10B981] font-semibold">Local WebAudio Capture</span>
+          <span>·</span>
+          <span>Instant WebM Save</span>
+          <span>·</span>
+          <span>Optional 96h Link</span>
         </div>
-
-        <div className="text-[64px] font-[200] font-mono tabular-nums tracking-tighter text-[#0f0f0f] dark:text-[#e1e1e1] mb-10 leading-none">
-          {fmt(duration)}
-        </div>
-
-        <div className="w-full h-24 mb-10 relative flex items-center justify-center">
-          <canvas ref={canvasRef} width={280} height={96} className="w-full max-w-[280px]" />
-          {!recording && !audioURL && (
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="w-full max-w-[280px] h-px bg-[rgba(0,0,0,0.08)] dark:bg-[rgba(255,255,255,0.08)]" />
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-8">
-          {!recording ? (
-            <button onClick={startRecording}
-              className="w-[72px] h-[72px] rounded-full bg-white dark:bg-[#191919] shadow-[0_0_0_1px_rgba(0,0,0,0.08)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] flex items-center justify-center active:scale-95 transition-all group">
-              <div className="w-12 h-12 bg-[#ed2236] rounded-full group-hover:scale-90 transition-transform" />
-            </button>
-          ) : (
-            <button onClick={stopRecording}
-              className="w-[72px] h-[72px] rounded-full bg-white dark:bg-[#191919] shadow-[0_0_0_1px_rgba(0,0,0,0.08)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] flex items-center justify-center active:scale-95 transition-all">
-              <div className="w-[22px] h-[22px] bg-[#ed2236] rounded-[4px]" />
-            </button>
-          )}
-        </div>
+        <h1 className="text-2xl font-display font-bold text-w8n-fg">
+          Voice Memo
+        </h1>
+        <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
+          Capture voice notes locally in your browser. Save directly to disk or create an ephemeral 96-hour stream link.
+        </p>
       </div>
 
-      {audioURL && (
-        <div className="bg-white dark:bg-[#191919] rounded-t-[20px] shadow-[0_-4px_24px_rgba(0,0,0,0.08)] border-t border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)] p-5 pb-8">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-[15px] font-[600] text-[#0f0f0f] dark:text-[#e1e1e1]">Recording</h2>
-            <span className="text-[11px] text-[#adadb7] font-mono">{fmt(duration)}</span>
-          </div>
-          <div className="bg-[#f4f4f4] dark:bg-[#0a0a0a] p-3 rounded-[9px] mb-4 shadow-[0_0_0_1px_rgba(0,0,0,0.05)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.05)_inset]">
-            <audio src={audioURL} controls className="w-full h-8" />
-          </div>
-          {transcript && (
-            <div className="bg-[#f4f4f4] dark:bg-[#0a0a0a] p-4 rounded-[9px] mb-4 shadow-[0_0_0_1px_rgba(0,0,0,0.05)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.05)_inset]">
-              <div className="text-[10px] font-[700] uppercase tracking-[0.12em] text-[#adadb7] mb-2">Transcript</div>
-              <p className="text-[13px] text-[#75757e] dark:text-[#818181] leading-relaxed">{transcript}</p>
-            </div>
-          )}
-          <div className="grid grid-cols-2 gap-3">
-            <a href={audioURL} download={`KAC-VOICE-${Date.now()}.webm`} className="block">
-              <Button className="w-full gap-2"><Download size={15} /> Save</Button>
-            </a>
-            <Button variant="secondary" onClick={() => { setAudioURL(''); setDuration(0); setTranscript(''); }}>
-              Discard
-            </Button>
-          </div>
+      <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-8 text-center space-y-6">
+        <div className="font-mono text-4xl font-bold text-w8n-fg tabular-nums">
+          {formatTimer(seconds)}
         </div>
-      )}
+
+        {!audioUrl ? (
+          <div className="flex justify-center">
+            {!isRecording ? (
+              <Button variant="primary" size="lg" onClick={startRecording}>
+                <Mic size={18} />
+                <span>Start Recording</span>
+              </Button>
+            ) : (
+              <Button variant="danger" size="lg" onClick={stopRecording}>
+                <Square size={16} />
+                <span>Stop Recording</span>
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <audio
+              controls
+              src={audioUrl}
+              className="w-full max-w-md mx-auto"
+            />
+
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <a
+                href={audioUrl}
+                download={`w8n-memo-${Date.now()}.webm`}
+                className="h-10 px-4 rounded-lg bg-[#F43F5E] hover:bg-[#FB7185] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors"
+              >
+                <Download size={15} /> Save WebM Locally
+              </a>
+              <Button
+                variant="secondary"
+                onClick={handlePublish}
+                isLoading={isUploading}
+              >
+                <Share2 size={15} /> Create 96h Share Link
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setAudioUrl(null);
+                  setAudioBlob(null);
+                  setSeconds(0);
+                  setShareUrl('');
+                }}
+              >
+                <RotateCcw size={15} /> Discard
+              </Button>
+            </div>
+
+            {shareUrl && (
+              <div className="flex gap-2 max-w-md mx-auto pt-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={shareUrl}
+                  className="flex-1 h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border font-mono text-xs text-w8n-fg"
+                />
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard.writeText(shareUrl);
+                    setCopied(true);
+                    showToast('Audio link copied', 'success');
+                    setTimeout(() => setCopied(false), 1800);
+                  }}
+                >
+                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
+
+export default TempVoice;

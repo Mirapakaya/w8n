@@ -1,0 +1,19 @@
+{$W8N_DOMAIN:localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=()"
+		-Server
+	}
+
+	@ephemeral {
+		path /api/* /socket.io/* /g/* /ghost/* /d/* /l/* /s/* /n/* /paste/*
+	}
+	header @ephemeral Cache-Control "no-store, no-cache, must-revalidate"
+
+	reverse_proxy w8n-app:3000
+}

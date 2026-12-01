@@ -1,188 +1,289 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { generateKacId } from '../services/utils';
-import { Trash2, Download, Undo, Redo, Eraser, Pen } from 'lucide-react';
-import * as fabric from 'fabric';
-import { api } from '../services/api';
+import {
+  PenTool,
+  Download,
+  Trash2,
+  Sun,
+  Moon,
+  Eraser,
+} from 'lucide-react';
+import { Button } from '../components/ui/Button';
+import { useToast } from '../context/ToastContext';
 
-const COLORS = ['#0f0f0f', '#ed2236', '#2f8af9', '#30bd1b', '#f19a38', '#eb445a'];
+const COLORS = [
+  '#F43F5E', // Watermelon
+  '#10B981', // Emerald
+  '#F3F5F8', // Crisp White
+  '#F59E0B', // Amber
+  '#38BDF8', // Sky
+  '#A855F7', // Purple
+];
 
 export const TempWhiteboard: React.FC = () => {
-  const containerRef   = useRef<HTMLDivElement>(null);
-  const canvasRef      = useRef<fabric.Canvas | null>(null);
-  const socketRef      = useRef<Socket | null>(null);
-  const isRemote       = useRef(false);
+  const { showToast } = useToast();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const socketRef = useRef<Socket | null>(null);
 
-  const [myId, setMyId]         = useState('');
-  const [connectId, setConnectId] = useState('');
-  const [currentRoom, setCurrentRoom] = useState('');
-  const [color, setColor]       = useState('#0f0f0f');
-  const [mode, setMode]         = useState<'draw'|'erase'>('draw');
-  const [history, setHistory]   = useState<string[]>([]);
-  const [histIdx, setHistIdx]   = useState(-1);
+  const [roomId, setRoomId] = useState('w8n-studio-1');
+  const [color, setColor] = useState('#F43F5E');
+  const [brushSize, setBrushSize] = useState(3);
+  const [isEraser, setIsEraser] = useState(false);
+  const [darkCanvas, setDarkCanvas] = useState(true);
+  const isDrawingRef = useRef(false);
+  const lastPosRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    const id = generateKacId();
-    setMyId(id); setCurrentRoom(id);
-    api.fetch('/api/log', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'board_create', roomId:id }) }).catch(()=>{});
-
-    const socket = io();
-    socketRef.current = socket;
-    socket.on('connect', () => socket.emit('join_room', id));
-    socket.on('whiteboard_update', (d: any) => {
-      if (!canvasRef.current) return;
-      isRemote.current = true;
-      canvasRef.current.loadFromJSON(d.state).then(() => { canvasRef.current?.renderAll(); isRemote.current = false; });
+    const s = io(window.location.origin, {
+      transports: ['websocket', 'polling'],
     });
-    socket.on('whiteboard_clear', () => {
-      if (!canvasRef.current) return;
-      isRemote.current = true;
-      canvasRef.current.clear();
-      canvasRef.current.backgroundColor = '#ffffff';
-      canvasRef.current.renderAll();
-      isRemote.current = false;
-      saveHist();
+    socketRef.current = s;
+    s.on('connect', () => {
+      s.emit('join-room', roomId);
     });
-
-    if (containerRef.current) {
-      const el = document.createElement('canvas');
-      el.id = 'fabric-canvas';
-      containerRef.current.appendChild(el);
-      const cvs = new fabric.Canvas(el, {
-        width: containerRef.current.clientWidth,
-        height: containerRef.current.clientHeight,
-        isDrawingMode: true,
-        backgroundColor: '#ffffff',
-      });
-      if (cvs.freeDrawingBrush) { cvs.freeDrawingBrush.color = '#0f0f0f'; cvs.freeDrawingBrush.width = 3; }
-      canvasRef.current = cvs;
-      saveHist();
-      cvs.on('path:created', () => { if (!isRemote.current) { saveHist(); emitState(); } });
-      cvs.on('object:modified', () => { if (!isRemote.current) { saveHist(); emitState(); } });
-    }
-
-    const onResize = () => {
-      if (canvasRef.current && containerRef.current)
-        canvasRef.current.setDimensions({ width: containerRef.current.clientWidth, height: containerRef.current.clientHeight });
-    };
-    window.addEventListener('resize', onResize);
-
+    s.on('wb-draw', (stroke: any) => {
+      drawSegment(
+        stroke.x0,
+        stroke.y0,
+        stroke.x1,
+        stroke.y1,
+        stroke.color,
+        stroke.size,
+        false
+      );
+    });
+    s.on('wb-clear', () => {
+      clearLocalCanvas(false);
+    });
     return () => {
-      socket.disconnect();
-      window.removeEventListener('resize', onResize);
-      canvasRef.current?.dispose();
-      if (containerRef.current) containerRef.current.innerHTML = '';
+      s.disconnect();
     };
-  }, []);
+  }, [roomId]);
 
-  useEffect(() => {
-    if (!canvasRef.current) return;
-    if (mode === 'erase') {
-      canvasRef.current.isDrawingMode = true;
-      if (canvasRef.current.freeDrawingBrush) { canvasRef.current.freeDrawingBrush.color = '#ffffff'; canvasRef.current.freeDrawingBrush.width = 18; }
-    } else {
-      canvasRef.current.isDrawingMode = true;
-      if (canvasRef.current.freeDrawingBrush) { canvasRef.current.freeDrawingBrush.color = color; canvasRef.current.freeDrawingBrush.width = 3; }
-    }
-  }, [mode, color]);
+  const drawSegment = (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    strokeColor: string,
+    size: number,
+    emit = true
+  ) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-  const saveHist = () => {
-    if (!canvasRef.current || isRemote.current) return;
-    const json = JSON.stringify(canvasRef.current.toJSON());
-    setHistory(prev => {
-      const next = prev.slice(0, histIdx + 1);
-      next.push(json);
-      setHistIdx(next.length - 1);
-      return next.slice(-20);
-    });
-  };
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = size;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.closePath();
 
-  const emitState = () => {
-    if (!canvasRef.current || !socketRef.current) return;
-    socketRef.current.emit('whiteboard_update', { roomId: currentRoom, state: JSON.stringify(canvasRef.current.toJSON()) });
-  };
-
-  const undo = () => {
-    if (histIdx > 0 && canvasRef.current) {
-      isRemote.current = true;
-      const i = histIdx - 1;
-      canvasRef.current.loadFromJSON(history[i]).then(() => { canvasRef.current?.renderAll(); setHistIdx(i); isRemote.current = false; emitState(); });
-    }
-  };
-
-  const redo = () => {
-    if (histIdx < history.length - 1 && canvasRef.current) {
-      isRemote.current = true;
-      const i = histIdx + 1;
-      canvasRef.current.loadFromJSON(history[i]).then(() => { canvasRef.current?.renderAll(); setHistIdx(i); isRemote.current = false; emitState(); });
+    if (emit && socketRef.current) {
+      socketRef.current.emit('wb-draw', {
+        room: roomId,
+        x0,
+        y0,
+        x1,
+        y1,
+        color: strokeColor,
+        size,
+      });
     }
   };
 
-  const clear = () => {
-    if (!canvasRef.current) return;
-    canvasRef.current.clear();
-    canvasRef.current.backgroundColor = '#ffffff';
-    canvasRef.current.renderAll();
-    saveHist();
-    socketRef.current?.emit('whiteboard_clear', { roomId: currentRoom });
+  const getCoords = (
+    e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
+  ) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+
+    if ('touches' in e) {
+      const t = e.touches[0];
+      return {
+        x: (t.clientX - rect.left) * scaleX,
+        y: (t.clientY - rect.top) * scaleY,
+      };
+    }
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY,
+    };
   };
 
-  const connect = () => {
-    if (!connectId || !socketRef.current) return;
-    const room = connectId.toUpperCase();
-    setCurrentRoom(room);
-    socketRef.current.emit('join_room', room);
-    api.fetch('/api/log', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'board_join', roomId:room }) }).catch(()=>{});
+  const handleStart = (
+    e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
+  ) => {
+    isDrawingRef.current = true;
+    lastPosRef.current = getCoords(e);
   };
 
-  const exportPNG = () => {
-    if (!canvasRef.current) return;
-    const url = canvasRef.current.toDataURL({ format:'png', multiplier:2 });
+  const handleMove = (
+    e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
+  ) => {
+    if (!isDrawingRef.current || !lastPosRef.current) return;
+    const next = getCoords(e);
+    const activeColor = isEraser
+      ? darkCanvas
+        ? '#090A0D'
+        : '#FFFFFF'
+      : color;
+    drawSegment(
+      lastPosRef.current.x,
+      lastPosRef.current.y,
+      next.x,
+      next.y,
+      activeColor,
+      isEraser ? brushSize * 4 : brushSize,
+      true
+    );
+    lastPosRef.current = next;
+  };
+
+  const handleEnd = () => {
+    isDrawingRef.current = false;
+    lastPosRef.current = null;
+  };
+
+  const clearLocalCanvas = (emit = true) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (emit && socketRef.current) {
+      socketRef.current.emit('wb-clear', roomId);
+    }
+  };
+
+  const exportPng = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const out = document.createElement('canvas');
+    out.width = canvas.width;
+    out.height = canvas.height;
+    const ctx = out.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = darkCanvas ? '#090A0D' : '#FFFFFF';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(canvas, 0, 0);
+    }
+    const url = out.toDataURL('image/png');
     const a = document.createElement('a');
-    a.download = `board-${currentRoom}.png`; a.href = url; a.click();
+    a.href = url;
+    a.download = `w8n-whiteboard-${Date.now()}.png`;
+    a.click();
+    showToast('Whiteboard exported as PNG', 'success');
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-full bg-white dark:bg-[#191919]">
-      {/* Toolbar */}
-      <div className="h-14 shrink-0 flex items-center justify-between px-3 bg-[#f4f4f4] dark:bg-[#191919] border-b border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)] z-10">
-        {/* ID + Connect */}
-        <div className="flex items-center gap-2">
-          <span className="text-[9px] font-mono font-[700] text-[#adadb7] hidden sm:block">ID: {myId}</span>
+    <div className="max-w-5xl mx-auto space-y-4">
+      <div className="border-b border-w8n-border pb-4 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex items-center gap-2">
+            <span className="text-[#10B981] font-semibold">HTML5 Canvas</span>
+            <span>·</span>
+            <span>Live Room Sync (#{roomId})</span>
+            <span>·</span>
+            <span>Local PNG Export</span>
+          </div>
+          <h1 className="text-2xl font-display font-bold text-w8n-fg">
+            Whiteboard
+          </h1>
+        </div>
+
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center gap-2 bg-w8n-surface border border-w8n-borderStrong rounded-xl p-2">
+          <div className="flex items-center gap-1.5 px-2">
+            {COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => {
+                  setColor(c);
+                  setIsEraser(false);
+                }}
+                style={{ backgroundColor: c }}
+                className={`w-5 h-5 rounded-full border transition-transform ${
+                  !isEraser && color === c
+                    ? 'scale-125 border-white ring-2 ring-[#F43F5E]'
+                    : 'border-white/20'
+                }`}
+                aria-label={`Select color ${c}`}
+              />
+            ))}
+          </div>
+
           <input
-            className="w-28 h-7 bg-white dark:bg-[#282828] border border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.08)] rounded-[7px] px-2 text-[11px] font-mono placeholder:text-[#adadb7] text-[#0f0f0f] dark:text-[#e1e1e1] outline-none"
-            placeholder="Friend ID"
-            value={connectId}
-            onChange={e => setConnectId(e.target.value)}
+            type="range"
+            min={1}
+            max={16}
+            value={brushSize}
+            onChange={(e) => setBrushSize(Number(e.target.value))}
+            className="w-20 accent-[#F43F5E]"
+            title="Brush width"
           />
-          <button onClick={connect} className="h-7 px-2.5 bg-[#2f8af9] dark:bg-[#2a7ce1] text-white rounded-[7px] text-[11px] font-[700]">Join</button>
-        </div>
 
-        {/* Drawing tools */}
-        <div className="flex items-center gap-1 bg-white dark:bg-[#282828] p-1 rounded-[9px] border border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)]">
-          <button onClick={() => setMode('draw')} className={`p-1.5 rounded-[6px] transition-colors ${mode==='draw' ? 'bg-[#f4f4f4] dark:bg-[#383838]' : 'text-[#adadb7]'}`}><Pen size={14}/></button>
-          <button onClick={() => setMode('erase')} className={`p-1.5 rounded-[6px] transition-colors ${mode==='erase' ? 'bg-[#f4f4f4] dark:bg-[#383838]' : 'text-[#adadb7]'}`}><Eraser size={14}/></button>
-          <div className="w-px h-4 bg-[rgba(0,0,0,0.08)] dark:bg-[rgba(255,255,255,0.08)] mx-1" />
-          {COLORS.map(c => (
-            <button key={c} onClick={() => { setColor(c); setMode('draw'); }}
-              className={`w-5 h-5 rounded-[4px] transition-all ${color===c&&mode==='draw' ? 'ring-2 ring-offset-1 ring-[#2f8af9] dark:ring-offset-[#282828]' : ''}`}
-              style={{ backgroundColor: c }} />
-          ))}
-        </div>
+          <Button
+            variant={isEraser ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setIsEraser((prev) => !prev)}
+          >
+            <Eraser size={14} />
+          </Button>
 
-        {/* Actions */}
-        <div className="flex items-center gap-1">
-          <button onClick={undo}      disabled={histIdx <= 0}               className="p-1.5 rounded-[7px] text-[#75757e] disabled:opacity-20 hover:bg-[rgba(0,0,0,0.06)] dark:hover:bg-[rgba(255,255,255,0.06)] transition-colors"><Undo size={15}/></button>
-          <button onClick={redo}      disabled={histIdx >= history.length-1} className="p-1.5 rounded-[7px] text-[#75757e] disabled:opacity-20 hover:bg-[rgba(0,0,0,0.06)] dark:hover:bg-[rgba(255,255,255,0.06)] transition-colors"><Redo size={15}/></button>
-          <button onClick={exportPNG} className="p-1.5 rounded-[7px] text-[#75757e] hover:bg-[rgba(0,0,0,0.06)] dark:hover:bg-[rgba(255,255,255,0.06)] transition-colors"><Download size={15}/></button>
-          <button onClick={clear}     className="p-1.5 rounded-[7px] text-[#ed2236] hover:bg-[rgba(237,34,54,0.08)] transition-colors"><Trash2 size={15}/></button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setDarkCanvas((prev) => !prev)}
+            title="Toggle canvas paper tone"
+          >
+            {darkCanvas ? <Moon size={14} /> : <Sun size={14} />}
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => clearLocalCanvas(true)}
+          >
+            <Trash2 size={14} />
+          </Button>
+
+          <Button variant="primary" size="sm" onClick={exportPng}>
+            <Download size={14} /> PNG
+          </Button>
         </div>
       </div>
 
-      {/* Canvas */}
-      <div className="flex-1 relative touch-none overflow-hidden bg-[#f4f4f4] dark:bg-[#0a0a0a]">
-        <div className="absolute inset-3 bg-white rounded-[9px] shadow-[0_0_0_1px_rgba(0,0,0,0.06)] overflow-hidden" ref={containerRef} />
+      <div
+        className={`w-full rounded-xl border border-w8n-borderStrong overflow-hidden shadow-lg ${
+          darkCanvas ? 'bg-[#090A0D]' : 'bg-white'
+        }`}
+      >
+        <canvas
+          ref={canvasRef}
+          width={1200}
+          height={640}
+          onMouseDown={handleStart}
+          onMouseMove={handleMove}
+          onMouseUp={handleEnd}
+          onMouseLeave={handleEnd}
+          onTouchStart={handleStart}
+          onTouchMove={handleMove}
+          onTouchEnd={handleEnd}
+          className="w-full h-[460px] cursor-crosshair touch-none block"
+        />
       </div>
     </div>
   );
 };
+
+export default TempWhiteboard;

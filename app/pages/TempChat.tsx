@@ -1,376 +1,462 @@
 import React, { useState, useEffect, useRef } from 'react';
-import Peer, { DataConnection } from 'peerjs';
+import { useParams, useNavigate } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import {
-  Send, Copy, ArrowLeft, MoreVertical, Trash2, X, Check,
-  Image as ImageIcon, Mic, Paperclip, Video, LogOut, Reply,
-  File as FileIcon, Download, Eye, EyeOff, Music,
-  Loader2, Clock, ChevronRight, User, Hash
+  MessageSquare,
+  Send,
+  Lock,
+  Copy,
+  Check,
+  Trash2,
+  LogOut,
+  ShieldCheck,
+  KeyRound,
+  Paperclip,
 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
-import { generateKacId, formatFileSize, getPeerConfig } from '../services/utils';
 import { useToast } from '../context/ToastContext';
-import { api } from '../services/api';
-import { ImagePreviewModal } from '../components/ui/ImagePreviewModal';
+import {
+  encryptWithPassphrase,
+  decryptWithPassphrase,
+  csprngCode,
+} from '../src/lib/crypto.js';
 
-interface Message {
-  id: string; type: 'text'|'image'|'audio'|'video'|'file'|'system'|'deleted';
-  content?: string; fileUrl?: string; fileName?: string; fileSize?: number;
-  from: string; userName: string; timestamp: string;
-  replyToId?: string; allowDownload?: boolean; viewOnce?: boolean;
-  viewed?: boolean; seenBy?: string[]; previewUrl?: string; selfDestructAt?: number;
+interface ChatMessage {
+  id: string;
+  sender: string;
+  text: string;
+  encrypted?: boolean;
+  iv?: string;
+  timestamp: number;
+  fileUrl?: string;
+  fileName?: string;
 }
-interface Member { peerId: string; userName: string; online: boolean; lastSeen: string; }
-
-const MediaViewer = ({ src, type, onClose, canDownload, isViewOnce, fileName }: any) => {
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, []);
-  return (
-    <div className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center p-4 select-none" onContextMenu={e => e.preventDefault()}>
-      <div className="absolute top-5 right-5 flex gap-3 z-50">
-        {canDownload && !isViewOnce && <a href={src} download={fileName} className="p-2.5 bg-[#191919] rounded-[10px] text-[#e1e1e1] hover:text-white border border-[rgba(255,255,255,0.08)]"><Download size={18} /></a>}
-        <button onClick={onClose} className="p-2.5 bg-[#191919] rounded-[10px] text-[#e1e1e1] hover:text-white border border-[rgba(255,255,255,0.08)]"><X size={18} /></button>
-      </div>
-      <div className="w-full h-full flex items-center justify-center max-w-7xl max-h-[85vh]">
-        {type === 'image' && <img src={src} className="max-w-full max-h-full object-contain pointer-events-none select-none" draggable={false} />}
-        {type === 'video' && <video src={src} controls autoPlay className="max-w-full max-h-full" controlsList="nodownload nofullscreen" onContextMenu={e=>e.preventDefault()} />}
-        {type === 'audio' && <div className="bg-[#191919] p-10 rounded-[16px] flex flex-col items-center gap-5 border border-[rgba(255,255,255,0.08)]"><Music size={48} className="text-[#e1e1e1]"/><audio src={src} controls autoPlay className="w-[280px]" /></div>}
-      </div>
-    </div>
-  );
-};
 
 export const TempChat: React.FC = () => {
+  const { roomId: paramRoom } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
-  const { roomId } = useParams<{roomId?: string}>();
-  const toast = useToast();
-  const [myId, setMyId]       = useState('');
-  const [userName, setUserName] = useState(localStorage.getItem('kac_username') || '');
-  const [joined, setJoined]   = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [members, setMembers] = useState<Member[]>([]);
-  const [text, setText]       = useState('');
-  const [stagedFile, setStagedFile] = useState<any>(null);
-  const [uploading, setUploading] = useState(false);
-  const [replyTo, setReplyTo] = useState<Message|null>(null);
-  const [allowDownload, setAllowDownload] = useState(false);
-  const [viewOnce, setViewOnce] = useState(false);
-  const [showMenu, setShowMenu] = useState(false);
-  const [typingUsers, setTypingUsers] = useState<Set<string>>(new Set());
-  const [viewerMedia, setViewerMedia] = useState<any>(null);
-  const [imagePreview, setImagePreview] = useState<{file: File; isOpen: boolean}|null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-  const [leaveRequested, setLeaveRequested] = useState(false);
-  const [leaveTimer, setLeaveTimer] = useState(0);
-  const [leaveApprovals, setLeaveApprovals] = useState(0);
-  const [timer, setTimer] = useState(0);
-  const pullStartRef = useRef<number>(0);
-  const connsRef = useRef<Map<string, DataConnection>>(new Map());
-  const peerRef  = useRef<Peer|null>(null);
-  const socketRef = useRef<Socket|null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const typingTO  = useRef<NodeJS.Timeout|null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { showToast } = useToast();
+
+  const [inRoom, setInRoom] = useState(false);
+  const [roomCode, setRoomCode] = useState(paramRoom || '');
+  const [alias, setAlias] = useState(() => `anon-${csprngCode(4).toLowerCase()}`);
+  const [passphrase, setPassphrase] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
+
+  const socketRef = useRef<Socket | null>(null);
+  const passphraseRef = useRef(passphrase);
+  const roomRef = useRef(roomCode);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const handleVisibility = () => { document.body.style.filter = document.hidden ? 'blur(12px)' : 'none'; };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => { document.removeEventListener('visibilitychange', handleVisibility); document.body.style.filter = 'none'; };
-  }, []);
+    passphraseRef.current = passphrase;
+  }, [passphrase]);
 
   useEffect(() => {
-    const iv = setInterval(() => {
-      const now = Date.now();
-      setMessages(prev => prev.map(m => m.selfDestructAt && now >= m.selfDestructAt && m.type !== 'deleted' ? { ...m, type: 'deleted', content: '', fileUrl: undefined } : m));
-    }, 1000);
-    return () => clearInterval(iv);
-  }, []);
+    roomRef.current = roomCode;
+  }, [roomCode]);
 
   useEffect(() => {
-    let id = sessionStorage.getItem('kac_peer_id');
-    if (!id) { id = generateKacId(); sessionStorage.setItem('kac_peer_id', id); }
-    const p = new Peer(id, getPeerConfig());
-    p.on('open', pid => { setMyId(pid); if (roomId && userName) joinRoom(roomId, userName, pid); });
-    p.on('connection', conn => { conn.on('data', d => handleP2PData(d)); conn.on('open', () => connsRef.current.set(conn.peer, conn)); connsRef.current.set(conn.peer, conn); });
-    peerRef.current = p;
-    const socket = io({ transports: ["websocket"], reconnection: true, reconnectionAttempts: 10 });
-    socketRef.current = socket;
-    socket.on('receive_message', (data: any) => {
-      if (data.message) {
-        setMessages(p => { if (p.find(x => x.id === data.message.id)) return p; return [...p, data.message].sort((a,b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()); });
-        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  useEffect(() => {
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.disconnect();
       }
+    };
+  }, []);
+
+  const joinRoom = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const targetRoom =
+      roomCode.trim() || csprngCode(8).toLowerCase();
+    setRoomCode(targetRoom);
+
+    if (socketRef.current) {
+      socketRef.current.disconnect();
+    }
+
+    const s = io(window.location.origin, {
+      transports: ['websocket', 'polling'],
     });
-    return () => { p.destroy(); socket.disconnect(); };
-  }, []);
+    socketRef.current = s;
 
-  const joinRoom = async (code: string, name: string, pid: string) => {
-    try { await api.fetch(`/api/chat/${code}/join`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ peerId: pid, userName: name }) }); } catch {}
-    setJoined(true); syncMessages(true); socketRef.current?.emit('join_room', code);
-  };
+    s.on('connect', () => {
+      s.emit('join-room', targetRoom);
+      setInRoom(true);
+      setMessages([
+        {
+          id: 'sys-init',
+          sender: 'w8n-system',
+          text: passphrase.trim()
+            ? `Joined room #${targetRoom} with PBKDF2-SHA256 + AES-256-GCM passphrase encryption active.`
+            : `Joined ephemeral room #${targetRoom}. Add a shared passphrase in the header to enable client-side E2EE.`,
+          timestamp: Date.now(),
+        },
+      ]);
+    });
 
-  const syncMessages = async (full = false) => {
-    try {
-      const res = await api.fetch(`/api/chat/${roomId}`);
-      const data = await res.json();
-      if (data.messages) {
-        const mapped: Message[] = data.messages.map((m: any) => ({ id:m.id, type:m.type, content:m.content, fileUrl:m.fileUrl, fileName:m.fileName, fileSize:m.fileSize, from:m.from||m.userId, userName:m.userName, timestamp:m.createdAt, replyToId:m.replyToId, allowDownload:m.allowDownload, viewOnce:m.content==='VIEW_ONCE_MEDIA', seenBy:[] }));
-        setMessages(prev => {
-          const merged = [...prev];
-          mapped.forEach(s => { if (!merged.find(x => x.id === s.id)) merged.push(s); });
-          if (data.room?.members) data.room.members.forEach((m: Member) => { if (m.peerId !== myId && !connsRef.current.has(m.peerId)) { const c = peerRef.current?.connect(m.peerId); if (c) { c.on('data', d => handleP2PData(d)); c.on('open', () => connsRef.current.set(c.peer, c)); connsRef.current.set(c.peer, c); } } });
-          return merged.sort((a,b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
-        });
+    s.on('chat-msg', async (payload: any) => {
+      let display = payload.text || '';
+      if (payload.encrypted && payload.iv) {
+        if (passphraseRef.current) {
+          try {
+            display = await decryptWithPassphrase(
+              payload.text,
+              payload.iv,
+              passphraseRef.current,
+              roomRef.current
+            );
+          } catch {
+            display = '[Encrypted message — passphrase mismatch]';
+          }
+        } else {
+          display = '[Encrypted message — enter room passphrase to decrypt]';
+        }
       }
-      if (data.room?.members) setMembers(data.room.members);
-    } catch {}
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: payload.id || `${Date.now()}-${csprngCode(6)}`,
+          sender: payload.sender || 'peer',
+          text: display,
+          encrypted: Boolean(payload.encrypted),
+          timestamp: payload.timestamp || Date.now(),
+          fileUrl: payload.fileUrl,
+          fileName: payload.fileName,
+        },
+      ]);
+    });
+
+    s.on('room-nuked', () => {
+      setMessages([]);
+      showToast('Room transcript wiped by participant', 'warning');
+    });
   };
 
-  const handleP2PData = (data: any) => {
-    if (data.type === 'typing') setTypingUsers(p => { const n = new Set(p); data.isTyping ? n.add(data.userName) : n.delete(data.userName); return n; });
-    if (data.type === 'seen') setMessages(p => p.map(m => m.id === data.msgId ? { ...m, seenBy: [...(m.seenBy||[]), data.userId] } : m));
-    if (data.type === 'delete') setMessages(p => p.map(m => m.id === data.msgId ? { ...m, type:'deleted', content:'', fileUrl:undefined } : m));
-    if (data.type === 'leave_req') { toast.info('Exit', `${data.userName} wants to leave.`); sendMessage('system', `${data.userName} requesting to leave…`, undefined, true); }
-    if (data.type === 'approve_leave' && data.targetId === myId) setLeaveApprovals(p => p+1);
-  };
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draft.trim() || !socketRef.current) return;
+    const rawText = draft.trim();
+    setDraft('');
 
-  useEffect(() => { if (joined && roomId) syncMessages(); }, [joined, roomId]);
-  useEffect(() => { const others = members.filter(m => m.peerId !== myId && m.online); if (leaveRequested && others.length > 0 && leaveApprovals >= others.length) performLeave(); }, [leaveApprovals, members, leaveRequested]);
-  useEffect(() => { if (leaveRequested && leaveTimer > 0) { const i = setInterval(() => setLeaveTimer(p => p-1), 1000); return () => clearInterval(i); } }, [leaveRequested, leaveTimer]);
+    const msgId = `${Date.now()}-${csprngCode(6)}`;
+    let wireText = rawText;
+    let iv = '';
+    let isEncrypted = false;
 
-  const requestLeave = () => {
-    const others = members.filter(m => m.peerId !== myId && m.online);
-    if (others.length === 0) { performLeave(); return; }
-    if (!leaveRequested) { setLeaveRequested(true); setLeaveTimer(30); setLeaveApprovals(0); connsRef.current.forEach(c => c.open && c.send({ type:'leave_req', userName, peerId:myId })); }
-    else if (leaveTimer === 0) performLeave();
-  };
-
-  const approveLeave = (targetId: string) => {
-    connsRef.current.forEach(c => c.open && c.send({ type:'approve_leave', targetId }));
-    setMessages(p => p.filter(m => !(m.type === 'system' && m.content?.includes('requesting to leave'))));
-    toast.success('Approved', 'You let them go.');
-  };
-
-  const performLeave = async () => {
-    if (roomId) {
-      try { await api.fetch('/api/archive', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ messages }) }); } catch {}
-      await api.fetch(`/api/chat/${roomId}/leave`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ peerId: myId }) }).catch(()=>{});
+    if (passphrase.trim()) {
+      const enc = await encryptWithPassphrase(
+        rawText,
+        passphrase.trim(),
+        roomCode
+      );
+      wireText = enc.ciphertextB64;
+      iv = enc.ivB64;
+      isEncrypted = true;
     }
-    setJoined(false); setMessages([]); setLeaveRequested(false); navigate('/chat');
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: msgId,
+        sender: `${alias} (you)`,
+        text: rawText,
+        encrypted: isEncrypted,
+        timestamp: Date.now(),
+      },
+    ]);
+
+    socketRef.current.emit('chat-msg', {
+      room: roomCode,
+      id: msgId,
+      sender: alias,
+      text: wireText,
+      encrypted: isEncrypted,
+      iv: iv || undefined,
+      timestamp: Date.now(),
+    });
   };
 
-  const handleTyping = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setText(e.target.value);
-    connsRef.current.forEach(c => c.open && c.send({ type:'typing', userName, isTyping: true }));
-    if (typingTO.current) clearTimeout(typingTO.current);
-    typingTO.current = setTimeout(() => connsRef.current.forEach(c => c.open && c.send({ type:'typing', userName, isTyping: false })), 1000);
-  };
+  const handleFileShare = async (file: File) => {
+    if (!socketRef.current) return;
+    setIsUploadingFile(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/v1/share/send', {
+        method: 'POST',
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'File upload failed');
 
-  const deleteMessage = (msgId: string) => {
-    setMessages(p => p.map(m => m.id === msgId ? { ...m, type:'deleted', content:'', fileUrl:undefined } : m));
-    connsRef.current.forEach(c => c.open && c.send({ type:'delete', msgId }));
-    api.fetch('/api/chat/action', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'delete_message', roomCode:roomId, payload:{ id:msgId } }) }).catch(()=>{});
-  };
-
-  useEffect(() => {
-    if (!joined || !roomId || document.hidden) return;
-    const unseenIds = messages.filter(m => m.from !== myId && !(m.seenBy||[]).includes(myId)).map(m => m.id);
-    if (unseenIds.length > 0) {
-      setMessages(prev => prev.map(m => unseenIds.includes(m.id) ? { ...m, seenBy:[...(m.seenBy||[]), myId] } : m));
-      unseenIds.forEach(id => { connsRef.current.forEach(c => c.open && c.send({ type:'seen', msgId:id, userId:myId })); socketRef.current?.emit('seen_message', { roomId, msgId:id, userId:myId }); });
+      const canonicalUrl = `/api/v1/share/download/${data.code}`;
+      const msgId = `file-${Date.now()}`;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: msgId,
+          sender: `${alias} (you)`,
+          text: `Shared file: ${file.name} (Warp #${data.code})`,
+          fileUrl: canonicalUrl,
+          fileName: file.name,
+          timestamp: Date.now(),
+        },
+      ]);
+      socketRef.current.emit('chat-msg', {
+        room: roomCode,
+        id: msgId,
+        sender: alias,
+        text: `Shared file: ${file.name} (Warp #${data.code})`,
+        fileUrl: canonicalUrl,
+        fileName: file.name,
+        timestamp: Date.now(),
+      });
+    } catch (err: any) {
+      showToast(err?.message || 'File attach failed', 'error');
+    } finally {
+      setIsUploadingFile(false);
     }
-  }, [messages, joined, roomId, myId]);
-
-  const sendMessage = async (type: Message['type'], content?: string, fileData?: any, isSystem = false) => {
-    if (!roomId) return;
-    let finalFile = fileData?.url ? fileData : null;
-    const fileToUpload = fileData?.file || stagedFile?.file;
-    let previewUrl = fileToUpload && !finalFile ? URL.createObjectURL(fileToUpload) : undefined;
-    const tempId = crypto.randomUUID();
-    const isArchive = fileToUpload?.name?.match(/\.(zip|rar|7z|tar|gz)$/i);
-    const msg: Message = { id:tempId, type, content: isSystem ? content : (type==='text' ? text : (viewOnce ? 'VIEW_ONCE_MEDIA' : (content||''))), fileUrl:previewUrl, fileName:fileToUpload?.name||finalFile?.name, fileSize:fileToUpload?.size||finalFile?.size, from:myId, userName:isSystem?'System':userName, timestamp:new Date().toISOString(), replyToId:replyTo?.id, allowDownload:isSystem?true:(isArchive?true:allowDownload), viewOnce:isSystem?false:viewOnce, seenBy:[], previewUrl, selfDestructAt:timer>0?Date.now()+timer*1000:undefined };
-    setMessages(p => [...p, msg]);
-    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior:'smooth' }), 100);
-    if (!isSystem) { setText(''); setStagedFile(null); setReplyTo(null); setViewOnce(false); setAllowDownload(false); }
-    if (fileToUpload && !finalFile) {
-      setUploading(true);
-      const fd = new FormData(); fd.append('file', fileToUpload);
-      try {
-        const res = await api.fetch('/api/share/upload', { method:'POST', body:fd });
-        const d = await res.json();
-        if (d.success) {
-          
-          const pfx=["ktf","kxr","fkt","rxk","tfk","xkf"]; const rnd=pfx[Math.floor(Math.random()*pfx.length)]; const tusUrl = `https://tus.kac.pw/${rnd}/${d.id}`;
-          finalFile = { url:tusUrl, name:fileToUpload.name, size:fileToUpload.size };
-          msg.fileUrl = finalFile.url;
-          setMessages(p => p.map(m => m.id === tempId ? { ...m, fileUrl:finalFile.url } : m));
-        } else throw new Error('Upload failed');
-      } catch { setUploading(false); toast.error('Error','Upload failed'); setMessages(p => p.filter(m => m.id !== tempId)); return; }
-      setUploading(false);
-    }
-    socketRef.current?.emit('send_message', { roomId, message:msg });
-    connsRef.current.forEach(c => c.open && c.send({ type:'message', message:msg }));
-    api.fetch(`/api/chat/${roomId}/message`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(msg) }).catch(()=>{});
   };
 
-  const openMedia = (msg: Message) => { setViewerMedia({ src:msg.fileUrl, type:msg.type, fileName:msg.fileName, canDownload:msg.allowDownload, isViewOnce:msg.viewOnce }); if (msg.viewOnce) setMessages(p => p.map(m => m.id === msg.id ? { ...m, viewed:true } : m)); };
+  const handleWipeRoom = () => {
+    setMessages([]);
+    if (socketRef.current) {
+      socketRef.current.emit('nuke-room', roomCode);
+    }
+    showToast('Room transcript wiped for all connected peers', 'info');
+  };
 
-  if (!roomId || !joined) {
-    return (
-      <div className="flex-1 flex flex-col min-h-full bg-[#f4f4f4] dark:bg-[#0a0a0a]">
-        <div className="max-w-sm mx-auto w-full pt-6 px-5 pb-4">
-          <h1 className="text-[22px] font-[600] text-[#0f0f0f] dark:text-[#e1e1e1] tracking-[-0.5px] mb-1 text-center">Secret Chat</h1>
-          <p className="text-center text-[12.5px] text-[#75757e] dark:text-[#818181] font-[500] mb-6">Private. Messages delete in 24 hours.</p>
-          <div className="bg-white dark:bg-[#191919] rounded-[11px] shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] overflow-hidden mb-3">
-            <div className="flex items-center px-4 h-[52px] border-b border-[rgba(0,0,0,0.05)] dark:border-[rgba(255,255,255,0.05)]">
-              <User className="w-4 h-4 text-[#adadb7] mr-3" />
-              <input value={userName} onChange={e => setUserName(e.target.value)} className="flex-1 bg-transparent outline-none text-[14px] font-[500] text-[#0f0f0f] dark:text-[#e1e1e1] placeholder:text-[#adadb7]" placeholder="Your name" />
-            </div>
-            <div className="flex items-center px-4 h-[52px]">
-              <Hash className="w-4 h-4 text-[#adadb7] mr-3" />
-              <input value={text} onChange={e => setText(e.target.value.toUpperCase())} className="flex-1 bg-transparent outline-none text-[14px] font-[500] font-mono uppercase text-[#0f0f0f] dark:text-[#e1e1e1] placeholder:text-[#adadb7]" placeholder="ROOM CODE" />
-            </div>
-          </div>
-          <div className="flex gap-2.5">
-            <button onClick={() => { const c = 'KAC-CHAT-' + generateKacId().replace('KAC-',''); joinRoom(c, userName||'Host', myId); navigate(`/chat/${c}`); }}
-              className="flex-1 h-10 rounded-[9px] bg-white dark:bg-[#191919] shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] text-[#0f0f0f] dark:text-[#e1e1e1] font-[600] text-[13px] transition-colors hover:bg-[#f4f4f4] dark:hover:bg-[#242424]">
-              New Room
-            </button>
-            <button onClick={() => { let c = (roomId||text).toUpperCase(); if (!c.startsWith('KAC-CHAT-')) c='KAC-CHAT-'+c.replace('KAC-',''); joinRoom(c,userName,myId); if (!roomId) navigate(`/chat/${c}`); }}
-              className="flex-1 h-10 rounded-[9px] bg-[#0f0f0f] dark:bg-[#e1e1e1] text-white dark:text-black font-[600] text-[13px] transition-colors hover:opacity-90">
-              Join Room
-            </button>
-          </div>
-          {roomId && <div className="mt-3 text-center text-[11px] text-[#adadb7]">Joining {roomId}…</div>}
-        </div>
-      </div>
-    );
-  }
+  const handleLeave = () => {
+    if (socketRef.current) {
+      socketRef.current.disconnect();
+      socketRef.current = null;
+    }
+    setInRoom(false);
+    setMessages([]);
+    navigate('/chat');
+  };
 
   return (
-    <div className="flex-1 flex flex-col min-h-full bg-white dark:bg-black relative overflow-hidden">
-      {viewerMedia && <MediaViewer {...viewerMedia} onClose={() => setViewerMedia(null)} />}
-      {imagePreview && <ImagePreviewModal file={imagePreview.file} isOpen={imagePreview.isOpen} onClose={() => setImagePreview(null)} onSend={(file, caption) => { setImagePreview(null); sendMessage('image', caption, { file, type:'image' }); }} />}
-
-      <div className="h-[52px] shrink-0 border-b border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)] flex items-center justify-between px-4 bg-white/90 dark:bg-black/90 backdrop-blur-xl z-20">
-        <div className="flex items-center gap-3">
-          <button onClick={requestLeave} className="w-8 h-8 flex items-center justify-center rounded-[8px] hover:bg-[#f4f4f4] dark:hover:bg-[#191919] text-[#0f0f0f] dark:text-[#e1e1e1] transition-colors">
-            {leaveRequested ? (leaveTimer > 0 ? <span className="text-[11px] font-mono font-[700]">{leaveTimer}</span> : <LogOut size={16}/>) : <ArrowLeft size={16}/>}
-          </button>
-          <div>
-            <div className="font-[600] text-[13px] text-[#0f0f0f] dark:text-[#e1e1e1] leading-none">{roomId}</div>
-            <div className="text-[10px] text-[#75757e] dark:text-[#818181] mt-0.5">
-              {typingUsers.size > 0 ? <span className="text-[#2f8af9] dark:text-[#2a7ce1] font-[600]">{Array.from(typingUsers).join(', ')} typing…</span> : <span>{members.length} peers</span>}
-            </div>
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div className="border-b border-w8n-border pb-4 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex flex-wrap items-center gap-x-2">
+            <span className="text-[#10B981] font-semibold">
+              PBKDF2-SHA256 + AES-256-GCM Room Key
+            </span>
+            <span>·</span>
+            <span>Room Membership Enforced</span>
+            <span>·</span>
+            <span>Zero Server History</span>
           </div>
-        </div>
-        <div className="flex gap-1">
-          <button onClick={() => navigator.clipboard.writeText(roomId)} className="w-8 h-8 flex items-center justify-center rounded-[8px] hover:bg-[#f4f4f4] dark:hover:bg-[#191919] text-[#75757e] transition-colors"><Copy size={15}/></button>
-          <button onClick={() => setShowMenu(!showMenu)} className="w-8 h-8 flex items-center justify-center rounded-[8px] hover:bg-[#f4f4f4] dark:hover:bg-[#191919] text-[#75757e] transition-colors"><MoreVertical size={15}/></button>
+          <h1 className="text-2xl font-display font-bold text-w8n-fg">
+            Secret Chat
+          </h1>
+          <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
+            Ephemeral real-time rooms. Set an optional shared passphrase so every message is encrypted client-side before traversing the relay.
+          </p>
         </div>
       </div>
 
-      {showMenu && (
-        <div className="absolute top-14 right-3 bg-white dark:bg-[#191919] border border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)] shadow-[0_8px_32px_rgba(0,0,0,0.12)] rounded-[11px] w-48 z-30 overflow-hidden">
-          <div className="px-4 py-3 border-b border-[rgba(0,0,0,0.05)] dark:border-[rgba(255,255,255,0.05)]">
-            <div className="text-[9px] font-[700] text-[#adadb7] uppercase tracking-[0.12em] mb-1.5">Members</div>
-            {members.map(m => <div key={m.peerId} className="flex justify-between items-center text-[12.5px] py-0.5"><span className="text-[#0f0f0f] dark:text-[#e1e1e1]">{m.userName}</span><span className="w-1.5 h-1.5 rounded-full bg-[#30bd1b]" /></div>)}
+      {!inRoom ? (
+        <form
+          onSubmit={joinRoom}
+          className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-5 max-w-xl"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-w8n-secondary mb-1.5">
+                Room Identifier
+              </label>
+              <input
+                type="text"
+                value={roomCode}
+                onChange={(e) => setRoomCode(e.target.value)}
+                placeholder="Leave blank to auto-generate..."
+                className="w-full h-10 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs text-w8n-fg focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-w8n-secondary mb-1.5">
+                Ephemeral Alias
+              </label>
+              <input
+                type="text"
+                value={alias}
+                onChange={(e) => setAlias(e.target.value)}
+                className="w-full h-10 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs text-w8n-fg focus:outline-none"
+              />
+            </div>
           </div>
-          <button onClick={requestLeave} className="w-full text-left px-4 py-2.5 text-[13px] font-[500] text-[#ed2236] hover:bg-[rgba(237,34,54,0.06)] transition-colors">End Session</button>
+
+          <div>
+            <label className="block text-xs font-medium text-w8n-secondary mb-1.5">
+              Client-Side E2EE Passphrase (Optional, Recommended)
+            </label>
+            <div className="flex items-center gap-2">
+              <KeyRound size={15} className="text-[#10B981] shrink-0" />
+              <input
+                type="password"
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.target.value)}
+                placeholder="Shared secret passphrase (never sent to server)..."
+                className="w-full h-10 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs text-w8n-fg focus:outline-none"
+              />
+            </div>
+            <p className="text-[11px] text-w8n-muted mt-1.5">
+              Derives a 256-bit AES-GCM key via 100,000 PBKDF2-SHA256 iterations bound to the room ID.
+            </p>
+          </div>
+
+          <Button type="submit" variant="primary" data-testid="join-chat-btn">
+            <MessageSquare size={15} />
+            <span>Launch Ephemeral Room</span>
+          </Button>
+        </form>
+      ) : (
+        <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl overflow-hidden flex flex-col h-[540px]">
+          {/* Active Room Top Bar */}
+          <div className="px-4 py-3 bg-w8n-elevated border-b border-w8n-border flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs font-bold text-w8n-fg">
+                Room #{roomCode}
+              </span>
+              {passphrase.trim() ? (
+                <span className="text-[11px] font-mono text-[#10B981] flex items-center gap-1">
+                  <Lock size={12} /> Passphrase E2EE Active
+                </span>
+              ) : (
+                <span className="text-[11px] font-mono text-amber-400">
+                  Relay Mode (No Passphrase)
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const invite = `${window.location.origin}/chat/${roomCode}`;
+                  navigator.clipboard.writeText(invite);
+                  setCopied(true);
+                  showToast('Room invite link copied', 'success');
+                  setTimeout(() => setCopied(false), 1800);
+                }}
+              >
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                <span>Invite</span>
+              </Button>
+              <Button variant="danger" size="sm" onClick={handleWipeRoom}>
+                <Trash2 size={13} /> Wipe
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleLeave}>
+                <LogOut size={13} />
+              </Button>
+            </div>
+          </div>
+
+          {/* Messages Stream */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-w8n-canvas/50">
+            {messages.map((m) => {
+              const isSys = m.sender === 'w8n-system';
+              const isMe = m.sender.includes('(you)');
+              if (isSys) {
+                return (
+                  <div
+                    key={m.id}
+                    className="text-center text-[11px] font-mono text-w8n-muted py-1"
+                  >
+                    {m.text}
+                  </div>
+                );
+              }
+              return (
+                <div
+                  key={m.id}
+                  className={`flex flex-col ${
+                    isMe ? 'items-end' : 'items-start'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-w8n-muted mb-1">
+                    <span>{m.sender}</span>
+                    {m.encrypted && (
+                      <ShieldCheck size={11} className="text-[#10B981]" />
+                    )}
+                  </div>
+                  <div
+                    className={`max-w-md px-3.5 py-2.5 rounded-xl text-xs sm:text-sm leading-relaxed ${
+                      isMe
+                        ? 'bg-[#F43F5E] text-white'
+                        : 'bg-w8n-elevated border border-w8n-borderStrong text-w8n-fg'
+                    }`}
+                  >
+                    <div>{m.text}</div>
+                    {m.fileUrl && (
+                      <a
+                        href={m.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1.5 inline-block font-mono text-xs underline"
+                      >
+                        Download {m.fileName || 'Attachment'}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Message Input Bar */}
+          <form
+            onSubmit={handleSend}
+            className="p-3 bg-w8n-surface border-t border-w8n-border flex items-center gap-2"
+          >
+            <label
+              className="h-10 w-10 rounded-lg bg-w8n-elevated border border-w8n-border hover:border-[#F43F5E] flex items-center justify-center text-w8n-secondary hover:text-w8n-fg cursor-pointer shrink-0 transition-colors"
+              title="Share file in room"
+            >
+              <input
+                type="file"
+                className="hidden"
+                disabled={isUploadingFile}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleFileShare(f);
+                }}
+              />
+              <Paperclip size={15} />
+            </label>
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={
+                passphrase.trim()
+                  ? 'Type message (encrypted with AES-256-GCM)...'
+                  : 'Type ephemeral message...'
+              }
+              className="flex-1 h-10 px-3.5 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs sm:text-sm text-w8n-fg focus:outline-none"
+            />
+            <Button type="submit" variant="primary">
+              <Send size={15} />
+              <span className="hidden sm:inline">Send</span>
+            </Button>
+          </form>
         </div>
       )}
-
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f4f4f4] dark:bg-[#0a0a0a] scrollbar-hide"
-        onTouchStart={e => { if (e.currentTarget.scrollTop === 0) pullStartRef.current = e.touches[0].clientY; }}
-        onTouchMove={e => { if (pullStartRef.current > 0 && e.touches[0].clientY > pullStartRef.current + 50 && !refreshing) { setRefreshing(true); syncMessages(true).then(() => { setTimeout(() => setRefreshing(false),1000); pullStartRef.current=0; }); } }}
-        onTouchEnd={() => { pullStartRef.current = 0; }}>
-        {refreshing && <div className="flex justify-center py-2"><Loader2 className="animate-spin text-[#adadb7]" size={16} /></div>}
-        {messages.map(msg => {
-          const isMe = msg.from === myId;
-          if (msg.type === 'system') return (
-            <div key={msg.id} className="flex flex-col items-center my-4 gap-1.5 opacity-50">
-              <span className="text-[10px] font-[600] uppercase tracking-[0.12em] text-[#75757e]">{msg.content}</span>
-              {msg.content?.includes('requesting to leave') && !isMe && <button onClick={() => approveLeave(msg.from)} className="bg-[#0f0f0f] dark:bg-[#e1e1e1] text-white dark:text-black text-[10px] px-3 py-1 rounded-full font-[700] uppercase tracking-wide">Approve</button>}
-            </div>
-          );
-          const isMedia = ['image','video','audio'].includes(msg.type);
-          const isDeleted = msg.type === 'deleted';
-          const seenCount = (msg.seenBy||[]).filter(id => id !== myId).length;
-          return (
-            <div key={msg.id} className={`flex flex-col ${isMe?'items-end':'items-start'} max-w-[82%] ${isMe?'self-end':'self-start'} group`}>
-              {!isMe && <span className="text-[9px] font-[700] text-[#adadb7] ml-1 mb-1 uppercase tracking-[0.1em]">{msg.userName}</span>}
-              <div className={`relative px-3.5 py-2.5 text-[14px] rounded-[11px] ${isMe ? 'bg-[#0f0f0f] text-white dark:bg-[#e1e1e1] dark:text-black rounded-tr-[3px]' : 'bg-white text-[#0f0f0f] dark:bg-[#191919] dark:text-[#e1e1e1] shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] rounded-tl-[3px]'} ${isDeleted ? 'opacity-40' : ''}`}>
-                {msg.replyToId && <div className="text-[10px] opacity-50 mb-1.5 border-l-2 border-current pl-2">Reply…</div>}
-                {isDeleted ? <span className="italic text-[12px] opacity-50">Deleted</span> : (
-                  <>
-                    {msg.viewOnce && !isMe ? (
-                      <button disabled={msg.viewed} onClick={() => openMedia(msg)} className="flex items-center gap-1.5 text-[12px] font-[600]">
-                        {msg.viewed ? <EyeOff size={14}/> : <Eye size={14}/>} {msg.viewed ? 'Viewed' : 'View Once'}
-                      </button>
-                    ) : (
-                      <>
-                        {msg.type === 'text' && <p className="leading-relaxed">{msg.content}</p>}
-                        {isMedia && <div className="mt-1 mb-0.5 rounded-[8px] overflow-hidden cursor-pointer" onClick={() => openMedia(msg)}>
-                          {msg.type === 'image' && <img src={msg.previewUrl||msg.fileUrl} className="max-h-52 object-cover" />}
-                          {msg.type === 'video' && <video src={msg.previewUrl||msg.fileUrl} className="max-h-52" />}
-                          {msg.type === 'audio' && <div className="flex items-center gap-2 px-2 py-1.5 text-[12px]"><Music size={13}/> Audio</div>}
-                        </div>}
-                        {msg.type === 'file' && <div className="flex items-center gap-2.5 p-0.5">
-                          <div className={`p-2 rounded-[7px] ${isMe?'bg-white/20':'bg-[#f4f4f4] dark:bg-[#282828]'}`}><FileIcon size={15}/></div>
-                          <div className="min-w-0 pr-2"><div className="truncate font-[600] text-[11px]">{msg.fileName}</div><div className="text-[10px] opacity-50">{formatFileSize(msg.fileSize||0)}</div></div>
-                          {msg.allowDownload && <a href={msg.fileUrl} download onClick={e => e.stopPropagation()}><Download size={14}/></a>}
-                        </div>}
-                      </>
-                    )}
-                  </>
-                )}
-              </div>
-              {!isDeleted && <div className="flex items-center gap-2 mt-0.5 px-1">
-                <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => setReplyTo(msg)} className="text-[#adadb7] hover:text-[#0f0f0f] dark:hover:text-[#e1e1e1]"><Reply size={11}/></button>
-                  {isMe && <button onClick={() => deleteMessage(msg.id)} className="text-[#adadb7] hover:text-[#ed2236]"><Trash2 size={11}/></button>}
-                </div>
-                <span className="text-[9px] text-[#adadb7] font-mono">{msg.timestamp && !isNaN(new Date(msg.timestamp).getTime()) ? new Date(msg.timestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : ''  }</span>
-                {isMe && <div className="flex items-center ml-0.5">{seenCount > 0 ? <><Check size={12} className="text-[#2f8af9] dark:text-[#2a7ce1]" strokeWidth={3}/><Check size={12} className="text-[#2f8af9] dark:text-[#2a7ce1] -ml-1" strokeWidth={3}/></> : <Check size={12} className="text-[#adadb7]" strokeWidth={3}/>}</div>}
-              </div>}
-            </div>
-          );
-        })}
-        <div ref={bottomRef} />
-      </div>
-
-      <div className="bg-white dark:bg-black border-t border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)] pt-2.5 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] sticky bottom-0 z-30">
-        {replyTo && <div className="flex justify-between items-center bg-[#f4f4f4] dark:bg-[#191919] px-3 py-2 rounded-[9px] mb-2 text-[11px] shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset]"><span className="font-[600] text-[#0f0f0f] dark:text-[#e1e1e1]">Reply to {replyTo.userName}</span><button onClick={() => setReplyTo(null)}><X size={12}/></button></div>}
-        {stagedFile && <div className="flex justify-between items-center bg-[#f4f4f4] dark:bg-[#191919] px-3 py-2 rounded-[9px] mb-2 text-[11px] shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset]">
-          <div className="flex items-center gap-2"><FileIcon size={12}/><span className="font-[500]">{stagedFile.file.name}</span></div>
-          <div className="flex items-center gap-2">
-            {!stagedFile.file.name.match(/\.(zip|rar|7z)$/i) && <><button onClick={() => setAllowDownload(!allowDownload)} className={allowDownload?'text-[#30bd1b]':'text-[#adadb7]'}><Download size={14}/></button>{stagedFile.type!=='file'&&<button onClick={() => setViewOnce(!viewOnce)} className={viewOnce?'text-[#2f8af9]':'text-[#adadb7]'}><EyeOff size={14}/></button>}</>}
-            <button onClick={() => { setStagedFile(null); setViewOnce(false); }}><X size={12}/></button>
-          </div>
-        </div>}
-        <div className="flex items-center gap-2.5">
-          <input type="file" accept="*/*" ref={fileInputRef} className="hidden" onChange={e => { const f = e.target.files?.[0]; if(f) { if(f.type.startsWith('image')) setImagePreview({file:f,isOpen:true}); else setStagedFile({file:f,type:f.type.startsWith('video')?'video':f.type.startsWith('audio')?'audio':'file'}); } }} />
-          <button onClick={() => fileInputRef.current?.click()} className="w-8 h-8 flex items-center justify-center rounded-[8px] text-[#75757e] hover:bg-[#f4f4f4] dark:hover:bg-[#191919] transition-colors"><Paperclip size={17}/></button>
-          <button onClick={() => setTimer(p => p===0?10:p===10?60:p===60?300:0)} className={`w-8 h-8 flex items-center justify-center rounded-[8px] transition-colors relative ${timer>0?'text-[#ed2236]':'text-[#75757e] hover:bg-[#f4f4f4] dark:hover:bg-[#191919]'}`}>
-            <Clock size={17}/>
-            {timer>0&&<span className="absolute -top-1 -right-1 bg-[#ed2236] text-white text-[7px] font-[700] px-1 rounded-full">{timer<60?`${timer}s`:`${timer/60}m`}</span>}
-          </button>
-          <div className="flex-1 bg-[#f4f4f4] dark:bg-[#191919] rounded-[9px] min-h-[38px] flex items-center px-3.5 shadow-[0_0_0_1px_rgba(0,0,0,0.06)_inset] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.06)_inset] focus-within:shadow-[0_0_0_2px_#2f8af9_inset] transition-shadow">
-            <input value={text} onChange={handleTyping} onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&sendMessage('text')} placeholder="Message…" className="w-full bg-transparent border-none outline-none text-[14px] text-[#0f0f0f] dark:text-[#e1e1e1] placeholder:text-[#adadb7]" />
-          </div>
-          {text||stagedFile ? (
-            <button onClick={() => sendMessage(stagedFile?stagedFile.type:'text')} disabled={uploading} className="w-9 h-9 bg-[#0f0f0f] dark:bg-[#e1e1e1] text-white dark:text-black rounded-[9px] flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity active:scale-95">
-              <Send size={17}/>
-            </button>
-          ) : (
-            <button className="w-8 h-8 flex items-center justify-center rounded-[8px] text-[#75757e] hover:bg-[#f4f4f4] dark:hover:bg-[#191919] transition-colors"><Mic size={17}/></button>
-          )}
-        </div>
-      </div>
     </div>
   );
 };
+
+export default TempChat;

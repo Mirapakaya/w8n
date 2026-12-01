@@ -1,36 +1,46 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Home, Mail, MessageSquare, ArrowRightLeft, MoreHorizontal } from 'lucide-react';
-
-const items = [
-  { icon: Home,           label: 'Home',  path: '/' },
-  { icon: Mail,           label: 'Mail',  path: '/mail' },
-  { icon: MessageSquare,  label: 'Chat',  path: '/chat' },
-  { icon: ArrowRightLeft, label: 'Files', path: '/files' },
-  { icon: MoreHorizontal, label: 'More',  path: '/more' },
-];
+import { NavLink } from 'react-router-dom';
+import {
+  LayoutGrid,
+  ShieldAlert,
+  Share2,
+  MessageSquare,
+  SlidersHorizontal,
+} from 'lucide-react';
 
 export const MobileNav: React.FC = () => {
-  const { pathname } = useLocation();
-  const active = (p: string) => p === '/' ? pathname === '/' : pathname.startsWith(p);
+  const navItems = [
+    { icon: LayoutGrid, label: 'Workspace', path: '/' },
+    { icon: ShieldAlert, label: 'Ghost Note', path: '/notes' },
+    { icon: Share2, label: 'Warp Share', path: '/files' },
+    { icon: MessageSquare, label: 'Chat', path: '/chat' },
+    { icon: SlidersHorizontal, label: 'Privacy', path: '/more' },
+  ];
 
   return (
-    <nav className="md:hidden shrink-0 bg-white/90 dark:bg-[#131313]/90 backdrop-blur-xl border-t border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)] pb-[env(safe-area-inset-bottom)] z-[100]">
-      <div className="flex justify-around items-center h-[52px] px-1">
-        {items.map((item) => {
-          const on = active(item.path);
-          return (
-            <Link key={item.path} to={item.path}
-              className={`flex flex-col items-center justify-center flex-1 h-full gap-[3px] transition-all active:scale-90 ${on ? 'text-[#0f0f0f] dark:text-[#e1e1e1]' : 'text-[#adadb7] dark:text-[#383838]'}`}
-            >
-              <item.icon size={20} strokeWidth={on ? 2.5 : 1.8} />
-              <span className={`text-[9px] font-[700] tracking-[0.08em] uppercase leading-none ${on ? 'opacity-100' : 'opacity-70'}`}>
-                {item.label}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
+    <nav
+      aria-label="Mobile navigation"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-w8n-surface/95 backdrop-blur-md border-t border-w8n-border px-2 flex items-center justify-around"
+    >
+      {navItems.map((item) => (
+        <NavLink
+          key={item.path}
+          to={item.path}
+          end={item.path === '/'}
+          className={({ isActive }) =>
+            `flex flex-col items-center justify-center py-1 px-2.5 rounded-lg transition-colors ${
+              isActive
+                ? 'text-[#F43F5E]'
+                : 'text-w8n-secondary hover:text-w8n-fg'
+            }`
+          }
+        >
+          <item.icon size={18} />
+          <span className="text-[10px] font-medium mt-0.5 tracking-tight">
+            {item.label}
+          </span>
+        </NavLink>
+      ))}
     </nav>
   );
 };

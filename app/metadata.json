@@ -1,6 +1,6 @@
 {
-  "name": "KAC",
-  "description": "Use it, then lose it. No tracking, ever.",
+  "name": "w8n",
+  "description": "w8n (watermelon) — Privacy-first web utilities, zero-knowledge encrypted notes, ephemeral collaboration, and local-first tools.",
   "requestFramePermissions": [
     "camera",
     "microphone"

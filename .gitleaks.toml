@@ -1,0 +1,23 @@
+title = "w8n Secret Scanning Policy"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "telegram-bot-api-token"
+description = "Telegram Bot API Token"
+regex = '''\b[0-9]{8,10}:[A-Za-z0-9_-]{35}\b'''
+tags = ["key", "telegram", "bot"]
+
+[[rules]]
+id = "private-key-material"
+description = "PEM or OpenSSH Private Key"
+regex = '''-----BEGIN (RSA|EC|OPENSSH|DSA|PRIVATE) KEY-----'''
+tags = ["key", "private"]
+
+[allowlist]
+description = "Allowlist for public documentation placeholders"
+paths = [
+  '''node_modules/.*''',
+  '''dist/.*'''
+]
