@@ -161,7 +161,7 @@ export const FileConverter: React.FC = () => {
         </Button>
       </div>
 
-      <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-5">
+      <div className="bg-w8n-canvas border border-w8n-border rounded-3xl p-6 space-y-5">
         {/* Mode Picker */}
         <div>
           <label className="block text-xs font-medium text-w8n-secondary mb-2">
@@ -178,9 +178,9 @@ export const FileConverter: React.FC = () => {
                   setOutputUrl(null);
                   setPreviewText('');
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                className={`px-3 py-1.5 rounded-2xl text-xs font-medium border transition-colors ${
                   mode === m.id
-                    ? 'bg-[#F43F5E]/15 border-[#F43F5E] text-[#F43F5E]'
+                    ? 'bg-[#FF3D5A]/15 border-[#FF3D5A] text-[#FF3D5A]'
                     : 'bg-w8n-canvas border-w8n-border text-w8n-secondary hover:text-w8n-fg'
                 }`}
               >
@@ -191,7 +191,7 @@ export const FileConverter: React.FC = () => {
         </div>
 
         {/* File Dropzone */}
-        <label className="block border-2 border-dashed border-w8n-borderStrong hover:border-[#F43F5E] rounded-xl p-8 text-center cursor-pointer transition-colors bg-w8n-canvas/50">
+        <label className="block border-2 border-dashed border-w8n-borderStrong hover:border-[#FF3D5A] rounded-2xl p-8 text-center cursor-pointer transition-colors bg-w8n-canvas/50">
           <input
             type="file"
             accept={activeConfig.accept}
@@ -205,7 +205,7 @@ export const FileConverter: React.FC = () => {
               }
             }}
           />
-          <div className="w-10 h-10 rounded-xl bg-w8n-elevated border border-w8n-border flex items-center justify-center text-[#F43F5E] mx-auto mb-3">
+          <div className="w-10 h-10 rounded-2xl bg-w8n-elevated border border-w8n-border flex items-center justify-center text-[#FF3D5A] mx-auto mb-3">
             <Upload size={18} />
           </div>
           {selectedFile ? (
@@ -255,7 +255,7 @@ export const FileConverter: React.FC = () => {
         </div>
 
         {outputUrl && (
-          <div className="p-4 rounded-xl bg-w8n-canvas border border-[#10B981]/40 space-y-3">
+          <div className="p-4 rounded-2xl bg-w8n-canvas border border-[#10B981]/40 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs font-mono text-[#10B981]">
                 <CheckCircle2 size={16} />
@@ -265,14 +265,14 @@ export const FileConverter: React.FC = () => {
                 href={outputUrl}
                 download={outputName}
                 data-testid="converted-download-link"
-                className="h-9 px-4 rounded-lg bg-[#F43F5E] hover:bg-[#FB7185] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                className="h-9 px-4 rounded-2xl bg-[#FF3D5A] hover:bg-[#FB7185] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 <Download size={14} /> Download {outputName}
               </a>
             </div>
 
             {previewText && (
-              <pre className="p-3 rounded-lg bg-w8n-surface border border-w8n-border font-mono text-xs text-w8n-fg overflow-x-auto max-h-48">
+              <pre className="p-3 rounded-2xl bg-w8n-surface border border-w8n-border font-mono text-xs text-w8n-fg overflow-x-auto max-h-48">
                 {previewText}
               </pre>
             )}

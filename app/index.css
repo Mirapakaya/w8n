@@ -53,7 +53,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.blintzy-card {
+.w8n-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 1.5rem;
@@ -61,7 +61,15 @@ body {
   transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
-.blintzy-card:hover {
+.w8n-card:hover {
   border-color: rgba(255, 61, 90, 0.45);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 

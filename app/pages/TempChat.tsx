@@ -268,7 +268,7 @@ export const TempChat: React.FC = () => {
       {!inRoom ? (
         <form
           onSubmit={joinRoom}
-          className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-5 max-w-xl"
+          className="bg-w8n-canvas border border-w8n-border rounded-3xl p-6 space-y-5 max-w-xl"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -280,7 +280,7 @@ export const TempChat: React.FC = () => {
                 value={roomCode}
                 onChange={(e) => setRoomCode(e.target.value)}
                 placeholder="Leave blank to auto-generate..."
-                className="w-full h-10 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs text-w8n-fg focus:outline-none"
+                className="w-full h-10 px-3 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] font-mono text-xs text-w8n-fg focus:outline-none"
               />
             </div>
 
@@ -292,7 +292,7 @@ export const TempChat: React.FC = () => {
                 type="text"
                 value={alias}
                 onChange={(e) => setAlias(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs text-w8n-fg focus:outline-none"
+                className="w-full h-10 px-3 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] font-mono text-xs text-w8n-fg focus:outline-none"
               />
             </div>
           </div>
@@ -308,7 +308,7 @@ export const TempChat: React.FC = () => {
                 value={passphrase}
                 onChange={(e) => setPassphrase(e.target.value)}
                 placeholder="Shared secret passphrase (never sent to server)..."
-                className="w-full h-10 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs text-w8n-fg focus:outline-none"
+                className="w-full h-10 px-3 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] font-mono text-xs text-w8n-fg focus:outline-none"
               />
             </div>
             <p className="text-[11px] text-w8n-muted mt-1.5">
@@ -322,7 +322,7 @@ export const TempChat: React.FC = () => {
           </Button>
         </form>
       ) : (
-        <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl overflow-hidden flex flex-col h-[540px]">
+        <div className="bg-w8n-canvas border border-w8n-border rounded-3xl overflow-hidden flex flex-col h-[540px]">
           {/* Active Room Top Bar */}
           <div className="px-4 py-3 bg-w8n-elevated border-b border-w8n-border flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
@@ -393,9 +393,9 @@ export const TempChat: React.FC = () => {
                     )}
                   </div>
                   <div
-                    className={`max-w-md px-3.5 py-2.5 rounded-xl text-xs sm:text-sm leading-relaxed ${
+                    className={`max-w-md px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
                       isMe
-                        ? 'bg-[#F43F5E] text-white'
+                        ? 'bg-[#FF3D5A] text-white'
                         : 'bg-w8n-elevated border border-w8n-borderStrong text-w8n-fg'
                     }`}
                   >
@@ -423,7 +423,7 @@ export const TempChat: React.FC = () => {
             className="p-3 bg-w8n-surface border-t border-w8n-border flex items-center gap-2"
           >
             <label
-              className="h-10 w-10 rounded-lg bg-w8n-elevated border border-w8n-border hover:border-[#F43F5E] flex items-center justify-center text-w8n-secondary hover:text-w8n-fg cursor-pointer shrink-0 transition-colors"
+              className="h-10 w-10 rounded-2xl bg-w8n-elevated border border-w8n-border hover:border-[#FF3D5A] flex items-center justify-center text-w8n-secondary hover:text-w8n-fg cursor-pointer shrink-0 transition-colors"
               title="Share file in room"
             >
               <input
@@ -446,7 +446,7 @@ export const TempChat: React.FC = () => {
                   ? 'Type message (encrypted with AES-256-GCM)...'
                   : 'Type ephemeral message...'
               }
-              className="flex-1 h-10 px-3.5 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs sm:text-sm text-w8n-fg focus:outline-none"
+              className="flex-1 h-10 px-3.5 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] text-xs sm:text-sm text-w8n-fg focus:outline-none"
             />
             <Button type="submit" variant="primary">
               <Send size={15} />

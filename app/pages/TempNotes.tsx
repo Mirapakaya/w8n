@@ -172,44 +172,67 @@ export const TempNotes: React.FC = () => {
     navigate('/notes');
   };
 
+  const activeStepNum = id ? 3 : shareUrl ? 3 : text.trim().length > 0 ? 2 : 1;
+
   return (
     <div className="space-y-6">
-      {/* Header & Crypto Boundary Bar */}
-      <div className="border-b border-w8n-border pb-4">
-        <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex flex-wrap items-center gap-x-2">
-          <span className="text-[#10B981] font-semibold">
-            Pre-E2EE Gzip + WebCrypto AES-256-GCM
-          </span>
-          <span>·</span>
-          <span>256-bit Key in URL #fragment</span>
-          <span>·</span>
-          <span>Zero Server Key Knowledge</span>
-        </div>
-        <h1 className="text-2xl font-display font-bold text-w8n-fg">
-          Ghost Note
-        </h1>
-        <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
-          Your plaintext is Gzip-compressed and AES-256-GCM encrypted in browser memory before transmission. The server stores only compact ciphertext + IV and destroys it immediately upon reaching the read limit.
-        </p>
+      {/* 3-Step Circular Stepper Bar */}
+      <div className="rounded-3xl bg-w8n-canvas border border-w8n-border px-4 py-3.5 flex items-center justify-between gap-2">
+        {[
+          { num: 1, label: 'Write Secret' },
+          { num: 2, label: 'Burn & TTL' },
+          { num: 3, label: '#Fragment Vault' },
+        ].map((step, idx) => {
+          const isDoneOrActive = activeStepNum >= step.num;
+          return (
+            <React.Fragment key={step.num}>
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`w-7 h-7 rounded-full text-xs font-extrabold flex items-center justify-center transition-colors ${
+                    isDoneOrActive
+                      ? 'bg-[#FF3D5A] text-white shadow-sm shadow-[#FF3D5A]/30'
+                      : 'bg-w8n-surface border border-w8n-border text-w8n-muted'
+                  }`}
+                >
+                  {step.num}
+                </span>
+                <span
+                  className={`text-xs font-bold ${
+                    isDoneOrActive ? 'text-w8n-fg' : 'text-w8n-muted'
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </div>
+              {idx < 2 && (
+                <div
+                  className={`flex-1 h-0.5 rounded-full max-w-[80px] ${
+                    activeStepNum > step.num ? 'bg-[#FF3D5A]' : 'bg-w8n-border'
+                  }`}
+                />
+              )}
+            </React.Fragment>
+          );
+        })}
       </div>
 
       {/* Mode A: Reading an existing note (/g/:id or /ghost/:id) */}
       {id ? (
-        <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-5">
+        <div className="bg-w8n-canvas border border-w8n-borderStrong rounded-3xl p-6 space-y-5">
           {!noteMeta.checked ? (
             <div className="py-10 text-center text-xs font-mono text-w8n-muted">
               Verifying ciphertext record #{id}...
             </div>
           ) : !noteMeta.exists && decryptedText === null ? (
             <div className="py-8 text-center space-y-4">
-              <div className="w-12 h-12 rounded-xl bg-[#F43F5E]/15 text-[#F43F5E] flex items-center justify-center mx-auto">
-                <Flame size={24} />
+              <div className="w-14 h-14 rounded-2xl bg-[#FF3D5A]/15 text-[#FF3D5A] flex items-center justify-center mx-auto">
+                <Flame size={26} />
               </div>
               <div className="space-y-1">
-                <h2 className="text-base font-display font-bold text-w8n-fg">
+                <h2 className="text-lg font-display font-extrabold text-w8n-fg">
                   Note Burned or Expired
                 </h2>
-                <p className="text-xs text-w8n-secondary max-w-md mx-auto">
+                <p className="text-xs sm:text-sm text-w8n-secondary max-w-md mx-auto">
                   Record <code className="font-mono text-w8n-fg">#{id}</code> does not exist on the server. It was either already read and destroyed or reached its TTL limit.
                 </p>
               </div>
@@ -219,12 +242,12 @@ export const TempNotes: React.FC = () => {
             </div>
           ) : decryptedText !== null ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono text-[#10B981] flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-mono text-[#10B981] flex items-center gap-1.5 font-bold">
                   <ShieldCheck size={15} />
                   Decrypted & decompressed locally via WebCrypto AES-256-GCM
                 </span>
-                <span className="text-xs font-mono text-[#F43F5E] flex items-center gap-1">
+                <span className="px-3 py-1 rounded-full bg-[#FF3D5A]/15 text-xs font-mono font-bold text-[#FF3D5A] flex items-center gap-1">
                   <Flame size={13} />
                   {noteMeta.readsLeft && noteMeta.readsLeft > 1
                     ? `${noteMeta.readsLeft - 1} reads remaining`
@@ -232,7 +255,7 @@ export const TempNotes: React.FC = () => {
                 </span>
               </div>
 
-              <div className="p-4 rounded-lg bg-w8n-canvas border border-w8n-borderStrong font-mono text-xs sm:text-sm text-w8n-fg whitespace-pre-wrap break-words max-h-96 overflow-y-auto select-all">
+              <div className="p-5 rounded-2xl bg-w8n-surface border border-w8n-borderStrong font-mono text-xs sm:text-sm text-w8n-fg whitespace-pre-wrap break-words max-h-96 overflow-y-auto select-all">
                 {decryptedText}
               </div>
 
@@ -251,10 +274,12 @@ export const TempNotes: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-5">
-              <div className="flex items-start gap-3 p-4 rounded-lg bg-w8n-elevated border border-w8n-border">
-                <Eye size={18} className="text-[#F43F5E] shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-w8n-surface border border-w8n-border">
+                <div className="w-10 h-10 rounded-2xl bg-[#FF3D5A]/15 text-[#FF3D5A] flex items-center justify-center shrink-0">
+                  <Eye size={18} />
+                </div>
                 <div className="space-y-1">
-                  <div className="text-xs font-semibold text-w8n-fg">
+                  <div className="text-sm font-bold text-w8n-fg">
                     Ready to Decrypt Note #{id}
                   </div>
                   <p className="text-xs text-w8n-secondary leading-relaxed">
@@ -267,23 +292,23 @@ export const TempNotes: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-w8n-secondary mb-1.5">
+                <label className="block text-xs font-bold text-w8n-secondary mb-1.5">
                   URL #fragment Decryption Key (256-bit Base64URL)
                 </label>
                 <div className="flex items-center gap-2">
-                  <KeyRound size={14} className="text-w8n-muted shrink-0" />
+                  <KeyRound size={15} className="text-[#FF3D5A] shrink-0" />
                   <input
                     type="text"
                     value={manualKey}
                     onChange={(e) => setManualKey(e.target.value)}
                     placeholder="Paste #fragment key if stripped by your browser..."
-                    className="w-full h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs text-w8n-fg focus:outline-none"
+                    className="w-full h-11 px-4 rounded-2xl bg-w8n-surface border border-w8n-border focus:border-[#FF3D5A] font-mono text-xs text-w8n-fg focus:outline-none"
                   />
                 </div>
               </div>
 
               {readError && (
-                <div className="p-3 rounded-lg bg-[#F43F5E]/15 border border-[#F43F5E]/30 text-xs text-[#F43F5E] flex items-center gap-2">
+                <div className="p-3.5 rounded-2xl bg-[#FF3D5A]/15 border border-[#FF3D5A]/30 text-xs text-[#FF3D5A] flex items-center gap-2">
                   <AlertTriangle size={15} />
                   <span>{readError}</span>
                 </div>
@@ -307,13 +332,13 @@ export const TempNotes: React.FC = () => {
         </div>
       ) : shareUrl ? (
         /* Mode B: Share Link Generated */
-        <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-6">
+        <div className="bg-w8n-canvas border border-w8n-borderStrong rounded-3xl p-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[#10B981] text-xs font-mono">
+            <div className="flex items-center gap-2 text-[#10B981] text-xs font-mono font-bold">
               <ShieldCheck size={16} />
               <span>Ciphertext stored · Secret key isolated in #fragment</span>
             </div>
-            <span className="text-xs font-mono text-w8n-muted tabular-nums">
+            <span className="px-3 py-1 rounded-full bg-w8n-surface border border-w8n-border text-xs font-mono text-w8n-secondary tabular-nums">
               Max Reads: {maxReads} · TTL: {ttlHours}h
               {compressionStats?.compressed
                 ? ` · Gzip saved ${compressionStats.savedPercent}% (${compressionStats.rawBytes}B → ${compressionStats.payloadBytes}B)`
@@ -322,17 +347,17 @@ export const TempNotes: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-w8n-secondary mb-1.5">
-              Zero-Knowledge Share URL (includes <code className="font-mono">#key</code>)
+            <label className="block text-xs font-bold text-w8n-secondary mb-1.5">
+              Zero-Knowledge Share URL (includes <code className="font-mono text-[#FF3D5A]">#key</code>)
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2.5">
               <input
                 type="text"
                 readOnly
                 value={shareUrl}
                 data-testid="ghost-share-url"
                 onClick={(e) => e.currentTarget.select()}
-                className="flex-1 h-10 px-3 rounded-lg bg-w8n-canvas border border-w8n-borderStrong font-mono text-xs text-w8n-fg focus:outline-none"
+                className="flex-1 h-11 px-4 rounded-2xl bg-w8n-surface border border-w8n-borderStrong font-mono text-xs text-w8n-fg focus:outline-none"
               />
               <Button
                 variant="primary"
@@ -345,15 +370,15 @@ export const TempNotes: React.FC = () => {
           </div>
 
           {qrDataUrl && (
-            <div className="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-lg bg-w8n-canvas border border-w8n-border">
+            <div className="flex flex-col sm:flex-row items-center gap-5 p-5 rounded-3xl bg-w8n-surface border border-w8n-border">
               <img
                 src={qrDataUrl}
                 alt="Ghost Note QR Code"
-                className="w-32 h-32 rounded-lg border border-w8n-borderStrong shrink-0"
+                className="w-32 h-32 rounded-2xl border border-w8n-borderStrong shrink-0"
               />
               <div className="space-y-2 text-xs text-w8n-secondary">
-                <div className="font-semibold text-w8n-fg flex items-center gap-1.5">
-                  <QrCode size={14} className="text-[#F43F5E]" />
+                <div className="font-bold text-sm text-w8n-fg flex items-center gap-1.5">
+                  <QrCode size={15} className="text-[#FF3D5A]" />
                   Rendered 100% locally in your browser
                 </div>
                 <p className="leading-relaxed">
@@ -382,17 +407,17 @@ export const TempNotes: React.FC = () => {
         /* Mode C: Compose New Ghost Note */
         <form
           onSubmit={handleCreate}
-          className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-5"
+          className="bg-w8n-canvas border border-w8n-border rounded-3xl p-5 sm:p-7 space-y-6"
         >
           <div>
             <div className="flex items-center justify-between mb-2">
               <label
                 htmlFor="ghost-note-textarea"
-                className="text-xs font-medium text-w8n-secondary"
+                className="text-xs sm:text-sm font-bold text-w8n-fg"
               >
                 Secret Plaintext Payload
               </label>
-              <span className="text-[11px] font-mono text-w8n-muted tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-full bg-w8n-surface border border-w8n-border text-[11px] font-mono text-w8n-muted tabular-nums">
                 {text.length.toLocaleString()} / 200,000 chars
               </span>
             </div>
@@ -403,13 +428,13 @@ export const TempNotes: React.FC = () => {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Paste sensitive credentials, recovery seeds, SSH keys, or confidential messages..."
-              className="w-full p-3.5 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs sm:text-sm text-w8n-fg placeholder:text-w8n-muted focus:outline-none resize-y"
+              className="w-full p-4 rounded-2xl bg-w8n-surface border border-w8n-border focus:border-[#FF3D5A] font-mono text-xs sm:text-sm text-w8n-fg placeholder:text-w8n-muted focus:outline-none resize-y"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
-              <label className="block text-xs font-medium text-w8n-secondary mb-1.5">
+              <label className="block text-xs font-bold text-w8n-secondary mb-2">
                 Destruction Policy (Max Reads)
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -422,10 +447,10 @@ export const TempNotes: React.FC = () => {
                     key={opt.val}
                     type="button"
                     onClick={() => setMaxReads(opt.val)}
-                    className={`h-9 rounded-lg text-xs font-medium border transition-colors ${
+                    className={`h-10 rounded-full text-xs font-bold border transition-all ${
                       maxReads === opt.val
-                        ? 'bg-[#F43F5E]/15 border-[#F43F5E] text-[#F43F5E]'
-                        : 'bg-w8n-canvas border-w8n-border text-w8n-secondary hover:text-w8n-fg'
+                        ? 'bg-[#FF3D5A] border-[#FF3D5A] text-white shadow-sm'
+                        : 'bg-w8n-surface border-w8n-border text-w8n-secondary hover:text-w8n-fg'
                     }`}
                   >
                     {opt.label}
@@ -435,7 +460,7 @@ export const TempNotes: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-w8n-secondary mb-1.5">
+              <label className="block text-xs font-bold text-w8n-secondary mb-2">
                 Auto-Expire TTL (Max 96h)
               </label>
               <div className="grid grid-cols-4 gap-2">
@@ -449,10 +474,10 @@ export const TempNotes: React.FC = () => {
                     key={opt.val}
                     type="button"
                     onClick={() => setTtlHours(opt.val)}
-                    className={`h-9 rounded-lg text-xs font-mono border transition-colors ${
+                    className={`h-10 rounded-full text-xs font-bold border transition-all ${
                       ttlHours === opt.val
-                        ? 'bg-[#F43F5E]/15 border-[#F43F5E] text-[#F43F5E]'
-                        : 'bg-w8n-canvas border-w8n-border text-w8n-secondary hover:text-w8n-fg'
+                        ? 'bg-[#FF3D5A] border-[#FF3D5A] text-white shadow-sm'
+                        : 'bg-w8n-surface border-w8n-border text-w8n-secondary hover:text-w8n-fg'
                     }`}
                   >
                     {opt.label}
@@ -462,9 +487,9 @@ export const TempNotes: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-w8n-border">
-            <div className="text-[11px] font-mono text-w8n-muted">
-              Pipeline: <span className="text-w8n-fg">Gzip → AES-256-GCM</span> · 96-bit CSPRNG IV
+          <div className="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-w8n-border">
+            <div className="text-xs font-mono text-w8n-secondary">
+              Pipeline: <span className="text-w8n-fg font-bold">W8NZ Gzip → AES-256-GCM</span> · 96-bit CSPRNG IV
             </div>
             <Button
               type="submit"

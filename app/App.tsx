@@ -12,7 +12,7 @@ import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { DialogProvider } from './context/DialogContext';
 import { MobileNav } from './components/layout/MobileNav';
-import { BlintzyToolShell } from './components/layout/BlintzyToolShell';
+import { W8nToolShell } from './components/layout/W8nToolShell';
 import { Logo } from './components/ui/Logo';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import {
@@ -54,6 +54,7 @@ import { QrCodes } from './pages/QrCodes';
 import { ScreenRecord } from './pages/ScreenRecord';
 import { TempWhiteboard } from './pages/TempWhiteboard';
 import { More } from './pages/More';
+import { AppDashboard } from './pages/AppDashboard';
 import { NotFound } from './pages/NotFound';
 
 export interface ToolItem {
@@ -303,6 +304,15 @@ const AppShell: React.FC = () => {
   }, []);
 
   const isHome = location.pathname === '/';
+  const isAppDashboard = [
+    '/app',
+    '/app/home',
+    '/services',
+    '/app/services',
+    '/activity',
+    '/alerts',
+    '/benchmarks',
+  ].includes(location.pathname);
 
   const activeTool = W8N_TOOLS.find(
     (t) =>
@@ -320,6 +330,8 @@ const AppShell: React.FC = () => {
   const activeToolIndex = activeTool
     ? W8N_TOOLS.findIndex((t) => t.path === activeTool.path)
     : 0;
+
+  const isSuperAppView = isAppDashboard || (Boolean(activeTool) && !isHome);
 
   const homeNavPills = [
     { id: 'services', label: 'Tools', href: '/#services' },
@@ -358,366 +370,325 @@ const AppShell: React.FC = () => {
         Skip to main workspace
       </a>
 
-      {/* Blintzy Signature 2px Top Accent Line + Sticky 3-Zone Header */}
-      <div className="sticky top-0 z-40">
-        <div className="h-[3px] w-full bg-gradient-to-r from-[#FF3D5A] via-[#FB7185] to-[#FF3D5A]" />
-        <header className="h-16 bg-w8n-surface/90 backdrop-blur-md border-b border-w8n-border px-4 sm:px-6 lg:px-10">
-          <div className="max-w-7xl mx-auto h-full flex items-center justify-between gap-4">
-            {/* Zone 1: Blintzy-style Brand Lockup */}
-            <Link
-              to="/"
-              className="flex items-center gap-3 focus:outline-none group shrink-0"
-              aria-label="w8n home"
-            >
-              <Logo showWordmark />
-            </Link>
-
-            {/* Zone 2: Blintzy Signature Center Segmented Pill Track */}
-            <nav
-              aria-label="Primary navigation"
-              className="hidden lg:flex items-center rounded-full bg-w8n-elevated/90 border border-w8n-border p-1 gap-0.5 shadow-inner"
-            >
-              {homeNavPills.map((pill) => {
-                const isActive = isHome && activeAnchor === pill.id;
-                return (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    onClick={() => handleAnchorClick(pill.id)}
-                    className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap shrink-0 ${
-                      isActive
-                        ? 'bg-w8n-surface text-w8n-fg font-semibold shadow-sm border border-w8n-borderStrong'
-                        : 'text-w8n-secondary hover:text-w8n-fg'
-                    }`}
-                  >
-                    {pill.label}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => setQuickOpen(true)}
-                className="px-3.5 py-1.5 rounded-full text-xs font-medium text-w8n-secondary hover:text-[#FF3D5A] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-                title="Search all 14 tools (Ctrl+K)"
-              >
-                <Search size={12} />
-                <span>All Tools</span>
-                <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-w8n-surface border border-w8n-border text-w8n-muted">
-                  ⌘K
-                </kbd>
-              </button>
-            </nav>
-
-            {/* Zone 3: Theme Switch, Audit Link & Blintzy Rounded-Full Primary CTA */}
-            <div className="flex items-center gap-2.5 shrink-0">
+      {/* w8n Signature 3px Top Accent Line + Sticky 3-Zone Marketing Header (Shown on Public Landing Page) */}
+      {!isSuperAppView && (
+        <div className="sticky top-0 z-40">
+          <div className="h-[3px] w-full bg-gradient-to-r from-[#FF3D5A] via-[#FB7185] to-[#FF3D5A]" />
+          <header className="h-16 bg-w8n-surface/90 backdrop-blur-md border-b border-w8n-border px-4 sm:px-6 lg:px-10">
+            <div className="max-w-7xl mx-auto h-full flex items-center justify-between gap-4">
+              {/* Zone 1: w8n-style Brand Lockup */}
               <Link
-                to="/more"
-                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-w8n-secondary hover:text-w8n-fg px-3 py-2 rounded-full hover:bg-w8n-elevated transition-colors whitespace-nowrap"
+                to="/"
+                className="flex items-center gap-3 focus:outline-none group shrink-0"
+                aria-label="w8n home"
               >
-                <ShieldCheck size={14} className="text-[#10B981]" />
-                <span>Privacy Audit</span>
+                <Logo showWordmark />
               </Link>
 
-              <button
-                type="button"
-                onClick={() => setQuickOpen(true)}
-                className="lg:hidden h-9 w-9 rounded-full bg-w8n-elevated border border-w8n-border flex items-center justify-center text-w8n-secondary hover:text-w8n-fg"
-                aria-label="Search tools"
+              {/* Zone 2: w8n Signature Center Segmented Pill Track */}
+              <nav
+                aria-label="Primary navigation"
+                className="hidden lg:flex items-center rounded-full bg-w8n-elevated/90 border border-w8n-border p-1 gap-0.5 shadow-inner"
               >
-                <Search size={15} />
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-                data-testid="theme-toggle"
-                className="h-9 px-3.5 rounded-full bg-w8n-elevated border border-w8n-borderStrong hover:border-[#FF3D5A]/50 text-w8n-fg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-              >
-                {theme === 'dark' ? (
-                  <>
-                    <MoonStar size={13} className="text-[#FF3D5A]" />
-                    <span className="hidden sm:inline">Dark</span>
-                  </>
-                ) : (
-                  <>
-                    <SunMedium size={13} className="text-[#FF3D5A]" />
-                    <span className="hidden sm:inline">Light</span>
-                  </>
-                )}
-              </button>
-
-              <Link
-                to="/notes"
-                className="h-9 px-3.5 sm:px-5 rounded-full bg-[#FF3D5A] hover:bg-[#FB7185] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm shadow-[#FF3D5A]/25 transition-all whitespace-nowrap"
-              >
-                <span className="sm:hidden">Encrypt</span>
-                <span className="hidden sm:inline">Start Encrypting</span>
-                <ArrowUpRight size={14} />
-              </Link>
-            </div>
-          </div>
-        </header>
-
-        {/* Blintzy-Style Sub-Header Tool Switcher Pill Bar when inside any Tool Workspace */}
-        {!isHome && (
-          <div className="bg-w8n-surface/80 backdrop-blur-md border-b border-w8n-border px-4 sm:px-6 lg:px-10 py-2.5">
-            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Link
-                  to="/"
-                  className="text-xs font-semibold text-w8n-secondary hover:text-[#FF3D5A] transition-colors shrink-0"
-                >
-                  ← Platform Home
-                </Link>
-                <span className="text-w8n-muted">/</span>
-                {activeTool && (
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-6 h-6 rounded-lg bg-[#FF3D5A]/15 text-[#FF3D5A] flex items-center justify-center shrink-0">
-                      <activeTool.icon size={13} />
-                    </span>
-                    <span className="font-display font-bold text-xs text-w8n-fg truncate">
-                      {activeTool.name}
-                    </span>
-                    <span
-                      className={`text-[10px] font-mono px-2 py-0.5 rounded-full border shrink-0 ${
-                        activeTool.badge.includes('Not E2EE')
-                          ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                          : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                {homeNavPills.map((pill) => {
+                  const isActive = isHome && activeAnchor === pill.id;
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => handleAnchorClick(pill.id)}
+                      className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap shrink-0 ${
+                        isActive
+                          ? 'bg-w8n-surface text-w8n-fg font-semibold shadow-sm border border-w8n-borderStrong'
+                          : 'text-w8n-secondary hover:text-w8n-fg'
                       }`}
                     >
-                      {activeTool.badge}
-                    </span>
-                  </div>
-                )}
-              </div>
+                      {pill.label}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setQuickOpen(true)}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-medium text-w8n-secondary hover:text-[#FF3D5A] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                  title="Search all 14 tools (Ctrl+K)"
+                >
+                  <Search size={12} />
+                  <span>All Tools</span>
+                  <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-w8n-surface border border-w8n-border text-w8n-muted">
+                    ⌘K
+                  </kbd>
+                </button>
+              </nav>
 
-              {/* Quick Horizontal Tool Pill Switcher */}
-              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
-                {W8N_TOOLS.map((tool) => (
-                  <NavLink
-                    key={tool.path}
-                    to={tool.path}
-                    className={({ isActive }) =>
-                      `px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all shrink-0 ${
-                        isActive
-                          ? 'bg-[#FF3D5A] text-white font-semibold shadow-sm'
-                          : 'bg-w8n-elevated/70 text-w8n-secondary hover:text-w8n-fg border border-w8n-border'
-                      }`
-                    }
-                  >
-                    {tool.name}
-                  </NavLink>
-                ))}
+              {/* Zone 3: Theme Switch, App Hub Link & w8n Rounded-Full Primary CTA */}
+              <div className="flex items-center gap-2.5 shrink-0">
+                <Link
+                  to="/app"
+                  className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-w8n-fg hover:text-[#FF3D5A] px-3.5 py-2 rounded-full bg-w8n-elevated border border-w8n-borderStrong transition-colors whitespace-nowrap"
+                >
+                  <LayoutGrid size={13} className="text-[#FF3D5A]" />
+                  <span>App Hub</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setQuickOpen(true)}
+                  className="lg:hidden h-9 w-9 rounded-full bg-w8n-elevated border border-w8n-border flex items-center justify-center text-w8n-secondary hover:text-w8n-fg"
+                  aria-label="Search tools"
+                >
+                  <Search size={15} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+                  data-testid="theme-toggle"
+                  className="h-9 px-3.5 rounded-full bg-w8n-elevated border border-w8n-borderStrong hover:border-[#FF3D5A]/50 text-w8n-fg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                >
+                  {theme === 'dark' ? (
+                    <>
+                      <MoonStar size={13} className="text-[#FF3D5A]" />
+                      <span className="hidden sm:inline">Dark</span>
+                    </>
+                  ) : (
+                    <>
+                      <SunMedium size={13} className="text-[#FF3D5A]" />
+                      <span className="hidden sm:inline">Light</span>
+                    </>
+                  )}
+                </button>
+
+                <Link
+                  to="/notes"
+                  className="h-9 px-3.5 sm:px-5 rounded-full bg-[#FF3D5A] hover:bg-[#FB7185] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm shadow-[#FF3D5A]/25 transition-all whitespace-nowrap"
+                >
+                  <span className="sm:hidden">Encrypt</span>
+                  <span className="hidden sm:inline">Start Encrypting</span>
+                  <ArrowUpRight size={14} />
+                </Link>
               </div>
             </div>
-          </div>
-        )}
-      </div>
+          </header>
+        </div>
+      )}
 
       {/* Main Content Canvas */}
       <main
         id="w8n-main-workspace"
         tabIndex={-1}
-        className="flex-1 min-w-0 pb-24 lg:pb-16 focus:outline-none"
+        className={`flex-1 min-w-0 focus:outline-none ${
+          isSuperAppView ? '' : 'pb-24 lg:pb-16'
+        }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-10">
-          {activeTool && !isHome ? (
-            <BlintzyToolShell
-              tool={activeTool}
-              toolIndex={activeToolIndex}
-              totalTools={W8N_TOOLS.length}
-              allTools={W8N_TOOLS}
-            >
-              <Routes>
-                <Route path="/notes" element={<TempNotes />} />
-                <Route path="/g/:id" element={<TempNotes />} />
-                <Route path="/ghost/:id" element={<TempNotes />} />
-                <Route path="/files" element={<FileShare />} />
-                <Route path="/d/:code" element={<FileShare />} />
-                <Route path="/paste" element={<TempPaste />} />
-                <Route path="/paste/:id" element={<TempPaste />} />
-                <Route path="/n/:id" element={<TempPaste />} />
-                <Route path="/links" element={<ShortLinks />} />
-                <Route path="/passwords" element={<PasswordGen />} />
-                <Route path="/qr" element={<QrCodes />} />
-                <Route path="/chat" element={<TempChat />} />
-                <Route path="/chat/:roomId" element={<TempChat />} />
-                <Route path="/mail" element={<TempMail />} />
-                <Route path="/meet" element={<Meeting />} />
-                <Route path="/meet/:roomId" element={<Meeting />} />
-                <Route path="/board" element={<TempWhiteboard />} />
-                <Route path="/voice" element={<TempVoice />} />
-                <Route path="/screen" element={<ScreenRecord />} />
-                <Route path="/convert" element={<FileConverter />} />
-                <Route path="/more" element={<More />} />
-                <Route path="/settings" element={<More />} />
-                <Route path="/privacy" element={<More />} />
-                <Route path="/security" element={<More />} />
-              </Routes>
-            </BlintzyToolShell>
-          ) : (
+        {isAppDashboard ? (
+          <AppDashboard />
+        ) : activeTool && !isHome ? (
+          <W8nToolShell
+            tool={activeTool}
+            toolIndex={activeToolIndex}
+            totalTools={W8N_TOOLS.length}
+            allTools={W8N_TOOLS}
+            onOpenSearch={() => setQuickOpen(true)}
+          >
+            <Routes>
+              <Route path="/notes" element={<TempNotes />} />
+              <Route path="/g/:id" element={<TempNotes />} />
+              <Route path="/ghost/:id" element={<TempNotes />} />
+              <Route path="/files" element={<FileShare />} />
+              <Route path="/d/:code" element={<FileShare />} />
+              <Route path="/paste" element={<TempPaste />} />
+              <Route path="/paste/:id" element={<TempPaste />} />
+              <Route path="/n/:id" element={<TempPaste />} />
+              <Route path="/links" element={<ShortLinks />} />
+              <Route path="/passwords" element={<PasswordGen />} />
+              <Route path="/qr" element={<QrCodes />} />
+              <Route path="/chat" element={<TempChat />} />
+              <Route path="/chat/:roomId" element={<TempChat />} />
+              <Route path="/mail" element={<TempMail />} />
+              <Route path="/meet" element={<Meeting />} />
+              <Route path="/meet/:roomId" element={<Meeting />} />
+              <Route path="/board" element={<TempWhiteboard />} />
+              <Route path="/voice" element={<TempVoice />} />
+              <Route path="/screen" element={<ScreenRecord />} />
+              <Route path="/convert" element={<FileConverter />} />
+              <Route path="/more" element={<More />} />
+              <Route path="/settings" element={<More />} />
+              <Route path="/privacy" element={<More />} />
+              <Route path="/security" element={<More />} />
+            </Routes>
+          </W8nToolShell>
+        ) : (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-10">
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
-          )}
-        </div>
+          </div>
+        )}
       </main>
 
-      {/* Blintzy-Style 5-Column Platform Footer */}
-      <footer className="border-t border-w8n-border bg-w8n-surface/60 pt-14 pb-20 lg:pb-12 px-4 sm:px-6 lg:px-10">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-10 pb-12 border-b border-w8n-border">
-            <div className="lg:col-span-2 space-y-4">
-              <Logo showWordmark />
-              <p className="font-display font-bold text-sm text-w8n-fg">
-                Your Privacy. One Platform.
-              </p>
-              <p className="text-xs text-w8n-secondary leading-relaxed max-w-sm">
-                Use it. Lose it. Nobody else sees it. From Pre-E2EE Gzip encrypted notes and chunked file transfers to RAM-only chat rooms and local browser media tools.
-              </p>
-              <div className="pt-1 space-y-1 text-xs font-mono text-w8n-muted">
-                <div>Architecture: SQLite WAL + Zero-Fill Blob Reaper</div>
-                <div>Footprint: 5–10% OCI Always Free (0.40 OCPU / 640 MB RAM)</div>
+      {/* w8n Signature 5-Column Platform Footer (Shown on Public Landing Page) */}
+      {!isSuperAppView && (
+        <footer className="border-t border-w8n-border bg-w8n-surface/60 pt-14 pb-24 px-4 sm:px-6 lg:px-10">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-10 pb-12 border-b border-w8n-border">
+              <div className="lg:col-span-2 space-y-4">
+                <Logo showWordmark />
+                <p className="font-display font-bold text-sm text-w8n-fg">
+                  Your Privacy. One Platform.
+                </p>
+                <p className="text-xs text-w8n-secondary leading-relaxed max-w-sm">
+                  Use it. Lose it. Nobody else sees it. From Pre-E2EE Gzip encrypted notes and chunked file transfers to RAM-only chat rooms and local browser media tools.
+                </p>
+                <div className="pt-1 space-y-1 text-xs font-mono text-w8n-muted">
+                  <div>Architecture: SQLite WAL + Zero-Fill Blob Reaper</div>
+                  <div>Footprint: 5–10% OCI Always Free (0.40 OCPU / 640 MB RAM)</div>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-4">
+                  Zero-Knowledge Vaults
+                </h4>
+                <ul className="space-y-2.5 text-xs text-w8n-secondary">
+                  <li>
+                    <Link to="/app" className="hover:text-[#FF3D5A] transition-colors font-semibold text-w8n-fg">
+                      Super-App Hub (/app)
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/notes" className="hover:text-[#FF3D5A] transition-colors inline-flex items-center gap-2">
+                      <span>Ghost Note</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">E2EE</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/files" className="hover:text-[#FF3D5A] transition-colors inline-flex items-center gap-2">
+                      <span>Warp Share</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">50MB</span>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/paste" className="hover:text-[#FF3D5A] transition-colors">
+                      Text Drop Pastebin
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/links" className="hover:text-[#FF3D5A] transition-colors">
+                      Trim Link Shortener
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-4">
+                  Live Collaboration
+                </h4>
+                <ul className="space-y-2.5 text-xs text-w8n-secondary">
+                  <li>
+                    <Link to="/chat" className="hover:text-[#FF3D5A] transition-colors">
+                      Secret Chat (PBKDF2)
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/meet" className="hover:text-[#FF3D5A] transition-colors">
+                      Secure Meet (WebRTC)
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/board" className="hover:text-[#FF3D5A] transition-colors">
+                      Live Whiteboard
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/mail" className="hover:text-[#FF3D5A] transition-colors inline-flex items-center gap-1.5">
+                      <span>Burner Mail</span>
+                      <span className="text-[10px] font-mono text-amber-400">Plaintext</span>
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-4">
+                  Local Browser Studio
+                </h4>
+                <ul className="space-y-2.5 text-xs text-w8n-secondary">
+                  <li>
+                    <Link to="/passwords" className="hover:text-[#FF3D5A] transition-colors">
+                      CSPRNG Key Gen
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/qr" className="hover:text-[#FF3D5A] transition-colors">
+                      Local QR Maker
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/convert" className="hover:text-[#FF3D5A] transition-colors">
+                      In-RAM Converter
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/voice" className="hover:text-[#FF3D5A] transition-colors">
+                      Voice Memo & Screen Rec
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-4">
+                  Trust & Governance
+                </h4>
+                <ul className="space-y-2.5 text-xs text-w8n-secondary">
+                  <li>
+                    <Link to="/more" className="hover:text-[#FF3D5A] transition-colors">
+                      WebCrypto Self-Test
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/privacy" className="hover:text-[#FF3D5A] transition-colors">
+                      Zero-Telemetry Policy
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/security" className="hover:text-[#FF3D5A] transition-colors">
+                      Cryptographic Honesty Matrix
+                    </Link>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => handleAnchorClick('faq')}
+                      className="hover:text-[#FF3D5A] transition-colors text-left"
+                    >
+                      Platform FAQ
+                    </button>
+                  </li>
+                </ul>
               </div>
             </div>
 
-            <div>
-              <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-4">
-                Zero-Knowledge Vaults
-              </h4>
-              <ul className="space-y-2.5 text-xs text-w8n-secondary">
-                <li>
-                  <Link to="/notes" className="hover:text-[#FF3D5A] transition-colors inline-flex items-center gap-2">
-                    <span>Ghost Note</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">E2EE</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/files" className="hover:text-[#FF3D5A] transition-colors inline-flex items-center gap-2">
-                    <span>Warp Share</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">50MB</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/paste" className="hover:text-[#FF3D5A] transition-colors">
-                    Text Drop Pastebin
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/links" className="hover:text-[#FF3D5A] transition-colors">
-                    Trim Link Shortener
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-4">
-                Live Collaboration
-              </h4>
-              <ul className="space-y-2.5 text-xs text-w8n-secondary">
-                <li>
-                  <Link to="/chat" className="hover:text-[#FF3D5A] transition-colors">
-                    Secret Chat (PBKDF2)
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/meet" className="hover:text-[#FF3D5A] transition-colors">
-                    Secure Meet (WebRTC)
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/board" className="hover:text-[#FF3D5A] transition-colors">
-                    Live Whiteboard
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/mail" className="hover:text-[#FF3D5A] transition-colors inline-flex items-center gap-1.5">
-                    <span>Burner Mail</span>
-                    <span className="text-[10px] font-mono text-amber-400">Plaintext</span>
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-4">
-                Local Browser Studio
-              </h4>
-              <ul className="space-y-2.5 text-xs text-w8n-secondary">
-                <li>
-                  <Link to="/passwords" className="hover:text-[#FF3D5A] transition-colors">
-                    CSPRNG Key Gen
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/qr" className="hover:text-[#FF3D5A] transition-colors">
-                    Local QR Maker
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/convert" className="hover:text-[#FF3D5A] transition-colors">
-                    In-RAM Converter
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/voice" className="hover:text-[#FF3D5A] transition-colors">
-                    Voice Memo & Screen Rec
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-4">
-                Trust & Governance
-              </h4>
-              <ul className="space-y-2.5 text-xs text-w8n-secondary">
-                <li>
-                  <Link to="/more" className="hover:text-[#FF3D5A] transition-colors">
-                    WebCrypto Self-Test
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/privacy" className="hover:text-[#FF3D5A] transition-colors">
-                    Zero-Telemetry Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/security" className="hover:text-[#FF3D5A] transition-colors">
-                    Cryptographic Honesty Matrix
-                  </Link>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => handleAnchorClick('faq')}
-                    className="hover:text-[#FF3D5A] transition-colors text-left"
-                  >
-                    Platform FAQ
-                  </button>
-                </li>
-              </ul>
+            <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-w8n-muted">
+              <p>© {new Date().getFullYear()} w8n (watermelon) Privacy Suite. Zero tracking, zero cookies, zero third-party CDNs.</p>
+              <div className="flex items-center gap-3 font-mono text-[11px]">
+                <span className="inline-flex items-center gap-1 text-emerald-400">
+                  <CheckCircle2 size={12} />
+                  CSP Nonce Active
+                </span>
+                <span>•</span>
+                <span>AES-256-GCM + W8NZ</span>
+                <span>•</span>
+                <span>Crafted for Ephemeral Privacy</span>
+              </div>
             </div>
           </div>
-
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-w8n-muted">
-            <p>© {new Date().getFullYear()} w8n (watermelon) Privacy Suite. Zero tracking, zero cookies, zero third-party CDNs.</p>
-            <div className="flex items-center gap-3 font-mono text-[11px]">
-              <span className="inline-flex items-center gap-1 text-emerald-400">
-                <CheckCircle2 size={12} />
-                CSP Nonce Active
-              </span>
-              <span>•</span>
-              <span>AES-256-GCM + W8NZ</span>
-              <span>•</span>
-              <span>Crafted for Ephemeral Privacy</span>
-            </div>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      )}
 
       {/* Command+K Quick Tool Launcher Modal */}
       {quickOpen && (
@@ -789,7 +760,7 @@ const AppShell: React.FC = () => {
         </div>
       )}
 
-      <MobileNav />
+      {isSuperAppView && <MobileNav />}
     </div>
   );
 };

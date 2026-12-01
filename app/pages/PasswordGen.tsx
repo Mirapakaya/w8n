@@ -74,7 +74,7 @@ export const PasswordGen: React.FC = () => {
     if (bits >= 120) return { label: 'Cryptographic Grade', color: 'text-[#10B981]' };
     if (bits >= 80) return { label: 'Strong', color: 'text-[#10B981]' };
     if (bits >= 60) return { label: 'Moderate', color: 'text-amber-400' };
-    return { label: 'Weak', color: 'text-[#F43F5E]' };
+    return { label: 'Weak', color: 'text-[#FF3D5A]' };
   };
 
   const strength = getStrengthLabel(entropyBits);
@@ -98,13 +98,13 @@ export const PasswordGen: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex rounded-lg bg-w8n-surface border border-w8n-border p-1">
+        <div className="inline-flex rounded-full bg-w8n-canvas border border-w8n-border p-1">
           <button
             type="button"
             onClick={() => setMode('password')}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${
               mode === 'password'
-                ? 'bg-[#F43F5E] text-white'
+                ? 'bg-[#FF3D5A] text-white'
                 : 'text-w8n-secondary hover:text-w8n-fg'
             }`}
           >
@@ -113,9 +113,9 @@ export const PasswordGen: React.FC = () => {
           <button
             type="button"
             onClick={() => setMode('passphrase')}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${
               mode === 'passphrase'
-                ? 'bg-[#F43F5E] text-white'
+                ? 'bg-[#FF3D5A] text-white'
                 : 'text-w8n-secondary hover:text-w8n-fg'
             }`}
           >
@@ -124,9 +124,9 @@ export const PasswordGen: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-6">
+      <div className="bg-w8n-canvas border border-w8n-border rounded-3xl p-6 space-y-6">
         {/* Output Display */}
-        <div className="p-4 rounded-xl bg-w8n-canvas border border-w8n-borderStrong space-y-3">
+        <div className="p-4 rounded-2xl bg-w8n-canvas border border-w8n-borderStrong space-y-3">
           <div className="flex items-center justify-between text-xs font-mono">
             <span className={strength.color}>{strength.label}</span>
             <span className="text-w8n-muted tabular-nums">
@@ -177,7 +177,7 @@ export const PasswordGen: React.FC = () => {
                 max={64}
                 value={length}
                 onChange={(e) => setLength(Number(e.target.value))}
-                className="w-full accent-[#F43F5E] cursor-pointer"
+                className="w-full accent-[#FF3D5A] cursor-pointer"
               />
             </div>
 
@@ -190,9 +190,9 @@ export const PasswordGen: React.FC = () => {
               ].map((item) => (
                 <label
                   key={item.label}
-                  className={`flex items-center gap-2 p-3 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                  className={`flex items-center gap-2 p-3 rounded-2xl border text-xs font-medium cursor-pointer transition-colors ${
                     item.state
-                      ? 'bg-[#F43F5E]/15 border-[#F43F5E]/50 text-w8n-fg'
+                      ? 'bg-[#FF3D5A]/15 border-[#FF3D5A]/50 text-w8n-fg'
                       : 'bg-w8n-canvas border-w8n-border text-w8n-secondary'
                   }`}
                 >
@@ -200,7 +200,7 @@ export const PasswordGen: React.FC = () => {
                     type="checkbox"
                     checked={item.state}
                     onChange={(e) => item.set(e.target.checked)}
-                    className="accent-[#F43F5E]"
+                    className="accent-[#FF3D5A]"
                   />
                   <span>{item.label}</span>
                 </label>
@@ -221,7 +221,7 @@ export const PasswordGen: React.FC = () => {
               max={10}
               value={wordCount}
               onChange={(e) => setWordCount(Number(e.target.value))}
-              className="w-full accent-[#F43F5E] cursor-pointer"
+              className="w-full accent-[#FF3D5A] cursor-pointer"
             />
           </div>
         )}

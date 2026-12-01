@@ -92,7 +92,7 @@ export const QrCodes: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 bg-w8n-canvas border border-w8n-border rounded-3xl p-6">
         {/* Left Configuration Column */}
         <div className="md:col-span-7 space-y-4">
           <div className="flex gap-2">
@@ -105,9 +105,9 @@ export const QrCodes: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setTemplate(tab.id as any)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                className={`px-3 py-1.5 rounded-2xl text-xs font-medium border transition-colors ${
                   template === tab.id
-                    ? 'bg-[#F43F5E]/15 border-[#F43F5E] text-[#F43F5E]'
+                    ? 'bg-[#FF3D5A]/15 border-[#FF3D5A] text-[#FF3D5A]'
                     : 'bg-w8n-canvas border-w8n-border text-w8n-secondary hover:text-w8n-fg'
                 }`}
               >
@@ -127,7 +127,7 @@ export const QrCodes: React.FC = () => {
                   value={wifiSsid}
                   onChange={(e) => setWifiSsid(e.target.value)}
                   placeholder="e.g. w8n-guest-5G"
-                  className="w-full h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs text-w8n-fg focus:outline-none"
+                  className="w-full h-9 px-3 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] text-xs text-w8n-fg focus:outline-none"
                 />
               </div>
               <div>
@@ -139,7 +139,7 @@ export const QrCodes: React.FC = () => {
                   value={wifiPass}
                   onChange={(e) => setWifiPass(e.target.value)}
                   placeholder="Enter Wi-Fi passphrase (stays in browser)"
-                  className="w-full h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs text-w8n-fg focus:outline-none"
+                  className="w-full h-9 px-3 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] text-xs text-w8n-fg focus:outline-none"
                 />
               </div>
             </div>
@@ -157,7 +157,7 @@ export const QrCodes: React.FC = () => {
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
                 placeholder="Enter URL, key fingerprint, or text..."
-                className="w-full p-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs text-w8n-fg focus:outline-none resize-none"
+                className="w-full p-3 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] font-mono text-xs text-w8n-fg focus:outline-none resize-none"
               />
             </div>
           )}
@@ -172,9 +172,9 @@ export const QrCodes: React.FC = () => {
                   key={lvl}
                   type="button"
                   onClick={() => setErrorLevel(lvl)}
-                  className={`h-8 rounded-lg font-mono text-xs border transition-colors ${
+                  className={`h-8 rounded-2xl font-mono text-xs border transition-colors ${
                     errorLevel === lvl
-                      ? 'bg-[#F43F5E]/15 border-[#F43F5E] text-[#F43F5E]'
+                      ? 'bg-[#FF3D5A]/15 border-[#FF3D5A] text-[#FF3D5A]'
                       : 'bg-w8n-canvas border-w8n-border text-w8n-secondary'
                   }`}
                 >
@@ -185,7 +185,7 @@ export const QrCodes: React.FC = () => {
           </div>
 
           {sharedUrl && (
-            <div className="p-3 rounded-lg bg-w8n-canvas border border-[#10B981]/40 space-y-1.5">
+            <div className="p-3 rounded-2xl bg-w8n-canvas border border-[#10B981]/40 space-y-1.5">
               <div className="text-[11px] font-mono text-[#10B981]">
                 96-Hour Ephemeral PNG Link
               </div>
@@ -213,13 +213,13 @@ export const QrCodes: React.FC = () => {
         </div>
 
         {/* Right Preview Column */}
-        <div className="md:col-span-5 flex flex-col items-center justify-between p-4 rounded-xl bg-w8n-canvas border border-w8n-border">
+        <div className="md:col-span-5 flex flex-col items-center justify-between p-4 rounded-2xl bg-w8n-canvas border border-w8n-border">
           {qrDataUrl ? (
             <img
               src={qrDataUrl}
               alt="Generated QR code"
               data-testid="qr-preview-img"
-              className="w-48 h-48 rounded-lg border border-w8n-borderStrong shadow-md bg-white p-1"
+              className="w-48 h-48 rounded-2xl border border-w8n-borderStrong shadow-md bg-white p-1"
             />
           ) : (
             <div className="w-48 h-48 flex items-center justify-center text-xs text-w8n-muted">

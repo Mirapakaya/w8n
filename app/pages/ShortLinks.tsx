@@ -140,7 +140,7 @@ export const ShortLinks: React.FC = () => {
 
       <form
         onSubmit={handleShorten}
-        className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-4"
+        className="bg-w8n-canvas border border-w8n-border rounded-3xl p-6 space-y-4"
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2">
@@ -156,7 +156,7 @@ export const ShortLinks: React.FC = () => {
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://example.com/documentation/security-guide"
-              className="w-full h-10 px-3.5 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs sm:text-sm text-w8n-fg placeholder:text-w8n-muted focus:outline-none"
+              className="w-full h-10 px-3.5 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] text-xs sm:text-sm text-w8n-fg placeholder:text-w8n-muted focus:outline-none"
             />
           </div>
 
@@ -174,7 +174,7 @@ export const ShortLinks: React.FC = () => {
               value={customSlug}
               onChange={(e) => setCustomSlug(e.target.value)}
               placeholder="e.g. sec-guide"
-              className="w-full h-10 px-3.5 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs sm:text-sm text-w8n-fg placeholder:text-w8n-muted focus:outline-none"
+              className="w-full h-10 px-3.5 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] font-mono text-xs sm:text-sm text-w8n-fg placeholder:text-w8n-muted focus:outline-none"
             />
           </div>
         </div>
@@ -205,7 +205,7 @@ export const ShortLinks: React.FC = () => {
           {links.length > 0 && (
             <button
               onClick={() => setLinks([])}
-              className="text-xs font-mono text-w8n-muted hover:text-[#F43F5E] transition-colors"
+              className="text-xs font-mono text-w8n-muted hover:text-[#FF3D5A] transition-colors"
             >
               Clear local history
             </button>
@@ -213,7 +213,7 @@ export const ShortLinks: React.FC = () => {
         </div>
 
         {links.length === 0 ? (
-          <div className="bg-w8n-surface border border-w8n-border rounded-xl p-8 text-center text-xs text-w8n-muted">
+          <div className="bg-w8n-canvas border border-w8n-border rounded-3xl p-8 text-center text-xs text-w8n-muted">
             No short links created in this session yet.
           </div>
         ) : (
@@ -221,14 +221,14 @@ export const ShortLinks: React.FC = () => {
             {links.map((item) => (
               <div
                 key={item.slug}
-                className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="bg-w8n-canvas border border-w8n-border rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-4 min-w-0">
                   {item.qrDataUrl && (
                     <img
                       src={item.qrDataUrl}
                       alt={`QR for ${item.slug}`}
-                      className="w-14 h-14 rounded-lg border border-w8n-border shrink-0 hidden sm:block"
+                      className="w-14 h-14 rounded-2xl border border-w8n-border shrink-0 hidden sm:block"
                     />
                   )}
                   <div className="min-w-0 space-y-1">
@@ -238,7 +238,7 @@ export const ShortLinks: React.FC = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         data-testid={`short-link-${item.slug}`}
-                        className="font-mono font-semibold text-sm text-[#F43F5E] hover:underline truncate inline-flex items-center gap-1"
+                        className="font-mono font-semibold text-sm text-[#FF3D5A] hover:underline truncate inline-flex items-center gap-1"
                       >
                         {item.shortUrl}
                         <ExternalLink size={12} />
@@ -251,7 +251,7 @@ export const ShortLinks: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <div className="px-2.5 py-1.5 rounded-lg bg-w8n-canvas border border-w8n-border text-xs font-mono text-w8n-fg inline-flex items-center gap-1.5 tabular-nums">
+                  <div className="px-2.5 py-1.5 rounded-2xl bg-w8n-canvas border border-w8n-border text-xs font-mono text-w8n-fg inline-flex items-center gap-1.5 tabular-nums">
                     <BarChart3 size={13} className="text-[#10B981]" />
                     <span>{item.clicks} clicks</span>
                   </div>
@@ -285,7 +285,7 @@ export const ShortLinks: React.FC = () => {
 
                   <button
                     onClick={() => removeLink(item.slug)}
-                    className="p-2 rounded-lg text-w8n-muted hover:text-[#F43F5E] hover:bg-w8n-elevated transition-colors"
+                    className="p-2 rounded-2xl text-w8n-muted hover:text-[#FF3D5A] hover:bg-w8n-elevated transition-colors"
                     aria-label="Remove from list"
                   >
                     <Trash2 size={14} />

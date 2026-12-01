@@ -216,7 +216,7 @@ export const TempPaste: React.FC = () => {
 
       {id ? (
         loadError ? (
-          <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-8 text-center space-y-4">
+          <div className="bg-w8n-canvas border border-w8n-border rounded-3xl p-8 text-center space-y-4">
             <div className="text-base font-display font-bold text-w8n-fg">
               Snippet Unavailable
             </div>
@@ -226,10 +226,10 @@ export const TempPaste: React.FC = () => {
             </Button>
           </div>
         ) : loadedPaste ? (
-          <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl overflow-hidden">
+          <div className="bg-w8n-canvas border border-w8n-border rounded-3xl overflow-hidden">
             <div className="px-4 py-3 bg-w8n-elevated border-b border-w8n-border flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <FileCode2 size={16} className="text-[#F43F5E]" />
+                <FileCode2 size={16} className="text-[#FF3D5A]" />
                 <span className="text-sm font-semibold text-w8n-fg">
                   {loadedPaste.title}
                 </span>
@@ -269,10 +269,10 @@ export const TempPaste: React.FC = () => {
       ) : (
         <form
           onSubmit={handlePublish}
-          className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-4"
+          className="bg-w8n-canvas border border-w8n-border rounded-3xl p-6 space-y-4"
         >
           {shareUrl && (
-            <div className="p-4 rounded-lg bg-w8n-canvas border border-[#10B981]/40 space-y-2">
+            <div className="p-4 rounded-2xl bg-w8n-canvas border border-[#10B981]/40 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#10B981]">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck size={14} />
@@ -290,7 +290,7 @@ export const TempPaste: React.FC = () => {
                   readOnly
                   value={shareUrl}
                   onClick={(e) => e.currentTarget.select()}
-                  className="flex-1 h-9 px-3 rounded-lg bg-w8n-surface border border-w8n-border font-mono text-xs text-w8n-fg"
+                  className="flex-1 h-9 px-3 rounded-2xl bg-w8n-surface border border-w8n-border font-mono text-xs text-w8n-fg"
                 />
                 <Button
                   type="button"
@@ -319,7 +319,7 @@ export const TempPaste: React.FC = () => {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. nginx-hardened.conf or trace.log"
-                className="w-full h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs text-w8n-fg focus:outline-none"
+                className="w-full h-9 px-3 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] text-xs text-w8n-fg focus:outline-none"
               />
             </div>
             <div>
@@ -329,7 +329,7 @@ export const TempPaste: React.FC = () => {
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="w-full h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] text-xs font-mono text-w8n-fg focus:outline-none"
+                className="w-full h-9 px-3 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] text-xs font-mono text-w8n-fg focus:outline-none"
               >
                 {LANGUAGES.map((lang) => (
                   <option key={lang} value={lang}>
@@ -354,7 +354,7 @@ export const TempPaste: React.FC = () => {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Paste source code, configuration, or markdown..."
-              className="w-full p-3.5 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#F43F5E] font-mono text-xs sm:text-sm text-w8n-fg placeholder:text-w8n-muted focus:outline-none resize-y"
+              className="w-full p-3.5 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] font-mono text-xs sm:text-sm text-w8n-fg placeholder:text-w8n-muted focus:outline-none resize-y"
             />
           </div>
 
@@ -365,7 +365,7 @@ export const TempPaste: React.FC = () => {
                   type="checkbox"
                   checked={enableE2ee}
                   onChange={(e) => setEnableE2ee(e.target.checked)}
-                  className="accent-[#F43F5E] rounded"
+                  className="accent-[#FF3D5A] rounded"
                 />
                 <Lock size={13} className="text-[#10B981]" />
                 <span>Compress (Gzip) & Encrypt in browser (#fragment key)</span>
@@ -376,9 +376,9 @@ export const TempPaste: React.FC = () => {
                   type="checkbox"
                   checked={burnAfterRead}
                   onChange={(e) => setBurnAfterRead(e.target.checked)}
-                  className="accent-[#F43F5E] rounded"
+                  className="accent-[#FF3D5A] rounded"
                 />
-                <Flame size={13} className="text-[#F43F5E]" />
+                <Flame size={13} className="text-[#FF3D5A]" />
                 <span>Burn after first read</span>
               </label>
             </div>

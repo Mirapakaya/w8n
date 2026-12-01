@@ -96,8 +96,8 @@ export const Meeting: React.FC = () => {
       </div>
 
       {!hasJoined ? (
-        <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-5 max-w-2xl">
-          <div className="p-4 rounded-lg bg-w8n-elevated border border-w8n-border flex items-start gap-3">
+        <div className="bg-w8n-canvas border border-w8n-border rounded-3xl p-6 space-y-5 max-w-2xl">
+          <div className="p-4 rounded-2xl bg-w8n-elevated border border-w8n-border flex items-start gap-3">
             <ShieldCheck size={18} className="text-[#10B981] shrink-0 mt-0.5" />
             <div className="space-y-1 text-xs text-w8n-secondary">
               <div className="font-semibold text-w8n-fg">
@@ -118,7 +118,7 @@ export const Meeting: React.FC = () => {
                 type="text"
                 value={roomName}
                 onChange={(e) => setRoomName(e.target.value)}
-                className="flex-1 h-10 px-3.5 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] font-mono text-xs sm:text-sm text-w8n-fg focus:outline-none"
+                className="flex-1 h-10 px-3.5 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] font-mono text-xs sm:text-sm text-w8n-fg focus:outline-none"
               />
               <Button variant="secondary" onClick={regenerateRoom}>
                 <RefreshCw size={14} /> Randomize
@@ -151,7 +151,7 @@ export const Meeting: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center justify-between bg-w8n-surface border border-w8n-border rounded-lg px-4 py-2.5">
+          <div className="flex items-center justify-between bg-w8n-surface border border-w8n-border rounded-2xl px-4 py-2.5">
             <span className="font-mono text-xs text-w8n-fg">
               Active Room: {roomName}
             </span>
@@ -176,7 +176,7 @@ export const Meeting: React.FC = () => {
             </div>
           </div>
 
-          <div className="w-full h-[420px] rounded-xl overflow-hidden border border-w8n-borderStrong bg-w8n-surface flex items-center justify-center relative">
+          <div className="w-full h-[420px] rounded-2xl overflow-hidden border border-w8n-borderStrong bg-w8n-surface flex items-center justify-center relative">
             <video
               ref={localVideoRef}
               autoPlay
@@ -184,7 +184,7 @@ export const Meeting: React.FC = () => {
               muted
               className="w-full h-full object-cover"
             />
-            <div className="absolute bottom-4 left-4 px-3 py-1.5 rounded-lg bg-w8n-canvas/85 border border-w8n-border font-mono text-xs text-w8n-fg">
+            <div className="absolute bottom-4 left-4 px-3 py-1.5 rounded-2xl bg-w8n-canvas/85 border border-w8n-border font-mono text-xs text-w8n-fg">
               Local Peer · DTLS-SRTP Ready
             </div>
           </div>

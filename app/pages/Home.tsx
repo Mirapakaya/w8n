@@ -303,7 +303,7 @@ export const Home: React.FC = () => {
   return (
     <div className="space-y-24 pb-12">
       {/* =====================================================================
-          SECTION 1: BLINTZY-STYLE HERO (2-Column Editorial + Isometric & Floating Device Mockup)
+          SECTION 1: W8N SIGNATURE HERO (2-Column Editorial + Isometric & Floating Device Mockup)
       ===================================================================== */}
       <section className="relative pt-2 sm:pt-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
@@ -332,7 +332,7 @@ export const Home: React.FC = () => {
               <strong className="text-w8n-fg font-semibold">w8n</strong> (watermelon) brings 14 ephemeral tools into one zero-account, zero-telemetry platform.
             </p>
 
-            {/* Category Availability Pills (Blintzy Hero Pill Row) */}
+            {/* Category Availability Pills (w8n Hero Pill Row) */}
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 to="/notes"
@@ -371,15 +371,22 @@ export const Home: React.FC = () => {
             {/* Primary & Secondary Rounded-2xl Hero CTAs */}
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
               <Link
-                to="/notes"
+                to="/app"
                 className="h-12 px-6 rounded-2xl bg-[#FF3D5A] hover:bg-[#FF546D] text-white text-sm font-bold inline-flex items-center gap-2.5 transition-all shadow-md shadow-[#FF3D5A]/25"
               >
-                <span>Start Ghost Note</span>
+                <span>Open App Hub</span>
                 <ArrowRight size={17} />
+              </Link>
+              <Link
+                to="/notes"
+                className="h-12 px-6 rounded-2xl bg-w8n-surface hover:bg-w8n-elevated border border-w8n-borderStrong text-w8n-fg text-sm font-bold inline-flex items-center gap-2 transition-all"
+              >
+                <span>Start Ghost Note</span>
+                <ArrowUpRight size={16} className="text-[#FF3D5A]" />
               </Link>
               <a
                 href="#services"
-                className="h-12 px-6 rounded-2xl bg-w8n-surface hover:bg-w8n-elevated border border-w8n-borderStrong text-w8n-fg text-sm font-bold inline-flex items-center gap-2 transition-all"
+                className="h-12 px-5 rounded-2xl bg-w8n-elevated/70 hover:bg-w8n-elevated border border-w8n-border text-w8n-secondary hover:text-w8n-fg text-sm font-bold inline-flex items-center gap-2 transition-all"
               >
                 <span>Explore 14 Tools</span>
               </a>
@@ -714,7 +721,7 @@ export const Home: React.FC = () => {
                   </form>
                 </div>
 
-                {/* Right Side of Visual: Blintzy-Style Floating Dark-Bezel Smartphone Vault Mockup */}
+                {/* Right Side of Visual: w8n Signature Floating Dark-Bezel Smartphone Vault Mockup */}
                 <div className="sm:col-span-6">
                   <div className="rounded-[28px] bg-[#0B0B0F] border-2 border-[#2A2A36] p-4 text-white shadow-2xl space-y-3.5">
                     {/* Phone Top Status Bar (9:41 + Notch + Battery/Shield) */}
@@ -742,7 +749,7 @@ export const Home: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* 2x2 Mini Service Quick-Launch Grid inside Phone (Blintzy Phone Pattern) */}
+                    {/* 2x2 Mini Service Quick-Launch Grid inside Phone (w8n Phone Pattern) */}
                     <div className="grid grid-cols-2 gap-2">
                       <Link
                         to="/notes"
@@ -805,7 +812,7 @@ export const Home: React.FC = () => {
                       </Link>
                     </div>
 
-                    {/* Live Cryptographic Status Card inside Phone (Blintzy Order Status Equivalent) */}
+                    {/* Live Cryptographic Status Card inside Phone (w8n Order Status Equivalent) */}
                     <div className="rounded-2xl bg-gradient-to-br from-[#181822] to-[#121218] border border-zinc-800 p-3 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] font-mono uppercase tracking-wider text-[#10B981] font-bold">
@@ -835,7 +842,7 @@ export const Home: React.FC = () => {
       </section>
 
       {/* =====================================================================
-          SECTION 2: 4-COLUMN BLINTZY SERVICE DISCOVERY GRID (#services)
+          SECTION 2: 4-COLUMN W8N SERVICE DISCOVERY GRID (#services)
       ===================================================================== */}
       <section id="services" className="scroll-mt-24 space-y-8">
         {/* Centered Eyebrow + Two-Tone Heading */}
@@ -887,12 +894,12 @@ export const Home: React.FC = () => {
           </div>
         </div>
 
-        {/* 4-Column Tall Rounded-3xl Cards (Blintzy Service Card Pattern) */}
+        {/* 4-Column Tall Rounded-3xl Cards (w8n Service Card Pattern) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {filteredTools.map((tool) => (
             <div
               key={tool.path}
-              className="blintzy-card bg-w8n-surface border border-w8n-border hover:border-[#FF3D5A]/60 rounded-3xl p-6 flex flex-col justify-between transition-all hover:-translate-y-0.5"
+              className="w8n-card bg-w8n-surface border border-w8n-border hover:border-[#FF3D5A]/60 rounded-3xl p-6 flex flex-col justify-between transition-all hover:-translate-y-0.5"
             >
               <div>
                 {/* Card Top Row: Rounded-2xl Icon Box + Status Badge Pill */}
@@ -1217,7 +1224,7 @@ export const Home: React.FC = () => {
           </h2>
         </div>
 
-        {/* Central Hub Card (Blintzy Ecosystem Hub Equivalent) */}
+        {/* Central Hub Card (w8n Ecosystem Hub Equivalent) */}
         <div className="rounded-3xl bg-w8n-surface border border-w8n-borderStrong p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-5">
             <div className="w-16 h-16 rounded-3xl bg-[#FF3D5A] text-white flex items-center justify-center font-display font-black text-3xl shadow-lg shadow-[#FF3D5A]/30 shrink-0">
@@ -1318,7 +1325,7 @@ export const Home: React.FC = () => {
           })}
         </div>
 
-        {/* Bottom Blintzy-Style Full-Width CTA Card */}
+        {/* Bottom w8n Signature Full-Width CTA Card */}
         <div className="rounded-3xl bg-w8n-surface border border-w8n-borderStrong p-8 sm:p-10 text-center space-y-5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#10B981]/15 text-[#10B981] text-xs font-mono font-bold">
             <span>ZERO ACCOUNTS • ZERO TRACKERS • READY NOW</span>

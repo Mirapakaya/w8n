@@ -114,7 +114,7 @@ export const TempVoice: React.FC = () => {
         </p>
       </div>
 
-      <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-8 text-center space-y-6">
+      <div className="bg-w8n-canvas border border-w8n-border rounded-3xl p-8 text-center space-y-6">
         <div className="font-mono text-4xl font-bold text-w8n-fg tabular-nums">
           {formatTimer(seconds)}
         </div>
@@ -145,7 +145,7 @@ export const TempVoice: React.FC = () => {
               <a
                 href={audioUrl}
                 download={`w8n-memo-${Date.now()}.webm`}
-                className="h-10 px-4 rounded-lg bg-[#F43F5E] hover:bg-[#FB7185] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors"
+                className="h-10 px-4 rounded-2xl bg-[#FF3D5A] hover:bg-[#FB7185] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors"
               >
                 <Download size={15} /> Save WebM Locally
               </a>
@@ -175,7 +175,7 @@ export const TempVoice: React.FC = () => {
                   type="text"
                   readOnly
                   value={shareUrl}
-                  className="flex-1 h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border font-mono text-xs text-w8n-fg"
+                  className="flex-1 h-9 px-3 rounded-2xl bg-w8n-canvas border border-w8n-border font-mono text-xs text-w8n-fg"
                 />
                 <Button
                   size="sm"

@@ -112,7 +112,7 @@ export const TempMail: React.FC = () => {
       <div className="border-b border-w8n-border pb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex flex-wrap items-center gap-x-2">
-            <span className="text-[#F43F5E] font-semibold">Disposable Inbox</span>
+            <span className="text-[#FF3D5A] font-semibold">Disposable Inbox</span>
             <span>·</span>
             <span>
               Provider: {mode === 'mail.tm' ? 'mail.tm Relay + Local Sandbox' : 'Local Ephemeral Sandbox'}
@@ -152,9 +152,9 @@ export const TempMail: React.FC = () => {
       </div>
 
       {/* Active Address Bar */}
-      <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-w8n-canvas border border-w8n-border rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-w8n-elevated border border-w8n-border flex items-center justify-center text-[#F43F5E] shrink-0">
+          <div className="w-9 h-9 rounded-2xl bg-w8n-elevated border border-w8n-border flex items-center justify-center text-[#FF3D5A] shrink-0">
             <Mail size={17} />
           </div>
           <div className="min-w-0">
@@ -197,10 +197,10 @@ export const TempMail: React.FC = () => {
 
       {/* Split Inbox & Reader */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-5 bg-w8n-surface border border-w8n-borderStrong rounded-xl overflow-hidden flex flex-col min-h-[340px]">
+        <div className="lg:col-span-5 bg-w8n-canvas border border-w8n-border rounded-3xl overflow-hidden flex flex-col min-h-[340px]">
           <div className="px-4 py-3 bg-w8n-elevated border-b border-w8n-border flex items-center justify-between">
             <span className="text-xs font-semibold text-w8n-fg flex items-center gap-1.5">
-              <Inbox size={14} className="text-[#F43F5E]" />
+              <Inbox size={14} className="text-[#FF3D5A]" />
               Inbox ({messages.length})
             </span>
             <span className="text-[11px] font-mono text-w8n-muted">
@@ -220,7 +220,7 @@ export const TempMail: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-xs font-mono text-[#F43F5E] truncate">
+                    <span className="text-xs font-mono text-[#FF3D5A] truncate">
                       {msg.from?.address || 'sender@w8n.io'}
                     </span>
                     <span className="text-[10px] font-mono text-w8n-muted shrink-0">
@@ -248,7 +248,7 @@ export const TempMail: React.FC = () => {
         </div>
 
         {/* Message Viewer */}
-        <div className="lg:col-span-7 bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 flex flex-col justify-between min-h-[340px]">
+        <div className="lg:col-span-7 bg-w8n-canvas border border-w8n-border rounded-3xl p-6 flex flex-col justify-between min-h-[340px]">
           {selectedMsg ? (
             <div className="space-y-4">
               <div className="border-b border-w8n-border pb-3 space-y-1">
@@ -263,7 +263,7 @@ export const TempMail: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-4 rounded-lg bg-w8n-canvas border border-w8n-border font-mono text-xs sm:text-sm text-w8n-fg whitespace-pre-wrap leading-relaxed">
+              <div className="p-4 rounded-2xl bg-w8n-canvas border border-w8n-border font-mono text-xs sm:text-sm text-w8n-fg whitespace-pre-wrap leading-relaxed">
                 {selectedMsg.text || selectedMsg.intro}
               </div>
             </div>

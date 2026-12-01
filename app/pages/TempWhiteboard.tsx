@@ -12,7 +12,7 @@ import { Button } from '../components/ui/Button';
 import { useToast } from '../context/ToastContext';
 
 const COLORS = [
-  '#F43F5E', // Watermelon
+  '#FF3D5A', // Watermelon
   '#10B981', // Emerald
   '#F3F5F8', // Crisp White
   '#F59E0B', // Amber
@@ -26,7 +26,7 @@ export const TempWhiteboard: React.FC = () => {
   const socketRef = useRef<Socket | null>(null);
 
   const [roomId, setRoomId] = useState('w8n-studio-1');
-  const [color, setColor] = useState('#F43F5E');
+  const [color, setColor] = useState('#FF3D5A');
   const [brushSize, setBrushSize] = useState(3);
   const [isEraser, setIsEraser] = useState(false);
   const [darkCanvas, setDarkCanvas] = useState(true);
@@ -201,7 +201,7 @@ export const TempWhiteboard: React.FC = () => {
         </div>
 
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-2 bg-w8n-surface border border-w8n-borderStrong rounded-xl p-2">
+        <div className="flex flex-wrap items-center gap-2 bg-w8n-canvas border border-w8n-border rounded-3xl p-2">
           <div className="flex items-center gap-1.5 px-2">
             {COLORS.map((c) => (
               <button
@@ -214,7 +214,7 @@ export const TempWhiteboard: React.FC = () => {
                 style={{ backgroundColor: c }}
                 className={`w-5 h-5 rounded-full border transition-transform ${
                   !isEraser && color === c
-                    ? 'scale-125 border-white ring-2 ring-[#F43F5E]'
+                    ? 'scale-125 border-white ring-2 ring-[#FF3D5A]'
                     : 'border-white/20'
                 }`}
                 aria-label={`Select color ${c}`}
@@ -228,7 +228,7 @@ export const TempWhiteboard: React.FC = () => {
             max={16}
             value={brushSize}
             onChange={(e) => setBrushSize(Number(e.target.value))}
-            className="w-20 accent-[#F43F5E]"
+            className="w-20 accent-[#FF3D5A]"
             title="Brush width"
           />
 
@@ -264,7 +264,7 @@ export const TempWhiteboard: React.FC = () => {
       </div>
 
       <div
-        className={`w-full rounded-xl border border-w8n-borderStrong overflow-hidden shadow-lg ${
+        className={`w-full rounded-2xl border border-w8n-borderStrong overflow-hidden shadow-lg ${
           darkCanvas ? 'bg-[#090A0D]' : 'bg-white'
         }`}
       >

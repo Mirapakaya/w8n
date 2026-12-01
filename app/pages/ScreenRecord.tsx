@@ -102,10 +102,10 @@ export const ScreenRecord: React.FC = () => {
         </p>
       </div>
 
-      <div className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-8 text-center space-y-6">
+      <div className="bg-w8n-canvas border border-w8n-border rounded-3xl p-8 text-center space-y-6">
         {!videoUrl ? (
           <div className="py-8 space-y-4">
-            <div className="w-12 h-12 rounded-xl bg-w8n-elevated border border-w8n-border flex items-center justify-center text-[#F43F5E] mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-w8n-elevated border border-w8n-border flex items-center justify-center text-[#FF3D5A] mx-auto">
               <MonitorPlay size={24} />
             </div>
             <p className="text-xs text-w8n-secondary max-w-md mx-auto">
@@ -130,13 +130,13 @@ export const ScreenRecord: React.FC = () => {
             <video
               controls
               src={videoUrl}
-              className="w-full max-h-[420px] rounded-lg border border-w8n-borderStrong bg-black mx-auto"
+              className="w-full max-h-[420px] rounded-2xl border border-w8n-borderStrong bg-black mx-auto"
             />
             <div className="flex flex-wrap items-center justify-center gap-3">
               <a
                 href={videoUrl}
                 download={`w8n-screen-${Date.now()}.webm`}
-                className="h-10 px-4 rounded-lg bg-[#F43F5E] hover:bg-[#FB7185] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors"
+                className="h-10 px-4 rounded-2xl bg-[#FF3D5A] hover:bg-[#FB7185] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors"
               >
                 <Download size={15} /> Save WebM Locally
               </a>
@@ -165,7 +165,7 @@ export const ScreenRecord: React.FC = () => {
                   type="text"
                   readOnly
                   value={shareUrl}
-                  className="flex-1 h-9 px-3 rounded-lg bg-w8n-canvas border border-w8n-border font-mono text-xs text-w8n-fg"
+                  className="flex-1 h-9 px-3 rounded-2xl bg-w8n-canvas border border-w8n-border font-mono text-xs text-w8n-fg"
                 />
                 <Button
                   size="sm"

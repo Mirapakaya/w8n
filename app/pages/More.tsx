@@ -242,73 +242,89 @@ export const More: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-w8n-border pb-4">
-        <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex flex-wrap items-center gap-x-2">
-          <span className="text-[#10B981] font-semibold">Zero Covert Telemetry</span>
-          <span>·</span>
-          <span>Zero Third-Party Requests</span>
-          <span>·</span>
-          <span>5–10% OCI Free-Tier Governor</span>
-        </div>
-        <h1 className="text-2xl font-display font-bold text-w8n-fg">
-          Privacy, Security & Data Control Center
-        </h1>
-        <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
-          Inspect everything w8n stores in your browser, run a live WebCrypto pre-E2EE compression self-test, verify third-party network isolation, or execute a one-click local wipe.
-        </p>
-      </div>
-
-      {/* Section 1: Theme & Appearance Control */}
-      <section className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-4">
+      {/* Operator Vault Profile Card */}
+      <section className="rounded-3xl bg-w8n-canvas border border-w8n-border p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-base font-display font-bold text-w8n-fg">
-              Workspace Appearance (Dark-First Default)
-            </h2>
-            <p className="text-xs text-w8n-secondary mt-0.5">
-              w8n defaults to Carbon Obsidian (<code className="font-mono">#09090B</code>) on every first visit. Your manual preference is persisted in <code className="font-mono">localStorage['w8n_theme']</code>.
-            </p>
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-[#FF3D5A] text-white font-display font-black text-xl flex items-center justify-center shadow-md shadow-[#FF3D5A]/25 shrink-0">
+              W8
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display font-black text-lg sm:text-xl text-w8n-fg">
+                  w8n Operator
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] text-[10px] font-extrabold uppercase">
+                  ZERO-ACCOUNT
+                </span>
+              </div>
+              <p className="text-xs text-w8n-secondary mt-0.5">
+                Anonymous ephemeral session • No email, phone, or IP stored
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setTheme('dark')}
-              className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-2 border transition-colors ${
+              className={`h-10 px-4 rounded-full text-xs font-extrabold inline-flex items-center gap-2 border transition-all ${
                 theme === 'dark'
-                  ? 'bg-[#F43F5E] border-[#F43F5E] text-white'
-                  : 'bg-w8n-canvas border-w8n-border text-w8n-secondary hover:text-w8n-fg'
+                  ? 'bg-[#FF3D5A] border-[#FF3D5A] text-white shadow-sm'
+                  : 'bg-w8n-surface border-w8n-border text-w8n-secondary hover:text-w8n-fg'
               }`}
             >
               <MoonStar size={14} />
-              <span>Dark (Default)</span>
+              <span>Dark</span>
             </button>
             <button
               type="button"
               onClick={() => setTheme('light')}
-              className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-2 border transition-colors ${
+              className={`h-10 px-4 rounded-full text-xs font-extrabold inline-flex items-center gap-2 border transition-all ${
                 theme === 'light'
-                  ? 'bg-[#F43F5E] border-[#F43F5E] text-white'
-                  : 'bg-w8n-canvas border-w8n-border text-w8n-secondary hover:text-w8n-fg'
+                  ? 'bg-[#FF3D5A] border-[#FF3D5A] text-white shadow-sm'
+                  : 'bg-w8n-surface border-w8n-border text-w8n-secondary hover:text-w8n-fg'
               }`}
             >
               <SunMedium size={14} />
-              <span>High-Contrast Light</span>
+              <span>Light</span>
             </button>
+          </div>
+        </div>
+
+        {/* 3-Column Profile Stats Strip */}
+        <div className="grid grid-cols-3 gap-3">
+          <div className="rounded-2xl bg-w8n-surface border border-w8n-border p-3.5 text-center">
+            <div className="font-display font-black text-base sm:text-lg text-[#FF3D5A]">
+              14
+            </div>
+            <div className="text-[11px] text-w8n-secondary">Privacy Tools</div>
+          </div>
+          <div className="rounded-2xl bg-w8n-surface border border-w8n-border p-3.5 text-center">
+            <div className="font-display font-black text-base sm:text-lg text-[#10B981]">
+              0 Bits
+            </div>
+            <div className="text-[11px] text-w8n-secondary">Server Key Leak</div>
+          </div>
+          <div className="rounded-2xl bg-w8n-surface border border-w8n-border p-3.5 text-center">
+            <div className="font-display font-black text-base sm:text-lg text-w8n-fg">
+              ≤ 96h
+            </div>
+            <div className="text-[11px] text-w8n-secondary">Zero-Fill TTL</div>
           </div>
         </div>
       </section>
 
       {/* Section 2: OCI 5-10% Always Free Resource Governor & Live Crypto Self-Test */}
-      <section className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-4">
+      <section className="bg-w8n-canvas border border-w8n-border rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-display font-bold text-w8n-fg flex items-center gap-2">
+            <h2 className="text-base font-display font-extrabold text-w8n-fg flex items-center gap-2">
               <Cpu size={16} className="text-[#10B981]" />
-              5–10% Oracle Cloud Always Free Resource Governor & Live Self-Test
+              5–10% Oracle Cloud Always Free Governor & Live Self-Test
             </h2>
             <p className="text-xs text-w8n-secondary mt-0.5">
-              Target footprint: <code className="font-mono text-w8n-fg">0.25–0.40 OCPU</code>, <code className="font-mono text-w8n-fg">1.5 GB RAM</code> (384 MB V8 heap), and <code className="font-mono text-w8n-fg">10 GB Disk</code> (5% of 200 GB Block Volume) with 85% high-water-mark self-healing eviction.
+              Target footprint: <code className="font-mono text-w8n-fg">0.25–0.40 OCPU</code>, <code className="font-mono text-w8n-fg">640 MB RAM</code>, and <code className="font-mono text-w8n-fg">10 GB Disk</code> with 85% high-water-mark self-healing eviction.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -332,7 +348,7 @@ export const More: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
-          <div className="p-3.5 rounded-lg bg-w8n-canvas border border-w8n-border">
+          <div className="p-4 rounded-2xl bg-w8n-surface border border-w8n-border">
             <div className="text-w8n-muted">Server Process RAM</div>
             <div className="text-sm font-bold text-w8n-fg mt-1 tabular-nums">
               {serverHealth?.memoryRssMb ?? '—'} MB RSS · {serverHealth?.heapUsedMb ?? '—'} MB Heap
@@ -342,7 +358,7 @@ export const More: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-lg bg-w8n-canvas border border-w8n-border">
+          <div className="p-4 rounded-2xl bg-w8n-surface border border-w8n-border">
             <div className="text-w8n-muted">Ephemeral Disk Quota (5% OCI)</div>
             <div className="text-sm font-bold text-w8n-fg mt-1 tabular-nums">
               {formatMb(serverHealth?.blobBytesUsed)} / {formatGb(serverHealth?.blobQuotaBytes)}
@@ -352,7 +368,7 @@ export const More: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-3.5 rounded-lg bg-w8n-canvas border border-w8n-border">
+          <div className="p-4 rounded-2xl bg-w8n-surface border border-w8n-border">
             <div className="text-w8n-muted">Cloudflare Turnstile Gate</div>
             <div className="text-sm font-bold text-w8n-fg mt-1">
               {runtimeConfig?.turnstileEnabled ? 'Enabled (Lazy on Create)' : 'Disabled (0 External Calls)'}
@@ -366,9 +382,9 @@ export const More: React.FC = () => {
         {selfTestResult && (
           <div
             data-testid="crypto-selftest-result"
-            className="p-3.5 rounded-lg bg-w8n-canvas border border-[#10B981]/40 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#10B981]"
+            className="p-4 rounded-2xl bg-w8n-surface border border-[#10B981]/40 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#10B981]"
           >
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5 font-bold">
               <CheckCircle2 size={14} />
               Pre-E2EE Gzip + WebCrypto AES-256-GCM verified in {selfTestResult.durationMs}ms
             </span>
@@ -380,11 +396,11 @@ export const More: React.FC = () => {
       </section>
 
       {/* Section 3: Local Storage & IndexedDB Inspector */}
-      <section className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-4">
+      <section className="bg-w8n-canvas border border-w8n-border rounded-3xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-display font-bold text-w8n-fg flex items-center gap-2">
-              <Database size={16} className="text-[#F43F5E]" />
+              <Database size={16} className="text-[#FF3D5A]" />
               Browser Local Storage Inspector ({storageKeys.length} keys)
             </h2>
             <p className="text-xs text-w8n-secondary mt-0.5">
@@ -410,7 +426,7 @@ export const More: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-lg border border-w8n-border overflow-hidden bg-w8n-canvas">
+        <div className="rounded-2xl border border-w8n-border overflow-hidden bg-w8n-canvas">
           {storageKeys.length === 0 ? (
             <div className="p-4 text-center text-xs font-mono text-w8n-muted">
               No localStorage keys present.
@@ -422,7 +438,7 @@ export const More: React.FC = () => {
                   key={item.key}
                   className="px-4 py-2.5 flex items-center justify-between gap-4 text-xs font-mono"
                 >
-                  <span className="text-[#F43F5E] font-semibold">
+                  <span className="text-[#FF3D5A] font-semibold">
                     {item.key}
                   </span>
                   <span className="text-w8n-secondary truncate max-w-md">
@@ -439,7 +455,7 @@ export const More: React.FC = () => {
       </section>
 
       {/* Section 4: Cryptographic Honesty & Retention Ledger */}
-      <section className="bg-w8n-surface border border-w8n-borderStrong rounded-xl p-6 space-y-4">
+      <section className="bg-w8n-canvas border border-w8n-border rounded-3xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-display font-bold text-w8n-fg flex items-center gap-2">
             <Lock size={16} className="text-[#10B981]" />
@@ -452,7 +468,7 @@ export const More: React.FC = () => {
           )}
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-w8n-border bg-w8n-canvas">
+        <div className="overflow-x-auto rounded-2xl border border-w8n-border bg-w8n-canvas">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-w8n-border bg-w8n-elevated/60 font-mono text-[11px] text-w8n-secondary">
@@ -470,7 +486,7 @@ export const More: React.FC = () => {
                   </td>
                   <td className="py-2.5 px-3 font-mono">
                     {row.mode.startsWith('Not E2EE') ? (
-                      <span className="text-[#F43F5E] inline-flex items-center gap-1">
+                      <span className="text-[#FF3D5A] inline-flex items-center gap-1">
                         <AlertTriangle size={12} /> {row.mode}
                       </span>
                     ) : (
@@ -490,7 +506,7 @@ export const More: React.FC = () => {
         </div>
 
         {/* Section 5: Non-Negotiable #2 Third-Party & Turnstile Disclosure */}
-        <div className="p-4 rounded-lg bg-w8n-canvas border border-w8n-border space-y-1.5 text-xs">
+        <div className="p-4 rounded-2xl bg-w8n-canvas border border-w8n-border space-y-1.5 text-xs">
           <div className="font-mono font-semibold text-[#10B981] flex items-center gap-1.5">
             <ShieldCheck size={14} />
             Zero Third-Party Browser Requests & Single Turnstile Exception Disclosure
