@@ -1,15 +1,15 @@
-# Changelog — w8n
+# Changelog
 
-## [2.0.0] — 2026-11-30 (`rebuild/w8n-foundation`)
+All notable changes to **w8n** (`https://w8n.pw`), operated by **Phireox Technologies Pvt Ltd**, are documented in this file.
 
-### Security & Privacy Remediation (CRITICAL)
-- **Removed Hardcoded Telegram Credentials**: Replaced all hardcoded bot tokens and channel IDs in `app/server/config/telegram.js` with environment variable placeholders and removed `w8n.zip` from the workspace.
-- **Eradicated Covert Fingerprinting & Spyware Telemetry**: Removed Canvas, AudioContext, WebGL, Font enumeration, Battery API harvesting, click/scroll tracking, and third-party GeoIP lookups (`app/lib/logger.ts`, `app/components/ForensicTracker.tsx`, `app/server/utils/forensics.js`, `app/server/routes/logs.js`).
-- **Genuine Zero-Knowledge Client-Side E2EE**: Fixed Ghost Note encryption so the full 256-bit WebCrypto `AES-GCM` key remains in the URL `#fragment` (`#k=...`) and never touches the server. Fixed broken `/ghost/:id` route parity.
-- **SSRF, XSS & Socket.IO Hardening**: Implemented strict IPv4/IPv6/DNS SSRF filtering on Trim Link and Media Extractor, sanitized Burner Mail HTML via `xss`, added sandbox CSP headers to hosted portfolios, and enforced room membership checks on Socket.IO events.
+## [2.0.0] — 2026-12-01
 
-### Architecture & Persistence
-- **Authoritative Repository & Storage Adapter**: Replaced Telegram channel storage (`tgIndex`, `TgUpload`) and broken `tus.kac.pw` subdomain rewrites with `Repository.js`, `StorageAdapter.js`, and PostgreSQL schema migration `db/migrations/001_initial_schema.sql`.
+### Added
+- **Mobile-First Dark Design System (`#0D0E10` / `#15171A` / `#1B1E22` / `#E54858`):** Compact 4-item mobile bottom navigation (`Home`, `Tools`, `Transfer`, `Settings`) with safe-area padding on phones (`390×844`) and responsive multi-column desktop layouts (`1440×900`, `1920×1080`).
+- **Complete Route & Legal Governance Suite:** Added `/portfolio` (local XSS-escaped single-file HTML Portfolio Maker), `/social` (platform ToS compliance notice with local alternatives), and 9 legal/governance pages (`/privacy`, `/terms`, `/acceptable-use`, `/cookies`, `/retention`, `/security`, `/subprocessors`, `/contact`, `/about`) attributed to **Phireox Technologies Pvt Ltd**.
+- **PostgreSQL & OCI Object Storage Adapter:** Added `app/server/db/migrations/001_initial_schema.sql`, `app/server/store/postgresAdapter.ts`, and `/api/openapi.json` OpenAPI 3.1 endpoint.
+- **Complete Documentation & Licensing:** Added `LICENSE`, `THIRD_PARTY_NOTICES.md`, `sbom.spdx.json`, and 15 comprehensive guides in `docs/`.
 
-### Complete Dark-First UI Redesign (Blintzy Reference Translation)
-- **w8n Brand & Dark-First Theme**: Redesigned all 16 routes with a deliberate Dark-First palette (`#090A0D` carbon obsidian canvas, `#12151C` surface, `#F43F5E` restrained watermelon accent), `Plus Jakarta Sans` + `DM Sans` + `IBM Plex Mono` typography, persistent desktop sidebar + 3-zone top bar + responsive mobile navigation, and persisted manual theme switching.
+### Security & Removals
+- Permanently removed all 19 legacy Telegram storage modules and all covert browser-fingerprinting (`ForensicTracker`, `forensics.js`) modules.
+- Removed all unsupported `"zero-knowledge"` marketing claims and AI-themed decorative icons (`Sparkles`), replacing them with verifiable per-tool technical disclosures.

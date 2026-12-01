@@ -3,7 +3,7 @@ import {
   FileSpreadsheet,
   Upload,
   Download,
-  Sparkles,
+  FileText,
   CheckCircle2,
   RotateCcw,
 } from 'lucide-react';
@@ -70,7 +70,7 @@ export const FileConverter: React.FC = () => {
       setSelectedFile(f);
       showToast('Loaded sample CSV dataset', 'info');
     } else {
-      const sample = `w8n Zero-Knowledge Audit Summary\n================================\n\n1. Full 256-bit AES-GCM keys remain in URL #fragment.\n2. All covert fingerprinting and GeoIP tracking removed.\n3. Ephemeral retention capped at 96 hours.`;
+      const sample = `w8n Security Architecture Summary\n=================================\n\n1. Full 256-bit AES-GCM keys remain in URL #fragment.\n2. All covert fingerprinting and GeoIP tracking removed.\n3. Ephemeral retention capped at 96 hours.`;
       setMode('text-to-pdf');
       const f = new File([sample], 'w8n-audit-summary.txt', {
         type: 'text/plain',
@@ -156,7 +156,7 @@ export const FileConverter: React.FC = () => {
           onClick={loadSampleFile}
           data-testid="load-sample-converter-btn"
         >
-          <Sparkles size={14} className="text-[#10B981]" />
+          <FileText size={14} className="text-[#10B981]" />
           <span>Load Sample File</span>
         </Button>
       </div>

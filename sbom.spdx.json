@@ -1,0 +1,23 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "w8n-saas-platform",
+  "documentNamespace": "https://w8n.pw/spdx/w8n-2.0.0",
+  "creationInfo": {
+    "created": "2026-12-01T00:00:00Z",
+    "creators": [
+      "Organization: Phireox Technologies Pvt Ltd"
+    ]
+  },
+  "packages": [
+    {
+      "name": "w8n",
+      "SPDXID": "SPDXRef-Package-w8n",
+      "versionInfo": "2.0.0",
+      "supplier": "Organization: Phireox Technologies Pvt Ltd",
+      "downloadLocation": "https://w8n.pw",
+      "licenseDeclared": "LicenseRef-Phireox-Proprietary"
+    }
+  ]
+}

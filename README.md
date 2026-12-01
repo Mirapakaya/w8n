@@ -1,85 +1,70 @@
-# w8n (watermelon)
+# w8n (`https://w8n.pw`)
 
-> **Use it. Lose it. Nobody else sees it.**
-
-**w8n** (`w` + 8 letters + `n` = **watermelon**, always lowercase) is a privacy-first, zero-knowledge, ephemeral toolkit engineered to run inside **5–10% of a single Oracle Cloud Always Free Ampere A1 VM** (`0.40 OCPU`, `640 MB RAM`, `10 GB Disk`) behind Caddy and Cloudflare.
-
----
-
-## Non-Negotiable Architecture Guarantees
-
-1. **Zero-Knowledge Client Pre-E2EE Compression (`Gzip → AES-256-GCM`)**:
-   - Encrypted ciphertext is high-entropy and incompressible by HTTP/Caddy gzip. Therefore, `w8n` compresses plaintext in the browser via native `CompressionStream('gzip')` (`W8NZ` authenticated envelope) **before** encrypting with WebCrypto `AES-256-GCM` (96-bit CSPRNG IV).
-   - The 256-bit key lives strictly in the URL `#fragment` (`#...`), which browsers never transmit in HTTP requests. The server enforces a zero-knowledge payload guard (`hasZeroKnowledgeViolation`) that rejects any request body containing `key`, `secret`, `secretKey`, `passphrase`, `password`, or `plaintext`.
-2. **Zero Tracking & Zero Third-Party Browser Requests**:
-   - `w8n` never logs or stores IP addresses, user agents, cookies, or browser fingerprints.
-   - All CSS (Tailwind via PostCSS), QR rendering, and WebCrypto routines are self-hosted so the browser makes **zero requests to third-party origins**.
-   - **Single Disclosed Exception**: Optional **Cloudflare Turnstile** (`challenges.cloudflare.com`), lazy-loaded only when `TURNSTILE_ENABLED=true` and the user initiates a create action, forwarding zero visitor IPs, and disabled by default (`TURNSTILE_ENABLED=false`) for self-hosters.
-3. **Zero-IP-Persistence Rate Limiting**:
-   - Abusive bursts are throttled using an hourly-rotating blind HMAC-SHA256 bucket (`HMAC(secret + ':' + hourEpoch, scope + ':' + ip).slice(0, 20)`) stored only in ephemeral RAM for 60 seconds.
-4. **Strict Zod Boot Validation**:
-   - All environment variables are validated with Zod at startup (`app/server/config/env.ts`). In `NODE_ENV=production`, the server refuses to boot without a 32+ character `HMAC_RATE_LIMIT_SECRET`.
-5. **5–10% Oracle Cloud Always Free Resource Governor**:
-   - Out of the full Oracle Cloud Always Free Ampere A1 entitlement (`4 OCPU`, `24 GB RAM`, `200 GB Block Volume`), `w8n` + `Caddy` are hard-capped via Docker cgroups and runtime governors to:
-     - **CPU**: `0.40 OCPU` (`0.35` `w8n-app` + `0.05` `caddy` = `10%` of Free Tier)
-     - **RAM**: `640 MB` (`512 MB` `w8n-app` with `384 MB` V8 heap + `128 MB` `caddy` = `2.6%` of Free Tier; SQLite WAL cache capped at `12 MB`)
-     - **Disk**: `10 GB` (`MAX_STORAGE_BYTES=10737418240` = `5%` of `200 GB` Free Tier) with an **85% High-Water-Mark Self-Healing Eviction Governor** (`FilesystemBlobStore.evictToFit`) that automatically evicts nearest-to-expiry blobs before disk exhaustion can occur.
+**Product:** `w8n` (numeronym for `"watermelon"`: `"w" + 8 letters + "n"`)  
+**Company / Owner:** **Phireox Technologies Pvt Ltd**  
+**Primary Domain:** `https://w8n.pw`  
 
 ---
 
-## Active Tool Suite (13 Utilities + Privacy Center)
+## 1. Overview
 
-| # | Tool | Route(s) | Cryptographic & Storage Posture |
-| :--- | :--- | :--- | :--- |
-| 1 | **Ghost Note** | `/notes`, `/g/:id`, `/ghost/:id` | Client Pre-E2EE Gzip + WebCrypto `AES-256-GCM` (`#fragment` key), burn-on-read + `burnToken` early destruction |
-| 2 | **Warp Share** | `/files`, `/d/:code` | Client Pre-E2EE Gzip + `AES-256-GCM` (`#fragment` key) by default, 6-char CSPRNG code, SHA-256 verification, 25 MB cap |
-| 3 | **Text Drop** | `/paste`, `/paste/:id`, `/n/:id` | Client Pre-E2EE Gzip + `AES-256-GCM` (`#fragment` key) by default, 12 syntax modes, optional burn-after-read |
-| 4 | **Trim Link** | `/links`, `/l/:slug`, `/s/:slug` | First-party URL shortener with IPv4/IPv6/metadata SSRF blocklist and zero server-side URL fetching |
-| 5 | **Key Gen** | `/passwords` | 100% browser RAM CSPRNG password & passphrase generator with live entropy bits calculation |
-| 6 | **QR Maker** | `/qr` | 100% browser RAM QR code generator (URL, Text, Wi-Fi) with PNG download and zero external calls |
-| 7 | **Secret Chat** | `/chat`, `/chat/:roomId` | Real-time Socket.IO room with client `PBKDF2-SHA256` (100k iterations) + `AES-256-GCM` passphrase E2EE (max 16 peers/room) |
-| 8 | **Burner Mail** | `/mail` | **Not E2EE (Plaintext Inbound Notice)** — Disposable inbox (capped at 25 msgs / 64 KB) with CSPRNG OTP simulator & instant wipe |
-| 9 | **Secure Meet** | `/meet`, `/meet/:roomId` | Same-origin P2P WebRTC audio/video room with local media preview |
-| 10 | **Whiteboard** | `/board` | Real-time collaborative canvas with dark/light paper modes and PNG export |
-| 11 | **Voice Memo** | `/voice` | Browser audio recorder with local WebM download or optional 96h `FilesystemBlobStore` share (15 MB cap) |
-| 12 | **Screen Rec** | `/screen` | Display & audio stream capture with instant local WebM save or optional 96h share (25 MB cap) |
-| 13 | **Converter** | `/convert` | 100% browser RAM file conversion (`Image ↔ PDF`, `PNG/JPEG/WebP`, `JSON ↔ CSV`, `Markdown → HTML`) |
-| 14 | **Privacy Center** | `/more`, `/privacy`, `/security` | LocalStorage/IndexedDB inspector, JSON export, 1-click local wipe, live Pre-E2EE Gzip + AES-GCM self-test, and OCI budget telemetry |
+**w8n** is a dark-first, privacy-focused web utility platform operated by **Phireox Technologies Pvt Ltd**. It brings 15 ephemeral and local browser utilities into one unified web application with explicit per-tool security boundaries:
 
-*(Permanently cut from product: Portfolio page, social-media Downloader, and server-side converter.)*
+- **Browser-Encrypted Utilities (`AES-256-GCM` with key in URL `#fragment` or `PBKDF2-SHA256` passphrase):**
+  - **Ghost Note** (`/notes`, `/g/:id`, `/ghost/:id`) — Burn-after-read encrypted notes with pre-encryption W8NZ Gzip compression.
+  - **Warp Share** (`/files`, `/d/:code`) — Encrypted file transfer with 6-digit pickup codes and SHA-256 digest verification.
+  - **Text Drop** (`/paste`, `/paste/:id`, `/n/:id`) — Encrypted or plaintext developer pastebin.
+  - **Secret Chat** (`/chat`, `/chat/:roomId`) — Ephemeral in-memory chat rooms encrypted via PBKDF2-SHA256 (100,000 iterations) + AES-256-GCM.
+- **Local Browser Studio Utilities (100% Client RAM Execution, 0 Server Uploads):**
+  - **Key Gen** (`/passwords`) — WebCrypto CSPRNG password & diceware passphrase generator.
+  - **QR Maker** (`/qr`) — Local HTML5 Canvas / SVG QR code generator.
+  - **File Converter** (`/convert`) — In-browser Image, PDF, JSON, and CSV converter.
+  - **Portfolio Maker** (`/portfolio`) — Sanitized single-file HTML portfolio builder.
+- **Transport-Encrypted & Collaborative Utilities (TLS in transit, ≤ 96h TTL reaper):**
+  - **Burner Mail** (`/mail`) — Disposable inbox viewer & local OTP verification simulator (explicitly badged `Not E2EE (Plaintext)`).
+  - **Trim Link** (`/links`, `/l/:slug`, `/s/:slug`) — First-party URL shortener with RFC 1918/IPv6 SSRF protection.
+  - **Secure Meet** (`/meet`, `/meet/:roomId`) — Peer-to-peer WebRTC (`DTLS-SRTP`) audio/video rooms.
+  - **Whiteboard** (`/board`) — Live collaborative sketchpad with local PNG export.
+  - **Voice Memo** (`/voice`) & **Screen Rec** (`/screen`) — Local browser media recording with optional temporary share links.
+  - **Settings & Crypto Self-Test** (`/more`, `/settings`) — Live WebCrypto AES-256-GCM self-test, resource budget inspector, and local storage wipe.
 
 ---
 
-## Verification & Local Development Commands
+## 2. Quick Start
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Typecheck, lint, run unit & security tests, and build production bundle
-npm run typecheck
-npm run lint
-npm test
-npm run build
-npm run verify
-
-# 3. Start local server (Express + Socket.IO + Vite on port 3000)
+cp .env.example .env
 npm run dev
 ```
 
+Run verification suites:
+```bash
+npm test          # 12 automated unit & security regression tests
+npm run lint      # Full TypeScript typecheck
+npm run build     # Production Vite bundle into dist/
+```
+
 ---
 
-## Oracle Cloud Always Free (5–10% Budget) Deployment (`AI Studio → GitHub → Oracle Cloud`)
+## 3. Complete Documentation Suite (`docs/`)
 
-```bash
-# On your Oracle Cloud Always Free Ampere A1 VM (Ubuntu 24.04 arm64):
-git clone https://github.com/Mirapakaya/w8n.git
-cd w8n/deploy/oci
+- [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md) — Phase 0–8 completion ledger
+- [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) — Local development & test commands
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — System topology & data-flow classes
+- [`docs/ROUTES_AND_FEATURES.md`](docs/ROUTES_AND_FEATURES.md) — Complete route & feature matrix
+- [`docs/API.md`](docs/API.md) — REST, WebSocket & `/api/openapi.json` specification
+- [`docs/DATABASE.md`](docs/DATABASE.md) — SQLite WAL, PostgreSQL migrations & OCI Object Storage adapter
+- [`docs/DEPLOY_ORACLE_CLOUD.md`](docs/DEPLOY_ORACLE_CLOUD.md) — Oracle Cloud Always Free deployment runbook
+- [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md) — Cloudflare DNS, TLS, and cache bypass configuration
+- [`docs/ENVIRONMENT_VARIABLES.md`](docs/ENVIRONMENT_VARIABLES.md) — Zod-validated environment variables
+- [`docs/SECURITY.md`](docs/SECURITY.md) — Threat model & per-tool cryptographic boundaries
+- [`docs/PRIVACY_DATA_MAP.md`](docs/PRIVACY_DATA_MAP.md) — Data inventory & pre-publication statutory checklist
+- [`docs/BACKUP_RESTORE.md`](docs/BACKUP_RESTORE.md) — Operational backup & node recovery guide
+- [`docs/OPERATIONS.md`](docs/OPERATIONS.md) — Health monitoring, abuse takedowns & key rotation
+- [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) — Engineering & honest-messaging standards
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — 3-year product & engineering roadmap (2026–2029)
 
-# Generate a 32-byte production HMAC secret (never committed to git)
-export W8N_DOMAIN="w8n.yourdomain.com"
-export HMAC_RATE_LIMIT_SECRET="$(openssl rand -hex 32)"
+---
 
-# Launch w8n-app (0.35 OCPU / 512MB RAM) + Caddy (0.05 OCPU / 128MB RAM)
-docker compose up -d --build
-```
+© 2026 **Phireox Technologies Pvt Ltd**. All rights reserved.

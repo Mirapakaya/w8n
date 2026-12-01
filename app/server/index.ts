@@ -217,13 +217,79 @@ app.get('/api/config', configHandler);
 app.get('/.well-known/security.txt', (_req: Request, res: Response) => {
   res.type('text/plain').send(
     [
-      'Contact: mailto:security@w8n.io',
+      'Contact: https://w8n.pw/contact',
       'Preferred-Languages: en',
-      'Policy: https://w8n.io/security',
+      'Canonical: https://w8n.pw/.well-known/security.txt',
+      'Policy: https://w8n.pw/security',
       'Expires: 2027-12-31T23:59:59.000Z',
     ].join('\n')
   );
 });
+
+const openApiHandler = (_req: Request, res: Response): void => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json({
+    openapi: '3.1.0',
+    info: {
+      title: 'w8n Ephemeral Utilities API',
+      version: '2.0.0',
+      description:
+        'Same-origin REST & WebSocket API for w8n (https://w8n.pw), operated by Phireox Technologies Pvt Ltd.',
+      contact: {
+        name: 'Phireox Technologies Pvt Ltd',
+        url: 'https://w8n.pw/contact',
+      },
+    },
+    servers: [{ url: 'https://w8n.pw', description: 'Primary Production Domain' }],
+    paths: {
+      '/api/v1/health': {
+        get: { summary: 'System health and resource budget status' },
+      },
+      '/api/v1/config': {
+        get: { summary: 'Public runtime configuration and quota limits' },
+      },
+      '/api/v1/ghost/create': {
+        post: { summary: 'Store client-encrypted Ghost Note ciphertext and IV' },
+      },
+      '/api/v1/ghost/peek/{code}': {
+        get: { summary: 'Inspect Ghost Note read count and expiry without burning' },
+      },
+      '/api/v1/ghost/read/{code}': {
+        post: { summary: 'Retrieve Ghost Note ciphertext and increment/burn read counter' },
+      },
+      '/api/v1/share/upload': {
+        post: { summary: 'Upload Warp Share file blob with SHA-256 digest' },
+      },
+      '/api/v1/share/info/{code}': {
+        get: { summary: 'Inspect Warp Share file metadata by 6-digit pickup code' },
+      },
+      '/api/v1/share/download/{code}': {
+        get: { summary: 'Download Warp Share file stream' },
+      },
+      '/api/v1/drop': {
+        post: { summary: 'Create Text Drop snippet (client-encrypted or plaintext)' },
+      },
+      '/api/v1/drop/{code}': {
+        get: { summary: 'Retrieve Text Drop snippet' },
+      },
+      '/api/v1/link': {
+        post: { summary: 'Create SSRF-validated Trim Link short URL' },
+      },
+      '/api/v1/mail/generate': {
+        post: { summary: 'Allocate disposable Burner Mail inbox session' },
+      },
+      '/api/v1/mail/inbox': {
+        get: { summary: 'List messages in active Burner Mail inbox' },
+      },
+      '/api/v1/mail/simulate': {
+        post: { summary: 'Deliver simulated OTP verification message to sandbox inbox' },
+      },
+    },
+  });
+};
+
+app.get('/api/openapi.json', openApiHandler);
+app.get('/api/v1/openapi.json', openApiHandler);
 
 // 6. API Router with Zero-IP-Persistence HMAC Rate Limiting & Optional Turnstile Gate
 const apiRouter = express.Router();

@@ -40,7 +40,7 @@ export const FileShare: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'send' | 'receive'>('send');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  // Zero-knowledge E2EE enabled by default
+  // Client-side AES-256-GCM encryption enabled by default
   const [enableE2ee, setEnableE2ee] = useState<boolean>(true);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<{

@@ -47,13 +47,13 @@ export default {
           borderStrong: 'var(--border-strong)',
         },
         brand: {
-          accent: '#F43F5E',
+          accent: '#E54858',
           emerald: '#10B981',
         },
         dark: {
-          bg: '#090A0D',
-          card: '#12151C',
-          elevated: '#181C26',
+          bg: '#0D0E10',
+          card: '#15171A',
+          elevated: '#1B1E22',
           border: 'rgba(255, 255, 255, 0.08)',
         },
       },

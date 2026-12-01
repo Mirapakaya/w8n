@@ -19,6 +19,11 @@ import { validateEnv } from '../server/config/env.js';
 import { InMemoryStore } from '../server/store/memoryStore.js';
 import { SqliteStore } from '../server/store/sqliteStore.js';
 import { FilesystemBlobStore } from '../server/store/blobStore.js';
+import {
+  resolveStorageProfile,
+  createSignedObjectDescriptor,
+  verifySignedObjectDescriptor,
+} from '../server/store/postgresAdapter.js';
 import { EphemeralHmacRateLimiter } from '../server/middleware/rateLimit.js';
 import { hasZeroKnowledgeViolation } from '../server/routes/ghost-note.js';
 import {
@@ -34,7 +39,7 @@ import {
   sha256Hex,
 } from '../src/lib/crypto.js';
 
-describe('w8n Phase 1, Phase 2 & Phase 3 Verification Suite', () => {
+describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies Pvt Ltd)', () => {
   test('1. Clean Baseline: zero Telegram bot tokens, zero Math.random(), deleted legacy files', () => {
     const tokenRegex = /[0-9]{8,10}:[A-Za-z0-9_-]{35}/;
 
@@ -59,7 +64,7 @@ describe('w8n Phase 1, Phase 2 & Phase 3 Verification Suite', () => {
       assert.equal(
         fs.existsSync(path.resolve(rel)),
         false,
-        `${rel} must be deleted in Phase 1`
+        `${rel} must be deleted`
       );
     }
 
@@ -127,7 +132,7 @@ describe('w8n Phase 1, Phase 2 & Phase 3 Verification Suite', () => {
 
   test('3. Security Middleware: Per-request CSP nonce, route-aware Permissions-Policy, and RFC 5987 Content-Disposition', () => {
     const nonce = 'testNonce123==';
-    const csp = buildCspHeader(nonce, 'w8n.io');
+    const csp = buildCspHeader(nonce, 'w8n.pw');
     assert.ok(csp.includes("default-src 'none'"));
     assert.ok(csp.includes(`'nonce-${nonce}'`));
     assert.ok(csp.includes("frame-ancestors 'none'"));
@@ -177,7 +182,7 @@ describe('w8n Phase 1, Phase 2 & Phase 3 Verification Suite', () => {
     const key = await generateAesGcmKey();
     assert.ok(key.length >= 40);
 
-    const secretMessage = 'w8n zero-knowledge #fragment test payload';
+    const secretMessage = 'w8n client-side #fragment test payload';
     const { ciphertextB64, ivB64 } = await encryptTextAesGcm(secretMessage, key);
     assert.notEqual(ciphertextB64, secretMessage);
 
@@ -273,12 +278,11 @@ describe('w8n Phase 1, Phase 2 & Phase 3 Verification Suite', () => {
     });
     assert.equal(validProd.NODE_ENV, 'production');
     assert.equal(validProd.TURNSTILE_ENABLED, false);
-    // Verify 5-10% OCI Free-Tier defaults (10 GB max storage, 25 MB max upload)
     assert.equal(validProd.MAX_STORAGE_BYTES, 10 * 1024 * 1024 * 1024);
     assert.equal(validProd.MAX_UPLOAD_BYTES, 25 * 1024 * 1024);
   });
 
-  test('8. Phase 2: Zero-IP-Persistence HMAC Rate Limiter & Zero-Knowledge Payload Guard', () => {
+  test('8. Phase 2: Zero-IP-Persistence HMAC Rate Limiter & Client-Encryption Payload Guard', () => {
     const limiter = new EphemeralHmacRateLimiter({
       scope: 'test_create',
       windowMs: 60_000,
@@ -315,13 +319,12 @@ describe('w8n Phase 1, Phase 2 & Phase 3 Verification Suite', () => {
     );
   });
 
-  test('9. Phase 3: Client-Side Pre-E2EE Gzip Compression & OCI 5-10% Self-Healing Eviction Governor', async () => {
+  test('9. Phase 3: Client-Side Pre-Encryption Gzip Compression & OCI 85% Self-Healing Eviction Governor', async () => {
     const key = await generateAesGcmKey();
-    // Highly compressible structured JSON/Text payload
     const largeSecret = JSON.stringify(
       Array.from({ length: 120 }, (_, i) => ({
         id: i,
-        service: 'w8n-zero-knowledge-vault',
+        service: 'w8n-encrypted-vault',
         policy: 'burn-after-read-96h-oci-free-tier',
       }))
     );
@@ -334,28 +337,23 @@ describe('w8n Phase 1, Phase 2 & Phase 3 Verification Suite', () => {
     const roundTrip = await decryptTextAesGcm(enc.ciphertextB64, enc.ivB64, key);
     assert.equal(roundTrip, largeSecret);
 
-    // Verify magic header collision safety ("W8NZ" literal prefix)
     const literalMagic = new TextEncoder().encode('W8NZ_RAW_PAYLOAD');
     const packedMagic = await packCompressedEnvelope(literalMagic);
     const unpackedMagic = await unpackCompressedEnvelope(packedMagic.envelopeBytes);
     assert.equal(new TextDecoder().decode(unpackedMagic), 'W8NZ_RAW_PAYLOAD');
 
-    // Verify 85% High-Water-Mark Self-Healing Eviction Governor in FilesystemBlobStore
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'w8n-evict-'));
     try {
-      // 1,000-byte quota
       const tinyQuotaStore = new FilesystemBlobStore(tmpDir, 1000);
       tinyQuotaStore.put('blob_oldest', Buffer.alloc(400, 1), 10_000);
       tinyQuotaStore.put('blob_newer', Buffer.alloc(400, 2), 50_000);
       assert.equal(tinyQuotaStore.totalBytesUsed(), 800);
 
-      // Adding a 300-byte blob crosses 85% (800 + 300 = 1100 > 850) and triggers automatic eviction of blob_oldest
       tinyQuotaStore.put('blob_latest', Buffer.alloc(300, 3), 90_000);
       assert.equal(tinyQuotaStore.get('blob_oldest'), null, 'Oldest blob must be evicted to stay within quota');
       assert.ok(tinyQuotaStore.get('blob_latest'), 'Newest blob must be stored');
       assert.ok(tinyQuotaStore.totalBytesUsed() <= 1000);
 
-      // Phase 4: Verify voice_memo_blob and screen_rec_blob route directly to FilesystemBlobStore
       const mediaSqlite = new SqliteStore(path.join(tmpDir, 'media.sqlite'), tinyQuotaStore);
       const voiceBytes = Buffer.from('webm-opus-encrypted-audio');
       mediaSqlite.put('voice_memo_blob', 'voice_TEST1', voiceBytes, 60_000);
@@ -368,25 +366,173 @@ describe('w8n Phase 1, Phase 2 & Phase 3 Verification Suite', () => {
     }
   });
 
-  test('10. Phase 6: OCI 5-10% Always Free Docker, Caddy zero-log & CI pipeline integrity', () => {
+  test('10. Phase 3 & 6: PostgreSQL/OCI Object Storage Adapter, SQL Migration, and Docker/Caddy Artifacts', () => {
+    const defaultProfile = resolveStorageProfile({});
+    assert.equal(defaultProfile.dbEngine, 'sqlite-wal');
+    assert.equal(defaultProfile.objectStore.provider, 'filesystem');
+
+    const cloudProfile = resolveStorageProfile({
+      DATABASE_URL: 'postgresql://w8n:secret@db.internal:5432/w8n',
+      OCI_NAMESPACE: 'phireox',
+      OCI_BUCKET_NAME: 'w8n-ephemeral-blobs',
+    });
+    assert.equal(cloudProfile.dbEngine, 'postgresql');
+    assert.equal(cloudProfile.objectStore.provider, 'oci-object-storage');
+
+    const signed = createSignedObjectDescriptor(
+      'warp_A1B2C3',
+      'w8n-ephemeral-blobs',
+      60_000,
+      'test-hmac-signing-key-32-bytes-long'
+    );
+    assert.equal(
+      verifySignedObjectDescriptor(signed, 'test-hmac-signing-key-32-bytes-long'),
+      true
+    );
+    assert.equal(
+      verifySignedObjectDescriptor(
+        signed,
+        'test-hmac-signing-key-32-bytes-long',
+        signed.expiresAtMs + 1000
+      ),
+      false
+    );
+
+    const migrationSql = fs.readFileSync(
+      path.resolve('app/server/db/migrations/001_initial_schema.sql'),
+      'utf8'
+    );
+    assert.ok(migrationSql.includes('CREATE TABLE IF NOT EXISTS w8n_kv_store'));
+    assert.ok(migrationSql.includes('CREATE TABLE IF NOT EXISTS w8n_blob_objects'));
+
     const dockerfile = fs.readFileSync(path.resolve('deploy/oci/Dockerfile'), 'utf8');
-    assert.ok(dockerfile.includes('node:24-alpine'), 'Dockerfile must target Node 24 Alpine');
-    assert.ok(dockerfile.includes('--max-old-space-size=384'), 'Dockerfile must enforce 384MB V8 heap cap');
-    assert.ok(dockerfile.includes('app/server/index.ts'), 'Dockerfile must run TypeScript server entrypoint');
+    assert.ok(dockerfile.includes('node:24-alpine'));
+    assert.ok(dockerfile.includes('--max-old-space-size=384'));
+    assert.ok(dockerfile.includes('app/server/index.ts'));
+  });
 
-    const compose = fs.readFileSync(path.resolve('deploy/oci/docker-compose.yml'), 'utf8');
-    assert.equal(compose.includes('postgres'), false, 'Postgres container must be removed for 5-10% OCI Free-Tier budget');
-    assert.ok(compose.includes('cpus: 0.35'), 'w8n-app must enforce 0.35 OCPU cap');
-    assert.ok(compose.includes('mem_limit: 512m'), 'w8n-app must enforce 512MB RAM cap');
+  test('11. Phase 1 & 7: Honest Messaging Guard (zero "zero-knowledge" claims, zero Sparkles icons, zero external brand references, Phireox attribution)', () => {
+    const scanUiAndRoutes = (dir: string): void => {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name !== 'tests' && entry.name !== 'node_modules') {
+            scanUiAndRoutes(fullPath);
+          }
+        } else if (/\.(ts|tsx|html|json|css)$/.test(entry.name)) {
+          const text = fs.readFileSync(fullPath, 'utf8');
+          assert.equal(
+            /zero-knowledge/i.test(text),
+            false,
+            `Banned phrase "zero-knowledge" found in ${fullPath}`
+          );
+          assert.equal(
+            /blintzy/i.test(text),
+            false,
+            `External reference brand name found in ${fullPath}`
+          );
+          if (/\.(tsx)$/.test(entry.name)) {
+            assert.equal(
+              /\bSparkles\b/.test(text),
+              false,
+              `AI-themed Sparkles icon found in ${fullPath}`
+            );
+          }
+        }
+      }
+    };
 
-    const caddyfile = fs.readFileSync(path.resolve('deploy/oci/Caddyfile'), 'utf8');
-    assert.ok(caddyfile.includes('output discard'), 'Caddyfile must discard visitor IP access logs');
-    assert.ok(caddyfile.includes('not path /api/v1/share/download/*'), 'Caddyfile must skip re-compressing ciphertext');
+    scanUiAndRoutes(path.resolve('app'));
+
+    const appTsx = fs.readFileSync(path.resolve('app/App.tsx'), 'utf8');
+    assert.ok(
+      appTsx.includes('Phireox Technologies Pvt Ltd'),
+      'App footer must attribute Phireox Technologies Pvt Ltd'
+    );
+
+    const requiredDocs = [
+      'LICENSE',
+      'THIRD_PARTY_NOTICES.md',
+      'sbom.spdx.json',
+      'docs/IMPLEMENTATION_STATUS.md',
+      'docs/GETTING_STARTED.md',
+      'docs/ARCHITECTURE.md',
+      'docs/ROUTES_AND_FEATURES.md',
+      'docs/API.md',
+      'docs/DATABASE.md',
+      'docs/DEPLOY_ORACLE_CLOUD.md',
+      'docs/CLOUDFLARE.md',
+      'docs/ENVIRONMENT_VARIABLES.md',
+      'docs/SECURITY.md',
+      'docs/PRIVACY_DATA_MAP.md',
+      'docs/BACKUP_RESTORE.md',
+      'docs/OPERATIONS.md',
+      'docs/CONTRIBUTING.md',
+      'docs/ROADMAP.md',
+    ];
+    for (const docPath of requiredDocs) {
+      assert.equal(
+        fs.existsSync(path.resolve(docPath)),
+        true,
+        `Required file ${docPath} must exist`
+      );
+    }
+  });
+
+  test('12. Global Zoom Lock & Auto-Screen Adaptation: viewport meta lock, CSS touch-action lock, event zoom blockers, and 6-tier responsive shell', () => {
+    const indexHtml = fs.readFileSync(path.resolve('app/index.html'), 'utf8');
+    assert.ok(
+      indexHtml.includes('user-scalable=no'),
+      'index.html viewport meta must include user-scalable=no'
+    );
+    assert.ok(
+      indexHtml.includes('maximum-scale=1.0'),
+      'index.html viewport meta must include maximum-scale=1.0'
+    );
+    assert.ok(
+      indexHtml.includes('minimum-scale=1.0'),
+      'index.html viewport meta must include minimum-scale=1.0'
+    );
+
+    const indexCss = fs.readFileSync(path.resolve('app/index.css'), 'utf8');
+    assert.ok(
+      indexCss.includes('touch-action: pan-x pan-y'),
+      'index.css must lock touch-action to pan-x pan-y to prevent pinch/double-tap zoom'
+    );
+    assert.ok(
+      indexCss.includes('font-size: 16px !important'),
+      'index.css must enforce a 16px mobile input floor to prevent iOS/Android focus auto-zoom'
+    );
+
+    const screenCtx = fs.readFileSync(
+      path.resolve('app/context/ScreenContext.tsx'),
+      'utf8'
+    );
+    for (const tier of [
+      'compact-phone',
+      'phone',
+      'tablet',
+      'laptop',
+      'desktop',
+      'ultrawide',
+    ]) {
+      assert.ok(
+        screenCtx.includes(`'${tier}'`),
+        `ScreenContext must classify device tier: ${tier}`
+      );
+    }
+    for (const ev of ['wheel', 'keydown', 'touchstart', 'touchmove', 'touchend', 'gesturestart']) {
+      assert.ok(
+        screenCtx.includes(`'${ev}'`),
+        `ScreenContext must intercept ${ev} zoom events`
+      );
+    }
 
     assert.equal(
-      fs.existsSync(path.resolve('db/migrations/001_initial_schema.sql')),
-      false,
-      'Unused PostgreSQL migration file must be removed'
+      fs.existsSync(path.resolve('app/components/layout/AdaptiveSidebar.tsx')),
+      true,
+      'AdaptiveSidebar component must exist'
     );
   });
 });

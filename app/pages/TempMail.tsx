@@ -4,7 +4,7 @@ import {
   Copy,
   Check,
   RefreshCw,
-  Sparkles,
+  Send,
   Trash2,
   Inbox,
   ShieldAlert,
@@ -136,7 +136,7 @@ export const TempMail: React.FC = () => {
             isLoading={isSimulating}
             data-testid="simulate-otp-btn"
           >
-            <Sparkles size={14} className="text-[#10B981]" />
+            <Send size={14} className="text-[#10B981]" />
             <span>Simulate OTP Email</span>
           </Button>
           <Button

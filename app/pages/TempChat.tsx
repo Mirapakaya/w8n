@@ -322,7 +322,12 @@ export const TempChat: React.FC = () => {
           </Button>
         </form>
       ) : (
-        <div className="bg-w8n-canvas border border-w8n-border rounded-3xl overflow-hidden flex flex-col h-[540px]">
+        <div
+          style={{
+            height: 'clamp(420px, calc(var(--app-vh, 100dvh) - 250px), 780px)',
+          }}
+          className="bg-w8n-canvas border border-w8n-border rounded-2xl overflow-hidden flex flex-col"
+        >
           {/* Active Room Top Bar */}
           <div className="px-4 py-3 bg-w8n-elevated border-b border-w8n-border flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
@@ -395,7 +400,7 @@ export const TempChat: React.FC = () => {
                   <div
                     className={`max-w-md px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
                       isMe
-                        ? 'bg-[#FF3D5A] text-white'
+                        ? 'bg-[#E54858] text-white'
                         : 'bg-w8n-elevated border border-w8n-borderStrong text-w8n-fg'
                     }`}
                   >
@@ -423,7 +428,7 @@ export const TempChat: React.FC = () => {
             className="p-3 bg-w8n-surface border-t border-w8n-border flex items-center gap-2"
           >
             <label
-              className="h-10 w-10 rounded-2xl bg-w8n-elevated border border-w8n-border hover:border-[#FF3D5A] flex items-center justify-center text-w8n-secondary hover:text-w8n-fg cursor-pointer shrink-0 transition-colors"
+              className="h-10 w-10 rounded-xl bg-w8n-elevated border border-w8n-border hover:border-[#E54858] flex items-center justify-center text-w8n-secondary hover:text-w8n-fg cursor-pointer shrink-0 transition-colors"
               title="Share file in room"
             >
               <input
@@ -446,7 +451,7 @@ export const TempChat: React.FC = () => {
                   ? 'Type message (encrypted with AES-256-GCM)...'
                   : 'Type ephemeral message...'
               }
-              className="flex-1 h-10 px-3.5 rounded-2xl bg-w8n-canvas border border-w8n-border focus:border-[#FF3D5A] text-xs sm:text-sm text-w8n-fg focus:outline-none"
+              className="flex-1 h-10 px-3.5 rounded-xl bg-w8n-canvas border border-w8n-border focus:border-[#E54858] text-xs sm:text-sm text-w8n-fg focus:outline-none"
             />
             <Button type="submit" variant="primary">
               <Send size={15} />

@@ -57,7 +57,7 @@ const handleCreateDrop = (req: Request, res: Response): void => {
   const violated = hasZeroKnowledgeViolation(req.body);
   if (violated) {
     res.status(400).json({
-      error: `Zero-knowledge violation: field "${violated}" must never be sent to the server`,
+      error: `Client-encryption boundary violation: field "${violated}" must never be sent to the server`,
     });
     return;
   }

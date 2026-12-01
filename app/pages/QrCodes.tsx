@@ -14,7 +14,7 @@ import { useToast } from '../context/ToastContext';
 export const QrCodes: React.FC = () => {
   const { showToast } = useToast();
   const [template, setTemplate] = useState<'url' | 'wifi' | 'text'>('url');
-  const [textInput, setTextInput] = useState('https://w8n.io/notes');
+  const [textInput, setTextInput] = useState('https://w8n.pw/notes');
   const [wifiSsid, setWifiSsid] = useState('');
   const [wifiPass, setWifiPass] = useState('');
   const [errorLevel, setErrorLevel] = useState<'L' | 'M' | 'Q' | 'H'>('M');

@@ -1,101 +1,175 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { io, Socket } from 'socket.io-client';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   PenTool,
+  Eraser,
   Download,
   Trash2,
   Sun,
   Moon,
-  Eraser,
+  Users,
+  Wifi,
+  Maximize2,
 } from 'lucide-react';
+import { io, Socket } from 'socket.io-client';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../context/ToastContext';
+import { useScreen } from '../context/ScreenContext';
+
+interface StrokeSegment {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  color: string;
+  size: number;
+  isEraser: boolean;
+}
 
 const COLORS = [
-  '#FF3D5A', // Watermelon
-  '#10B981', // Emerald
-  '#F3F5F8', // Crisp White
-  '#F59E0B', // Amber
-  '#38BDF8', // Sky
-  '#A855F7', // Purple
+  '#E54858',
+  '#10B981',
+  '#38BDF8',
+  '#F59E0B',
+  '#A855F7',
+  '#F3F5F8',
+  '#11141B',
 ];
 
 export const TempWhiteboard: React.FC = () => {
   const { showToast } = useToast();
+  const { width: screenW, height: screenH, isMobile, deviceTier } = useScreen();
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const socketRef = useRef<Socket | null>(null);
+  const strokesHistoryRef = useRef<StrokeSegment[]>([]);
 
-  const [roomId, setRoomId] = useState('w8n-studio-1');
-  const [color, setColor] = useState('#FF3D5A');
-  const [brushSize, setBrushSize] = useState(3);
+  const [color, setColor] = useState('#E54858');
+  const [brushSize, setBrushSize] = useState(4);
   const [isEraser, setIsEraser] = useState(false);
-  const [darkCanvas, setDarkCanvas] = useState(true);
-  const isDrawingRef = useRef(false);
+  const [darkBoard, setDarkBoard] = useState(true);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [roomCode, setRoomCode] = useState('board-alpha');
+  const [connectedPeers, setConnectedPeers] = useState(1);
+  const [canvasDims, setCanvasDims] = useState({ width: 960, height: 520 });
+
   const lastPosRef = useRef<{ x: number; y: number } | null>(null);
 
+  const drawSegmentOnCtx = useCallback(
+    (
+      ctx: CanvasRenderingContext2D,
+      seg: StrokeSegment,
+      boardIsDark: boolean
+    ) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(seg.x0, seg.y0);
+      ctx.lineTo(seg.x1, seg.y1);
+      ctx.strokeStyle = seg.isEraser
+        ? boardIsDark
+          ? '#0E1015'
+          : '#F8FAFC'
+        : seg.color;
+      ctx.lineWidth = seg.size;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+    },
+    []
+  );
+
+  const repaintCanvas = useCallback(
+    (targetW: number, targetH: number, boardIsDark: boolean) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      ctx.fillStyle = boardIsDark ? '#0E1015' : '#F8FAFC';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (const seg of strokesHistoryRef.current) {
+        drawSegmentOnCtx(ctx, seg, boardIsDark);
+      }
+    },
+    [drawSegmentOnCtx]
+  );
+
+  // Dynamically resize canvas to fit user's exact container width & viewport height
   useEffect(() => {
-    const s = io(window.location.origin, {
-      transports: ['websocket', 'polling'],
-    });
-    socketRef.current = s;
-    s.on('connect', () => {
-      s.emit('join-room', roomId);
-    });
-    s.on('wb-draw', (stroke: any) => {
-      drawSegment(
-        stroke.x0,
-        stroke.y0,
-        stroke.x1,
-        stroke.y1,
-        stroke.color,
-        stroke.size,
-        false
+    const container = containerRef.current;
+    if (!container) return;
+
+    const updateDimensions = () => {
+      const rect = container.getBoundingClientRect();
+      const computedW = Math.max(280, Math.floor(rect.width));
+      const reservedVertical = isMobile ? 310 : 260;
+      const computedH = Math.max(
+        300,
+        Math.min(820, Math.floor(screenH - reservedVertical))
       );
-    });
-    s.on('wb-clear', () => {
-      clearLocalCanvas(false);
-    });
-    return () => {
-      s.disconnect();
+      setCanvasDims({ width: computedW, height: computedH });
+      repaintCanvas(computedW, computedH, darkBoard);
     };
-  }, [roomId]);
 
-  const drawSegment = (
-    x0: number,
-    y0: number,
-    x1: number,
-    y1: number,
-    strokeColor: string,
-    size: number,
-    emit = true
-  ) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    updateDimensions();
 
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(x1, y1);
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = size;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-    ctx.closePath();
-
-    if (emit && socketRef.current) {
-      socketRef.current.emit('wb-draw', {
-        room: roomId,
-        x0,
-        y0,
-        x1,
-        y1,
-        color: strokeColor,
-        size,
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        updateDimensions();
       });
+      observer.observe(container);
     }
-  };
+
+    return () => {
+      if (observer) observer.disconnect();
+    };
+  }, [screenW, screenH, isMobile, darkBoard, repaintCanvas]);
+
+  const drawSegment = useCallback(
+    (seg: StrokeSegment) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      drawSegmentOnCtx(ctx, seg, darkBoard);
+    },
+    [darkBoard, drawSegmentOnCtx]
+  );
+
+  useEffect(() => {
+    const socket = io({ path: '/socket.io', transports: ['websocket'] });
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      socket.emit('join-board', roomCode);
+    });
+
+    socket.on('board-peers', (count: number) => {
+      setConnectedPeers(Math.max(1, count));
+    });
+
+    socket.on('board-draw', (seg: StrokeSegment) => {
+      strokesHistoryRef.current.push(seg);
+      drawSegment(seg);
+    });
+
+    socket.on('board-clear', () => {
+      strokesHistoryRef.current = [];
+      repaintCanvas(canvasDims.width, canvasDims.height, darkBoard);
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [roomCode, drawSegment, repaintCanvas, canvasDims.width, canvasDims.height, darkBoard]);
 
   const getCoords = (
     e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
@@ -107,10 +181,10 @@ export const TempWhiteboard: React.FC = () => {
     const scaleY = canvas.height / rect.height;
 
     if ('touches' in e) {
-      const t = e.touches[0];
+      const touch = e.touches[0] || e.changedTouches[0];
       return {
-        x: (t.clientX - rect.left) * scaleX,
-        y: (t.clientY - rect.top) * scaleY,
+        x: (touch.clientX - rect.left) * scaleX,
+        y: (touch.clientY - rect.top) * scaleY,
       };
     }
     return {
@@ -119,89 +193,87 @@ export const TempWhiteboard: React.FC = () => {
     };
   };
 
-  const handleStart = (
+  const startDraw = (
     e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
   ) => {
-    isDrawingRef.current = true;
+    setIsDrawing(true);
     lastPosRef.current = getCoords(e);
   };
 
-  const handleMove = (
+  const moveDraw = (
     e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
   ) => {
-    if (!isDrawingRef.current || !lastPosRef.current) return;
-    const next = getCoords(e);
-    const activeColor = isEraser
-      ? darkCanvas
-        ? '#090A0D'
-        : '#FFFFFF'
-      : color;
-    drawSegment(
-      lastPosRef.current.x,
-      lastPosRef.current.y,
-      next.x,
-      next.y,
-      activeColor,
-      isEraser ? brushSize * 4 : brushSize,
-      true
-    );
-    lastPosRef.current = next;
+    if (!isDrawing || !lastPosRef.current) return;
+    const nextPos = getCoords(e);
+    const seg: StrokeSegment = {
+      x0: lastPosRef.current.x,
+      y0: lastPosRef.current.y,
+      x1: nextPos.x,
+      y1: nextPos.y,
+      color,
+      size: brushSize,
+      isEraser,
+    };
+    strokesHistoryRef.current.push(seg);
+    drawSegment(seg);
+    socketRef.current?.emit('board-draw', { room: roomCode, segment: seg });
+    lastPosRef.current = nextPos;
   };
 
-  const handleEnd = () => {
-    isDrawingRef.current = false;
+  const endDraw = () => {
+    setIsDrawing(false);
     lastPosRef.current = null;
   };
 
-  const clearLocalCanvas = (emit = true) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (emit && socketRef.current) {
-      socketRef.current.emit('wb-clear', roomId);
+  const clearBoard = (broadcast = true) => {
+    strokesHistoryRef.current = [];
+    repaintCanvas(canvasDims.width, canvasDims.height, darkBoard);
+    if (broadcast) {
+      socketRef.current?.emit('board-clear', roomCode);
+      showToast('Whiteboard canvas cleared', 'info');
     }
   };
 
   const exportPng = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const out = document.createElement('canvas');
-    out.width = canvas.width;
-    out.height = canvas.height;
-    const ctx = out.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = darkCanvas ? '#090A0D' : '#FFFFFF';
-      ctx.fillRect(0, 0, out.width, out.height);
-      ctx.drawImage(canvas, 0, 0);
-    }
-    const url = out.toDataURL('image/png');
+    const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
-    a.download = `w8n-whiteboard-${Date.now()}.png`;
+    a.download = `w8n-whiteboard-${roomCode}.png`;
     a.click();
-    showToast('Whiteboard exported as PNG', 'success');
+    showToast('Exported high-resolution PNG snapshot', 'success');
   };
 
   return (
     <div className="space-y-4">
-      <div className="border-b border-w8n-border pb-4 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex items-center gap-2">
-            <span className="text-[#10B981] font-semibold">HTML5 Canvas</span>
-            <span>·</span>
-            <span>Live Room Sync (#{roomId})</span>
-            <span>·</span>
-            <span>Local PNG Export</span>
-          </div>
-          <h1 className="text-2xl font-display font-bold text-w8n-fg">
-            Whiteboard
-          </h1>
-        </div>
+      {/* Toolbar */}
+      <div className="bg-w8n-canvas border border-w8n-border rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsEraser(false)}
+            className={`h-9 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-colors ${
+              !isEraser
+                ? 'bg-[#E54858] border-[#E54858] text-white'
+                : 'bg-w8n-surface border-w8n-border text-w8n-secondary'
+            }`}
+          >
+            <PenTool size={13} /> Draw
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsEraser(true)}
+            className={`h-9 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-colors ${
+              isEraser
+                ? 'bg-[#E54858] border-[#E54858] text-white'
+                : 'bg-w8n-surface border-w8n-border text-w8n-secondary'
+            }`}
+          >
+            <Eraser size={13} /> Eraser
+          </button>
 
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-2 bg-w8n-canvas border border-w8n-border rounded-3xl p-2">
+          {/* Swatches */}
           <div className="flex items-center gap-1.5 px-2">
             {COLORS.map((c) => (
               <button
@@ -211,75 +283,91 @@ export const TempWhiteboard: React.FC = () => {
                   setColor(c);
                   setIsEraser(false);
                 }}
-                style={{ backgroundColor: c }}
-                className={`w-5 h-5 rounded-full border transition-transform ${
-                  !isEraser && color === c
-                    ? 'scale-125 border-white ring-2 ring-[#FF3D5A]'
-                    : 'border-white/20'
-                }`}
                 aria-label={`Select color ${c}`}
+                style={{ backgroundColor: c }}
+                className={`w-6 h-6 rounded-md border transition-transform ${
+                  color === c && !isEraser
+                    ? 'scale-110 ring-2 ring-[#E54858] border-white'
+                    : 'border-w8n-borderStrong'
+                }`}
               />
             ))}
           </div>
 
-          <input
-            type="range"
-            min={1}
-            max={16}
-            value={brushSize}
-            onChange={(e) => setBrushSize(Number(e.target.value))}
-            className="w-20 accent-[#FF3D5A]"
-            title="Brush width"
-          />
+          {/* Stroke Width */}
+          <div className="flex items-center gap-2 text-xs font-mono text-w8n-secondary">
+            <span>Size: {brushSize}px</span>
+            <input
+              type="range"
+              min={2}
+              max={24}
+              value={brushSize}
+              onChange={(e) => setBrushSize(Number(e.target.value))}
+              className="w-20 accent-[#E54858]"
+            />
+          </div>
+        </div>
 
-          <Button
-            variant={isEraser ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setIsEraser((prev) => !prev)}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-w8n-surface border border-w8n-border text-xs font-mono text-w8n-secondary">
+            <Wifi size={12} className="text-[#10B981]" />
+            <input
+              type="text"
+              value={roomCode}
+              onChange={(e) => setRoomCode(e.target.value)}
+              className="w-24 bg-transparent text-w8n-fg focus:outline-none"
+              aria-label="Room ID"
+            />
+            <span className="text-w8n-muted">·</span>
+            <Users size={12} />
+            <span>{connectedPeers}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setDarkBoard((prev) => !prev)}
+            className="h-9 px-3 rounded-lg bg-w8n-surface border border-w8n-border text-xs font-semibold text-w8n-secondary hover:text-w8n-fg flex items-center gap-1.5"
           >
-            <Eraser size={14} />
-          </Button>
+            {darkBoard ? <Sun size={13} /> : <Moon size={13} />}
+            <span>{darkBoard ? 'Light Paper' : 'Dark Paper'}</span>
+          </button>
 
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setDarkCanvas((prev) => !prev)}
-            title="Toggle canvas paper tone"
-          >
-            {darkCanvas ? <Moon size={14} /> : <Sun size={14} />}
+          <Button variant="secondary" size="sm" onClick={exportPng}>
+            <Download size={13} /> PNG
           </Button>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => clearLocalCanvas(true)}
-          >
-            <Trash2 size={14} />
-          </Button>
-
-          <Button variant="primary" size="sm" onClick={exportPng}>
-            <Download size={14} /> PNG
+          <Button variant="danger" size="sm" onClick={() => clearBoard(true)}>
+            <Trash2 size={13} /> Clear
           </Button>
         </div>
       </div>
 
+      {/* Auto-Sizing Drawing Surface */}
       <div
-        className={`w-full rounded-2xl border border-w8n-borderStrong overflow-hidden shadow-lg ${
-          darkCanvas ? 'bg-[#090A0D]' : 'bg-white'
-        }`}
+        ref={containerRef}
+        className="w-full rounded-xl overflow-hidden border border-w8n-borderStrong shadow-inner bg-[#0E1015] relative"
       >
+        <div className="absolute top-2.5 right-3 z-10 pointer-events-none px-2.5 py-1 rounded-md bg-black/60 backdrop-blur-sm border border-white/10 text-[10px] font-mono text-white/80 inline-flex items-center gap-1.5">
+          <Maximize2 size={10} className="text-[#10B981]" />
+          <span>
+            Auto-Fit Canvas: {canvasDims.width}×{canvasDims.height}px ({deviceTier})
+          </span>
+        </div>
         <canvas
           ref={canvasRef}
-          width={1200}
-          height={640}
-          onMouseDown={handleStart}
-          onMouseMove={handleMove}
-          onMouseUp={handleEnd}
-          onMouseLeave={handleEnd}
-          onTouchStart={handleStart}
-          onTouchMove={handleMove}
-          onTouchEnd={handleEnd}
-          className="w-full h-[460px] cursor-crosshair touch-none block"
+          width={canvasDims.width}
+          height={canvasDims.height}
+          style={{
+            width: '100%',
+            height: `${canvasDims.height}px`,
+          }}
+          onMouseDown={startDraw}
+          onMouseMove={moveDraw}
+          onMouseUp={endDraw}
+          onMouseLeave={endDraw}
+          onTouchStart={startDraw}
+          onTouchMove={moveDraw}
+          onTouchEnd={endDraw}
+          className="block w-full cursor-crosshair touch-none"
         />
       </div>
     </div>

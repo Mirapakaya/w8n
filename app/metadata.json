@@ -1,6 +1,6 @@
 {
   "name": "w8n",
-  "description": "w8n (watermelon) — Privacy-first web utilities, zero-knowledge encrypted notes, ephemeral collaboration, and local-first tools.",
+  "description": "w8n (watermelon) by Phireox Technologies Pvt Ltd — Privacy-first web utilities, client-side encrypted notes, ephemeral file transfer, and local browser tools.",
   "requestFramePermissions": [
     "camera",
     "microphone"

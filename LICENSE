@@ -1,0 +1,9 @@
+Copyright (c) 2026 Phireox Technologies Pvt Ltd. All rights reserved.
+
+PROPRIETARY SOFTWARE LICENSE NOTICE
+
+This software and associated documentation files (collectively, the "w8n Platform", deployed at https://w8n.pw) are the proprietary property of Phireox Technologies Pvt Ltd.
+
+Unauthorized copying, redistribution, commercial sublicensing, or public re-hosting of this proprietary codebase without express written authorization from Phireox Technologies Pvt Ltd is strictly prohibited.
+
+Third-party open-source dependencies bundled or referenced via package.json remain governed by their respective open-source licenses as documented in THIRD_PARTY_NOTICES.md.

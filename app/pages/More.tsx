@@ -68,7 +68,7 @@ const TOOL_CRYPTO_LEDGER = [
     retention: 'RAM relay only (0s persistence unless archived)',
   },
   {
-    tool: 'Key Gen / QR Maker / Converter',
+    tool: 'Key Gen / QR Maker / Converter / Portfolio',
     mode: '100% Local Browser Execution',
     serverSees: 'Zero network requests (runs entirely in browser RAM)',
     retention: '0s (never leaves your device)',
@@ -94,7 +94,7 @@ const TOOL_CRYPTO_LEDGER = [
   {
     tool: 'Burner Mail',
     mode: 'Not E2EE (Plaintext Inbound Notice)',
-    serverSees: 'Plaintext inbound email (capped at 25 msgs / 64KB)',
+    serverSees: 'Plaintext inbound/simulated email (capped at 25 msgs / 64KB)',
     retention: '≤ 24h TTL or instant one-click inbox wipe',
   },
 ] as const;
@@ -252,14 +252,14 @@ export const More: React.FC = () => {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display font-black text-lg sm:text-xl text-w8n-fg">
-                  w8n Operator
+                  w8n Session Settings
                 </h2>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] text-[10px] font-extrabold uppercase">
-                  ZERO-ACCOUNT
+                  NO ACCOUNT REQUIRED
                 </span>
               </div>
               <p className="text-xs text-w8n-secondary mt-0.5">
-                Anonymous ephemeral session • No email, phone, or IP stored
+                Ephemeral browser session • Operated by Phireox Technologies Pvt Ltd
               </p>
             </div>
           </div>

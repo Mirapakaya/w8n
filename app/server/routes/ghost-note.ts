@@ -61,7 +61,7 @@ router.post(
     const violatedField = hasZeroKnowledgeViolation(req.body);
     if (violatedField) {
       res.status(400).json({
-        error: `Zero-knowledge violation: field "${violatedField}" must never be sent to the server`,
+        error: `Client-encryption boundary violation: field "${violatedField}" must never be sent to the server`,
       });
       return;
     }
