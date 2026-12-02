@@ -352,51 +352,28 @@ const injectNonceIntoHtml = (html: string, nonce: string): string => {
   return html.replace(/<script\b(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`);
 };
 
-// 8. Frontend Serving (Production Static vs Vite Dev Middleware)
-const isProd = env.NODE_ENV === 'production';
-
+// 8. Frontend Serving (Static SvelteKit build in web/build)
 async function bootstrap(): Promise<void> {
-  if (isProd) {
-    const distPath = path.resolve(__dirname, '../../dist');
-    app.use(express.static(distPath, { index: false }));
-    app.get('*', (_req: Request, res: Response) => {
-      const indexFile = path.join(distPath, 'index.html');
-      const rawHtml = fs.readFileSync(indexFile, 'utf8');
-      const nonce = String(res.locals.cspNonce || '');
-      res
-        .status(200)
-        .set({ 'Content-Type': 'text/html; charset=utf-8' })
-        .end(injectNonceIntoHtml(rawHtml, nonce));
-    });
-  } else if (env.NODE_ENV !== 'test') {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      configFile: path.resolve(__dirname, '../vite.config.ts'),
-      server: { middlewareMode: true },
-      appType: 'custom',
-    });
-    app.use(vite.middlewares);
-
-    app.use('*', async (req: Request, res: Response, next: NextFunction) => {
+  if (env.NODE_ENV !== 'test') {
+    const buildPath = path.resolve(__dirname, '../../web/build');
+    app.use(express.static(buildPath, { extensions: ['html'] }));
+    app.get('*', (req: Request, res: Response) => {
       if (req.originalUrl.startsWith('/api')) {
         res.status(404).json({ error: 'API route not found' });
         return;
       }
-      try {
-        const indexPath = path.resolve(__dirname, '../index.html');
-        const template = fs.readFileSync(indexPath, 'utf8');
-        const transformed = await vite.transformIndexHtml(
-          req.originalUrl,
-          template
-        );
+      const indexFile = path.join(buildPath, 'index.html');
+      const fallbackFile = path.join(buildPath, '404.html');
+      const target = fs.existsSync(indexFile) ? indexFile : fallbackFile;
+      if (fs.existsSync(target)) {
+        const rawHtml = fs.readFileSync(target, 'utf8');
         const nonce = String(res.locals.cspNonce || '');
         res
           .status(200)
           .set({ 'Content-Type': 'text/html; charset=utf-8' })
-          .end(injectNonceIntoHtml(transformed, nonce));
-      } catch (e) {
-        vite.ssrFixStacktrace(e as Error);
-        next(e);
+          .end(injectNonceIntoHtml(rawHtml, nonce));
+      } else {
+        res.status(404).send('web/build not found');
       }
     });
   }

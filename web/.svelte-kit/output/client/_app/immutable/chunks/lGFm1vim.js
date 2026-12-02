@@ -1,0 +1,2 @@
+import{G as _,H as y,I as v,J as g,K as p,v as a,L as m,M as E,N as b,O as n,P as i,Q as c,R as d,T as M,U as N}from"./DwWKOiHk.js";function T(r,o){let l=null,f=a;var s;if(a){l=M;for(var e=N(document.head);e!==null&&(m(e)!==E||b(e)!==r);)e=n(e);if(e===null)i(!1);else{var u=n(e);c(e),d(u)}}a||(s=_(document.head,y()));try{v(()=>{var t=g(()=>o(s));t.f|=p,a||(t.nodes===null?t.nodes={start:s,end:s,a:null,t:null}:t.nodes.end=s)})}finally{f&&(i(!0),d(l))}}export{T as h};
+//# sourceMappingURL=lGFm1vim.js.map

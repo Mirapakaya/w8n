@@ -1,0 +1,66 @@
+{
+	"/": [
+		"src/routes/+layout.ts",
+		"src/routes/+layout.ts"
+	],
+	"/_headers": [
+		"src/routes/_headers/+server.ts"
+	],
+	"/about": [
+		"src/routes/+layout.ts",
+		"src/routes/+layout.ts"
+	],
+	"/about/community": [
+		"src/routes/+layout.ts"
+	],
+	"/about/[page]": [
+		"src/routes/about/[page]/+page.ts",
+		"src/routes/+layout.ts"
+	],
+	"/donate": [
+		"src/routes/+layout.ts"
+	],
+	"/remux": [
+		"src/routes/+layout.ts"
+	],
+	"/settings": [
+		"src/routes/+layout.ts",
+		"src/routes/+layout.ts"
+	],
+	"/settings/accessibility": [
+		"src/routes/+layout.ts"
+	],
+	"/settings/advanced": [
+		"src/routes/+layout.ts"
+	],
+	"/settings/appearance": [
+		"src/routes/+layout.ts"
+	],
+	"/settings/audio": [
+		"src/routes/+layout.ts"
+	],
+	"/settings/debug": [
+		"src/routes/+layout.ts"
+	],
+	"/settings/instances": [
+		"src/routes/+layout.ts"
+	],
+	"/settings/local": [
+		"src/routes/+layout.ts"
+	],
+	"/settings/metadata": [
+		"src/routes/+layout.ts"
+	],
+	"/settings/privacy": [
+		"src/routes/+layout.ts"
+	],
+	"/settings/video": [
+		"src/routes/+layout.ts"
+	],
+	"/updates": [
+		"src/routes/+layout.ts"
+	],
+	"/version.json": [
+		"src/routes/version.json/+server.ts"
+	]
+}
