@@ -11,7 +11,7 @@ import {
 } from '../utils/http.js';
 
 const router = express.Router();
-const MAX_BYTES = env.MAX_UPLOAD_BYTES; // 25 MB default for 5-10% OCI Free-Tier RAM budget
+const MAX_BYTES = env.MAX_UPLOAD_BYTES; // 25 MB default upload budget
 
 const upload = multer({
   storage: multer.memoryStorage(),

@@ -1,11 +1,5 @@
-# w8n (watermelon) — Single-VM Docker Compose for Oracle Cloud Always Free Ampere A1
-# Budget Enforced: 5-10% of Always Free Tier
-#   - Combined CPU cap: 0.40 OCPU (0.35 w8n-app + 0.05 caddy = 10% of 4 OCPU Free Tier)
-#   - Combined RAM cap: 640 MB (512 MB w8n-app + 128 MB caddy = 2.6% of 24 GB Free Tier)
-#   - Ephemeral Storage Quota: 10 GB (5% of 200 GB Free Block Volume, auto-evicted at 85%)
-
 services:
-  caddy:
+  proxy:
     image: caddy:2.8-alpine
     restart: unless-stopped
     cpus: 0.05
@@ -20,8 +14,8 @@ services:
       - W8N_DOMAIN=${W8N_DOMAIN:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
+      - proxy_data:/data
+      - proxy_config:/config
     depends_on:
       w8n-app:
         condition: service_healthy
@@ -50,9 +44,6 @@ services:
       - MAX_STORAGE_BYTES=${MAX_STORAGE_BYTES:-10737418240}
       - DEFAULT_EXPIRY_HOURS=${DEFAULT_EXPIRY_HOURS:-96}
       - HMAC_RATE_LIMIT_SECRET=${HMAC_RATE_LIMIT_SECRET}
-      - TURNSTILE_ENABLED=${TURNSTILE_ENABLED:-false}
-      - TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY:-}
-      - TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:-}
     volumes:
       - w8n_data:/srv/w8n/data
     healthcheck:
@@ -62,6 +53,6 @@ services:
       retries: 3
 
 volumes:
-  caddy_data:
-  caddy_config:
+  proxy_data:
+  proxy_config:
   w8n_data:

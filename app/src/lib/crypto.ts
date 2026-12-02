@@ -1,6 +1,6 @@
-// Genuine WebCrypto AES-256-GCM, PBKDF2-SHA256 & Pre-Encryption Gzip E2EE Engine for w8n
+// Genuine WebCrypto AES-256-GCM, PBKDF2-SHA256 & Pre-Encryption Gzip Engine for w8n
 // Works identically in Browser (window.crypto.subtle + CompressionStream) and Node.js 20+
-// Offloads 100% of compression & encryption CPU from the OCI Always Free VM to the client.
+// Offloads 100% of compression & encryption CPU from the server to the client.
 
 const getSubtle = (): SubtleCrypto => {
   if (typeof globalThis !== 'undefined' && globalThis.crypto?.subtle) {
@@ -59,8 +59,8 @@ export const base64ToBytes = (base64: string): Uint8Array => {
 };
 
 // Pre-Encryption Compression Envelope ("W8NZ" + 1-byte flag)
-// Compressing BEFORE AES-256-GCM is mandatory because encrypted ciphertext is high-entropy
-// and incompressible by HTTP/Caddy gzip.
+// Compressing before encryption is mandatory because encrypted ciphertext is high-entropy
+// and incompressible by HTTP gzip.
 const W8NZ_MAGIC = [0x57, 0x38, 0x4e, 0x5a] as const; // "W8NZ"
 const FLAG_RAW_ESCAPED = 0x00;
 const FLAG_GZIP = 0x01;

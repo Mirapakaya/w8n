@@ -11,7 +11,7 @@ export const whiteboardRouter = express.Router();
 export const secretChatRouter = express.Router();
 export const qrRouter = express.Router();
 
-// 5-10% OCI Free-Tier RAM-safe upload caps
+// RAM-safe upload caps
 const voiceUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 15 * 1024 * 1024 }, // 15 MB max voice memo

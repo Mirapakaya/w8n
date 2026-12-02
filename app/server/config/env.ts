@@ -10,10 +10,7 @@ const booleanFlag = z
     return normalized === 'true' || normalized === '1' || normalized === 'yes';
   });
 
-// Oracle Cloud Always Free Ampere A1 5-10% Budget Defaults:
-// Full Free Tier = 4 OCPU, 24 GB RAM, 200 GB Block Volume.
-// 5-10% Target = 0.25-0.4 OCPU, 1.5 GB RAM (384 MB V8 heap), 10 GB Disk Cap (5% of 200 GB).
-const DEFAULT_5_PERCENT_OCI_STORAGE_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB (5% of 200 GB)
+const DEFAULT_STORAGE_QUOTA_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB
 const DEFAULT_LOW_RAM_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB per upload
 
 const BaseEnvSchema = z.object({
@@ -34,8 +31,8 @@ const BaseEnvSchema = z.object({
     .number()
     .int()
     .min(10 * 1024 * 1024)
-    .max(20 * 1024 * 1024 * 1024) // Hard cap at 20 GB (10% of OCI Free 200 GB)
-    .default(DEFAULT_5_PERCENT_OCI_STORAGE_BYTES),
+    .max(20 * 1024 * 1024 * 1024) // Hard cap at 20 GB
+    .default(DEFAULT_STORAGE_QUOTA_BYTES),
   DEFAULT_EXPIRY_HOURS: z.coerce.number().int().min(1).max(96).default(96),
   TURNSTILE_ENABLED: booleanFlag.default(false),
   TURNSTILE_SITE_KEY: z.string().optional().default(''),

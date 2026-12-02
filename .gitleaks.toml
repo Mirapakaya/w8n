@@ -4,10 +4,10 @@ title = "w8n Secret Scanning Policy"
 useDefault = true
 
 [[rules]]
-id = "telegram-bot-api-token"
-description = "Telegram Bot API Token"
+id = "bot-api-token"
+description = "Bot API Token"
 regex = '''\b[0-9]{8,10}:[A-Za-z0-9_-]{35}\b'''
-tags = ["key", "telegram", "bot"]
+tags = ["key", "bot"]
 
 [[rules]]
 id = "private-key-material"
@@ -16,8 +16,9 @@ regex = '''-----BEGIN (RSA|EC|OPENSSH|DSA|PRIVATE) KEY-----'''
 tags = ["key", "private"]
 
 [allowlist]
-description = "Allowlist for public documentation placeholders"
+description = "Allowlist for build directories"
 paths = [
   '''node_modules/.*''',
-  '''dist/.*'''
+  '''dist/.*''',
+  '''web/build/.*'''
 ]

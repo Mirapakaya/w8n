@@ -1,16 +1,7 @@
 import crypto from 'node:crypto';
 
-/**
- * Typed Relational & Object Storage Adapter Contract for w8n (https://w8n.pw)
- * Owner: Phireox Technologies Pvt Ltd
- *
- * Supports two runtime profiles:
- * 1. Single-Node OCI Always Free Profile (default): SQLite WAL + FilesystemBlobStore
- * 2. Multi-Node / Managed Cloud Profile: PostgreSQL (`DATABASE_URL`) + OCI Object Storage S3-compatible private bucket (`OCI_OBJECT_STORAGE_ENDPOINT`)
- */
-
 export interface ObjectStorageConfig {
-  provider: 'filesystem' | 'oci-object-storage';
+  provider: 'filesystem' | 'object-storage';
   namespace?: string;
   bucketName?: string;
   region?: string;
@@ -35,18 +26,18 @@ export function resolveStorageProfile(
   const hasPostgres = Boolean(
     envRecord.DATABASE_URL && envRecord.DATABASE_URL.startsWith('postgres')
   );
-  const hasOciBucket = Boolean(
-    envRecord.OCI_BUCKET_NAME && envRecord.OCI_NAMESPACE
+  const hasBucket = Boolean(
+    envRecord.STORAGE_BUCKET_NAME && envRecord.STORAGE_NAMESPACE
   );
 
   return {
     dbEngine: hasPostgres ? 'postgresql' : 'sqlite-wal',
     objectStore: {
-      provider: hasOciBucket ? 'oci-object-storage' : 'filesystem',
-      namespace: envRecord.OCI_NAMESPACE,
-      bucketName: envRecord.OCI_BUCKET_NAME,
-      region: envRecord.OCI_REGION || 'ap-mumbai-1',
-      endpoint: envRecord.OCI_OBJECT_STORAGE_ENDPOINT,
+      provider: hasBucket ? 'object-storage' : 'filesystem',
+      namespace: envRecord.STORAGE_NAMESPACE,
+      bucketName: envRecord.STORAGE_BUCKET_NAME,
+      region: envRecord.STORAGE_REGION || 'ap-south-1',
+      endpoint: envRecord.STORAGE_ENDPOINT,
       maxUploadBytes: Number(envRecord.MAX_UPLOAD_BYTES || 25 * 1024 * 1024),
       maxStorageBytes: Number(
         envRecord.MAX_STORAGE_BYTES || 10 * 1024 * 1024 * 1024
@@ -55,10 +46,6 @@ export function resolveStorageProfile(
   };
 }
 
-/**
- * Generates an HMAC-SHA256 pre-authenticated download token for private object access
- * without exposing raw OCI Object Storage bucket URLs publicly.
- */
 export function createSignedObjectDescriptor(
   objectKey: string,
   bucket: string,

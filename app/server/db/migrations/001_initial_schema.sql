@@ -35,7 +35,7 @@ CREATE INDEX IF NOT EXISTS idx_w8n_ghost_notes_expires
 CREATE TABLE IF NOT EXISTS w8n_blob_objects (
   blob_key VARCHAR(160) PRIMARY KEY,
   namespace VARCHAR(64) NOT NULL,
-  storage_backend VARCHAR(32) NOT NULL DEFAULT 'filesystem', -- 'filesystem' | 'oci_object_storage'
+  storage_backend VARCHAR(32) NOT NULL DEFAULT 'filesystem', -- 'filesystem' | 'object_storage'
   object_uri TEXT NOT NULL,
   mime_type VARCHAR(128) NOT NULL DEFAULT 'application/octet-stream',
   byte_size BIGINT NOT NULL,

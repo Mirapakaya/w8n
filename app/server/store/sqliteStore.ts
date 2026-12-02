@@ -36,7 +36,7 @@ export class SqliteStore implements Store {
 
     this.blobStore = blobStore;
     this.db = new DatabaseSync(dbPath);
-    // Low-RAM & Disk-Reclaim PRAGMAs tuned for 5-10% of Oracle Cloud Always Free Ampere A1:
+    // Low-RAM & Disk-Reclaim SQLite PRAGMAs:
     // - cache_size = -12000 (12 MB max page cache in RAM)
     // - mmap_size = 33554432 (32 MB mmap cap)
     // - journal_size_limit = 16777216 (16 MB max WAL journal)

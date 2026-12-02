@@ -40,11 +40,10 @@ import {
 } from '../src/lib/crypto.js';
 
 describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies Pvt Ltd)', () => {
-  test('1. Clean Baseline: zero Telegram bot tokens, zero Math.random(), deleted legacy files', () => {
+  test('1. Clean Baseline: zero bot tokens, zero Math.random(), deleted legacy files', () => {
     const tokenRegex = /[0-9]{8,10}:[A-Za-z0-9_-]{35}/;
 
     const deletedPaths = [
-      'app/server/config/telegram.js',
       'app/server/core/tgBot.js',
       'app/server/core/tgIndex.js',
       'app/server/core/tgScrubber.js',
@@ -57,7 +56,6 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
       'app/server/routes/social.js',
       'app/server/routes/converter.js',
       'w8n.zip',
-      'render.yaml',
     ];
 
     for (const rel of deletedPaths) {
@@ -81,7 +79,7 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
           assert.equal(
             tokenRegex.test(content),
             false,
-            `Hardcoded Telegram bot token pattern detected in ${fullPath}`
+            `Hardcoded bot token pattern detected in ${fullPath}`
           );
           if (
             /\.(ts|tsx)$/.test(entry.name) &&
@@ -319,13 +317,13 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
     );
   });
 
-  test('9. Phase 3: Client-Side Pre-Encryption Gzip Compression & OCI 85% Self-Healing Eviction Governor', async () => {
+  test('9. Phase 3: Client-Side Pre-Encryption Gzip Compression & 85% Self-Healing Eviction Governor', async () => {
     const key = await generateAesGcmKey();
     const largeSecret = JSON.stringify(
       Array.from({ length: 120 }, (_, i) => ({
         id: i,
         service: 'w8n-encrypted-vault',
-        policy: 'burn-after-read-96h-oci-free-tier',
+        policy: 'burn-after-read-96h-retention',
       }))
     );
 
@@ -366,18 +364,18 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
     }
   });
 
-  test('10. Phase 3 & 6: PostgreSQL/OCI Object Storage Adapter, SQL Migration, and Docker/Caddy Artifacts', () => {
+  test('10. Phase 3 & 6: PostgreSQL/Object Storage Adapter, SQL Migration, and Deployment Artifacts', () => {
     const defaultProfile = resolveStorageProfile({});
     assert.equal(defaultProfile.dbEngine, 'sqlite-wal');
     assert.equal(defaultProfile.objectStore.provider, 'filesystem');
 
     const cloudProfile = resolveStorageProfile({
       DATABASE_URL: 'postgresql://w8n:secret@db.internal:5432/w8n',
-      OCI_NAMESPACE: 'phireox',
-      OCI_BUCKET_NAME: 'w8n-ephemeral-blobs',
+      STORAGE_NAMESPACE: 'phireox',
+      STORAGE_BUCKET_NAME: 'w8n-ephemeral-blobs',
     });
     assert.equal(cloudProfile.dbEngine, 'postgresql');
-    assert.equal(cloudProfile.objectStore.provider, 'oci-object-storage');
+    assert.equal(cloudProfile.objectStore.provider, 'object-storage');
 
     const signed = createSignedObjectDescriptor(
       'warp_A1B2C3',

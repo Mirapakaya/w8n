@@ -18,7 +18,7 @@ export class FilesystemBlobStore {
 
   constructor(
     blobDir: string,
-    maxStorageBytes: number = 10 * 1024 * 1024 * 1024 // 10 GB (5% of OCI Free 200 GB)
+    maxStorageBytes: number = 10 * 1024 * 1024 * 1024 // 10 GB
   ) {
     this.blobDir = path.resolve(blobDir);
     this.maxStorageBytes = maxStorageBytes;
@@ -82,7 +82,7 @@ export class FilesystemBlobStore {
   }
 
   /**
-   * OCI 5-10% Free-Tier Self-Healing Eviction Governor:
+   * Self-Healing Eviction Governor:
    * When total bytes + incoming bytes exceeds 85% of the storage budget,
    * evicts nearest-to-expiry ephemeral blobs until usage drops below 75%.
    */
