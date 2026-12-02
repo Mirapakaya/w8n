@@ -1,17 +1,23 @@
-import { a as attr, s as store_get, u as unsubscribe_stores, d as bind_props, e as escape_html, c as attr_class, b as stringify, h as slot, p as prevent_snippet_stringification, k as derived, m as store_set, n as head } from "../../chunks/index2.js";
+import { a as attr, s as store_get, u as unsubscribe_stores, d as bind_props, e as escape_html, c as attr_class, p as prevent_snippet_stringification, k as derived, m as store_set, n as head } from "../../chunks/index2.js";
 import { t } from "../../chunks/translations.js";
-import { X, o as onDestroy, L as Loader_2, t as tick } from "../../chunks/loader-2.js";
-import "../../chunks/client.js";
-import { d as dialogs } from "../../chunks/dialogs.js";
-import { w as writable } from "../../chunks/index.js";
-import { F as FILENAME } from "../../chunks/constants.js";
+import { b as browser } from "../../chunks/false.js";
 import { s as settings } from "../../chunks/settings.js";
+import { w as writable } from "../../chunks/index.js";
+import { d as dialogs, c as createDialog } from "../../chunks/dialogs.js";
+import { c as createSecretKeyString, e as encryptBytesWithKey, a as encryptStringWithKey, d as decryptBytesWithKey, b as decryptStringWithKey } from "../../chunks/crypto.js";
+import { u as uploadEncryptedShareFiles, s as shortenUrl, c as createGhostNote, e as expiryToHours, g as getShareMeta, d as downloadShareBytes, r as readGhostNote } from "../../chunks/api.js";
+import { o as onDestroy, t as tick } from "../../chunks/index-server.js";
+import "../../chunks/client.js";
+import { F as FILENAME } from "../../chunks/constants.js";
+import { X, L as Loader_2 } from "../../chunks/loader-2.js";
 import { p as push_element, a as pop_element } from "../../chunks/Icon.js";
 import { f as fallback } from "../../chunks/utils2.js";
-import { S as Switcher, a as SettingsButton } from "../../chunks/SettingsButton.js";
+import { S as Switcher } from "../../chunks/Switcher.js";
 import { L as Link } from "../../chunks/link.js";
+import { A as ActionButton } from "../../chunks/ActionButton.js";
+import { S as SettingsButton } from "../../chunks/SettingsButton.js";
 import { F as Flame } from "../../chunks/flame.js";
-import { U as Upload } from "../../chunks/upload.js";
+import { U as Upload, D as DropReceiver } from "../../chunks/DropReceiver.js";
 import { M as Mascot } from "../../chunks/Mascot.js";
 const link = writable("");
 const downloadButtonState = writable("idle");
@@ -126,28 +132,6 @@ function OmniboxIcon($$renderer, $$props) {
   );
 }
 OmniboxIcon.render = function() {
-  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
-};
-ActionButton[FILENAME] = "src/components/buttons/ActionButton.svelte";
-function ActionButton($$renderer, $$props) {
-  $$renderer.component(
-    ($$renderer2) => {
-      let id = $$props["id"];
-      let click = fallback($$props["click"], () => {
-        alert("no function assigned");
-      });
-      $$renderer2.push(`<button${attr("id", `button-${stringify(id)}`)} class="button">`);
-      push_element($$renderer2, "button", 8, 0);
-      $$renderer2.push(`<!--[-->`);
-      slot($$renderer2, $$props, "default", {});
-      $$renderer2.push(`<!--]--></button>`);
-      pop_element();
-      bind_props($$props, { id, click });
-    },
-    ActionButton
-  );
-}
-ActionButton.render = function() {
   throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
 };
 Clipboard[FILENAME] = "src/components/icons/Clipboard.svelte";
@@ -379,33 +363,252 @@ function _page($$renderer, $$props) {
   $$renderer.component(
     ($$renderer2) => {
       var $$store_subs;
-      head("1uha8ag", $$renderer2, ($$renderer3) => {
-        $$renderer3.push(`<meta property="og:title"${attr("content", store_get($$store_subs ??= {}, "$t", t)("general.w8n"))}/>`);
-        push_element($$renderer3, "meta", 9, 4);
-        pop_element();
-        $$renderer3.title(($$renderer4) => {
-          $$renderer4.push(`<title>${escape_html(store_get($$store_subs ??= {}, "$t", t)("general.w8n"))}</title>`);
+      let mood = "smile";
+      let dropFiles = void 0;
+      let draggedOver = false;
+      const showErrorDialog = (message) => {
+        mood = "error";
+        createDialog({
+          id: "share-error",
+          type: "small",
+          mascot: "error",
+          bodyText: message,
+          buttons: [
+            {
+              text: store_get($$store_subs ??= {}, "$t", t)("button.gotit"),
+              main: true,
+              action: () => {
+                mood = "smile";
+              }
+            }
+          ]
         });
-      });
-      $$renderer2.push(`<div id="w8n-share-container" class="center-column-container svelte-1uha8ag">`);
-      push_element($$renderer2, "div", 12, 0);
-      $$renderer2.push(`<main id="w8n-share" tabindex="-1" data-first-focus="" class="svelte-1uha8ag">`);
-      push_element($$renderer2, "main", 13, 4);
-      Mascot($$renderer2, { mood: "smile" });
-      $$renderer2.push(`<!----> `);
-      Omnibox($$renderer2, {});
-      $$renderer2.push(`<!----></main>`);
-      pop_element();
-      $$renderer2.push(` <div id="terms-note" class="svelte-1uha8ag">`);
-      push_element($$renderer2, "div", 21, 4);
-      $$renderer2.push(`${escape_html(store_get($$store_subs ??= {}, "$t", t)("save.terms.note.agreement"))} <a href="/about/terms">`);
-      push_element($$renderer2, "a", 23, 8);
-      $$renderer2.push(`${escape_html(store_get($$store_subs ??= {}, "$t", t)("save.terms.note.link"))}</a>`);
-      pop_element();
-      $$renderer2.push(`</div>`);
-      pop_element();
-      $$renderer2.push(`</div>`);
-      pop_element();
+      };
+      const uploadFilesList = async (fileList) => {
+        const items = Array.from(fileList);
+        if (items.length === 0) return;
+        mood = "think";
+        try {
+          const secretKey = await createSecretKeyString();
+          const fileFile = items[0];
+          const rawBuf = new Uint8Array(await fileFile.arrayBuffer());
+          const enc = await encryptBytesWithKey(rawBuf, secretKey);
+          const cipherBlob = new Blob([enc.ciphertextBytes], { type: fileFile.type || "application/octet-stream" });
+          const res = await uploadEncryptedShareFiles({
+            files: [{ blob: cipherBlob, name: fileFile.name }],
+            encrypted: true,
+            iv: enc.iv
+          });
+          const origin = browser ? window.location.origin : "https://w8n.pw";
+          const shareUrl = `${origin}/#share=${res.code}.${secretKey}`;
+          mood = "done";
+          createDialog({
+            id: `share-ready-${res.code}`,
+            type: "saving",
+            url: shareUrl,
+            bodyText: `${res.fileName} (${res.code})`
+          });
+        } catch (err) {
+          showErrorDialog(err instanceof Error ? err.message : store_get($$store_subs ??= {}, "$t", t)("error.general"));
+        }
+      };
+      const handleDropFiles = () => {
+        if (dropFiles && dropFiles.length > 0) {
+          uploadFilesList(dropFiles);
+        }
+      };
+      const handlePickFileClick = () => {
+      };
+      const unlockShareToken = async (code, secretKey) => {
+        mood = "think";
+        try {
+          const meta = await getShareMeta(code);
+          const rawBytes = await downloadShareBytes(code);
+          let outBytes = rawBytes;
+          if (meta.encrypted && meta.iv) {
+            if (!secretKey) {
+              throw new Error("missing decryption key in share link (expected CODE.KEY)");
+            }
+            outBytes = await decryptBytesWithKey(rawBytes, meta.iv, secretKey);
+          }
+          const decryptedFile = new File([outBytes], meta.fileName || `w8n_${code}`, { type: meta.mimeType || "application/octet-stream" });
+          mood = "done";
+          store_set(link, "");
+          createDialog({
+            id: `share-download-${code}`,
+            type: "saving",
+            file: decryptedFile,
+            bodyText: `${meta.fileName} (${Math.max(1, Math.round(outBytes.byteLength / 1024))} KB)`
+          });
+        } catch (err) {
+          showErrorDialog(err instanceof Error ? err.message : store_get($$store_subs ??= {}, "$t", t)("error.general"));
+        }
+      };
+      const unlockNoteToken = async (code, secretKey) => {
+        mood = "think";
+        try {
+          const note = await readGhostNote(code);
+          const plain = await decryptStringWithKey(note.ciphertext, note.iv, secretKey);
+          mood = "done";
+          store_set(link, "");
+          createDialog({
+            id: `note-read-${code}`,
+            type: "small",
+            mascot: "done",
+            title: `note ${code}`,
+            bodyText: plain,
+            bodySubText: note.burned ? "this note has been burned from the server" : `${note.readsLeft} reads remaining`,
+            buttons: [
+              {
+                text: store_get($$store_subs ??= {}, "$t", t)("button.copy"),
+                main: false,
+                action: async () => {
+                  if (browser && navigator.clipboard) ;
+                }
+              },
+              {
+                text: store_get($$store_subs ??= {}, "$t", t)("button.done"),
+                main: true,
+                action: () => {
+                }
+              }
+            ]
+          });
+        } catch (err) {
+          showErrorDialog(err instanceof Error ? err.message : store_get($$store_subs ??= {}, "$t", t)("error.general"));
+        }
+      };
+      const handleOmniboxSubmit = async (rawInput) => {
+        const input = (rawInput || "").trim();
+        if (!input) return;
+        const shareMatch = input.match(/(?:share=|share:)([A-Za-z0-9_-]{4,12})(?:\.([A-Za-z0-9_-]+))?/i);
+        if (shareMatch) {
+          await unlockShareToken(shareMatch[1], shareMatch[2]);
+          return;
+        }
+        const noteMatch = input.match(/(?:note=|note:|\/notes#)([A-Za-z0-9_-]{6,12})\.([A-Za-z0-9_-]+)/i);
+        if (noteMatch) {
+          await unlockNoteToken(noteMatch[1], noteMatch[2]);
+          return;
+        }
+        const dotTokenMatch = input.match(/^([A-Za-z0-9]{6,8})\.([A-Za-z0-9_-]{20,})$/);
+        if (dotTokenMatch) {
+          const codePart = dotTokenMatch[1];
+          const keyPart = dotTokenMatch[2];
+          if (codePart.length === 6) {
+            await unlockShareToken(codePart, keyPart);
+          } else {
+            await unlockNoteToken(codePart, keyPart);
+          }
+          return;
+        }
+        if (/^[A-Za-z0-9]{6}$/.test(input)) {
+          await unlockShareToken(input.toUpperCase());
+          return;
+        }
+        if (/^https?:\/\/\S+$/i.test(input)) {
+          mood = "think";
+          try {
+            const res = await shortenUrl(input);
+            mood = "done";
+            store_set(link, "");
+            createDialog({
+              id: `short-url-${res.slug}`,
+              type: "saving",
+              url: res.shortUrl,
+              bodyText: `${res.slug} -> ${res.targetUrl}`
+            });
+          } catch (err) {
+            showErrorDialog(err instanceof Error ? err.message : store_get($$store_subs ??= {}, "$t", t)("error.general"));
+          }
+          return;
+        }
+        mood = "think";
+        try {
+          const secretKey = await createSecretKeyString();
+          const enc = await encryptStringWithKey(input, secretKey);
+          const res = await createGhostNote({
+            ciphertext: enc.ciphertext,
+            iv: enc.iv,
+            burnAfterRead: store_get($$store_subs ??= {}, "$settings", settings).save.burnAfterReading,
+            ttlHours: expiryToHours(store_get($$store_subs ??= {}, "$settings", settings).save.defaultExpiry)
+          });
+          const origin = browser ? window.location.origin : "https://w8n.pw";
+          const noteUrl = `${origin}/notes#${res.code}.${secretKey}`;
+          mood = "done";
+          store_set(link, "");
+          createDialog({
+            id: `note-created-${res.code}`,
+            type: "saving",
+            url: noteUrl,
+            bodyText: `note code: ${res.code}.${secretKey}`
+          });
+        } catch (err) {
+          showErrorDialog(err instanceof Error ? err.message : store_get($$store_subs ??= {}, "$t", t)("error.general"));
+        }
+      };
+      let $$settled = true;
+      let $$inner_renderer;
+      function $$render_inner($$renderer3) {
+        head("1uha8ag", $$renderer3, ($$renderer4) => {
+          $$renderer4.push(`<meta property="og:title"${attr("content", store_get($$store_subs ??= {}, "$t", t)("general.w8n"))}/>`);
+          push_element($$renderer4, "meta", 227, 4);
+          pop_element();
+          $$renderer4.title(($$renderer5) => {
+            $$renderer5.push(`<title>${escape_html(store_get($$store_subs ??= {}, "$t", t)("general.w8n"))}</title>`);
+          });
+        });
+        $$renderer3.push(`<input type="file" class="hidden-file-picker svelte-1uha8ag" aria-hidden="true" tabindex="-1"/>`);
+        push_element($$renderer3, "input", 230, 0);
+        pop_element();
+        $$renderer3.push(` `);
+        DropReceiver($$renderer3, {
+          id: "w8n-share-container",
+          onDrop: handleDropFiles,
+          get files() {
+            return dropFiles;
+          },
+          set files($$value) {
+            dropFiles = $$value;
+            $$settled = false;
+          },
+          get draggedOver() {
+            return draggedOver;
+          },
+          set draggedOver($$value) {
+            draggedOver = $$value;
+            $$settled = false;
+          },
+          children: prevent_snippet_stringification(($$renderer4) => {
+            $$renderer4.push(`<main id="w8n-share" tabindex="-1" data-first-focus="" class="svelte-1uha8ag">`);
+            push_element($$renderer4, "main", 245, 4);
+            Mascot($$renderer4, { mood });
+            $$renderer4.push(`<!----> `);
+            Omnibox($$renderer4, {
+              onSubmit: handleOmniboxSubmit,
+              onPickFile: handlePickFileClick
+            });
+            $$renderer4.push(`<!----></main>`);
+            pop_element();
+            $$renderer4.push(` <div id="terms-note" class="svelte-1uha8ag">`);
+            push_element($$renderer4, "div", 252, 4);
+            $$renderer4.push(`${escape_html(store_get($$store_subs ??= {}, "$t", t)("save.terms.note.agreement"))} <a href="/about/terms">`);
+            push_element($$renderer4, "a", 254, 8);
+            $$renderer4.push(`${escape_html(store_get($$store_subs ??= {}, "$t", t)("save.terms.note.link"))}</a>`);
+            pop_element();
+            $$renderer4.push(`</div>`);
+            pop_element();
+          }),
+          $$slots: { default: true }
+        });
+        $$renderer3.push(`<!---->`);
+      }
+      do {
+        $$settled = true;
+        $$inner_renderer = $$renderer2.copy();
+        $$render_inner($$inner_renderer);
+      } while (!$$settled);
+      $$renderer2.subsume($$inner_renderer);
       if ($$store_subs) unsubscribe_stores($$store_subs);
     },
     _page

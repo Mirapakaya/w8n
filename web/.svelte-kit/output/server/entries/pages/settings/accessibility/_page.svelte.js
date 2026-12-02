@@ -9,7 +9,7 @@ import { f as fallback } from "../../../../chunks/utils2.js";
 import { p as push_element, a as pop_element, I as Icon } from "../../../../chunks/Icon.js";
 import { F as FILENAME } from "../../../../chunks/constants.js";
 import { F as File_import } from "../../../../chunks/file-import.js";
-import { b as clearQueue, d as clearFileStorage } from "../../../../chunks/queue2.js";
+import { e as clearQueue, g as clearFileStorage } from "../../../../chunks/queue2.js";
 function validateTypes(input, reference = defaultSettings) {
   if (typeof input === "undefined")
     return true;

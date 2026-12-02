@@ -106,5 +106,6 @@ export {
   Repeat as R,
   createRemuxPipeline as c,
   getProgress as g,
+  openQueuePopover as o,
   queueVisible as q
 };

@@ -2,7 +2,8 @@ import { f as sanitize_props, g as spread_props, p as prevent_snippet_stringific
 import { s as settings } from "../../../../chunks/settings.js";
 import { t as themeOptions, e as expiryOptions, S as SettingsToggle } from "../../../../chunks/SettingsToggle.js";
 import { t, a as locales } from "../../../../chunks/translations.js";
-import { S as Switcher, a as SettingsButton } from "../../../../chunks/SettingsButton.js";
+import { S as Switcher } from "../../../../chunks/Switcher.js";
+import { S as SettingsButton } from "../../../../chunks/SettingsButton.js";
 import { S as SettingsCategory } from "../../../../chunks/SettingsCategory.js";
 import { f as fallback } from "../../../../chunks/utils2.js";
 import { F as FILENAME } from "../../../../chunks/constants.js";

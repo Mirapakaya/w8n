@@ -1,0 +1,11 @@
+import { o as ssr_context } from "./index2.js";
+function onDestroy(fn) {
+  /** @type {SSRContext} */
+  ssr_context.r.on_destroy(fn);
+}
+async function tick() {
+}
+export {
+  onDestroy as o,
+  tick as t
+};

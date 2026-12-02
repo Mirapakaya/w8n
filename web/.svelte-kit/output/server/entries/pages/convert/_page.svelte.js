@@ -1,11 +1,14 @@
-import { c as attr_class, e as escape_html, s as store_get, u as unsubscribe_stores, d as bind_props, k as derived, a as attr, f as sanitize_props, g as spread_props, p as prevent_snippet_stringification, h as slot, n as head, b as stringify } from "../../../chunks/index2.js";
+import { c as attr_class, e as escape_html, s as store_get, u as unsubscribe_stores, d as bind_props, k as derived, f as sanitize_props, g as spread_props, p as prevent_snippet_stringification, h as slot, n as head, a as attr, b as stringify } from "../../../chunks/index2.js";
 import { t } from "../../../chunks/translations.js";
-import { R as Repeat, c as createRemuxPipeline } from "../../../chunks/queue.js";
+import { u as uuid, a as addItem, i as itemRunning, b as itemDone, d as itemError } from "../../../chunks/queue2.js";
+import { F as FILENAME } from "../../../chunks/constants.js";
+import "../../../chunks/settings.js";
+import { R as Repeat, c as createRemuxPipeline, o as openQueuePopover } from "../../../chunks/queue.js";
+import { S as Switcher } from "../../../chunks/Switcher.js";
 import { M as Mascot } from "../../../chunks/Mascot.js";
 import { F as File_import } from "../../../chunks/file-import.js";
-import { U as Upload } from "../../../chunks/upload.js";
+import { U as Upload, D as DropReceiver } from "../../../chunks/DropReceiver.js";
 import { p as push_element, a as pop_element, I as Icon } from "../../../chunks/Icon.js";
-import { F as FILENAME } from "../../../chunks/constants.js";
 import { B as BulletExplain } from "../../../chunks/BulletExplain.js";
 FileReceiver[FILENAME] = "src/components/misc/FileReceiver.svelte";
 function FileReceiver($$renderer, $$props) {
@@ -77,24 +80,6 @@ function FileReceiver($$renderer, $$props) {
   );
 }
 FileReceiver.render = function() {
-  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
-};
-DropReceiver[FILENAME] = "src/components/misc/DropReceiver.svelte";
-function DropReceiver($$renderer, $$props) {
-  $$renderer.component(
-    ($$renderer2) => {
-      let { id, draggedOver = false, files = void 0, onDrop, children } = $$props;
-      $$renderer2.push(`<div${attr("id", id)} role="region">`);
-      push_element($$renderer2, "div", 18, 0);
-      children?.($$renderer2);
-      $$renderer2.push(`<!----></div>`);
-      pop_element();
-      bind_props($$props, { draggedOver, files });
-    },
-    DropReceiver
-  );
-}
-DropReceiver.render = function() {
   throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
 };
 Device_laptop[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/device-laptop.svelte";
@@ -209,11 +194,52 @@ function _page($$renderer, $$props) {
       ];
       let files = void 0;
       let draggedOver = false;
+      let imageTarget = "webp";
+      const convertImageLocally = async (file) => {
+        const id = uuid();
+        const workerId = uuid();
+        const ext = imageTarget;
+        const mime = `image/${imageTarget}`;
+        const baseName = file.name.replace(/\.[^.]+$/, "");
+        const outName = `${baseName}.${ext}`;
+        addItem({
+          id,
+          state: "waiting",
+          pipeline: [],
+          filename: outName,
+          mimeType: mime,
+          mediaType: "image"
+        });
+        openQueuePopover();
+        itemRunning(id);
+        try {
+          const bitmap = await createImageBitmap(file);
+          const canvas = document.createElement("canvas");
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            throw new Error("canvas 2d context unavailable");
+          }
+          ctx.drawImage(bitmap, 0, 0);
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.92));
+          if (!blob) {
+            throw new Error("image encode failed");
+          }
+          const resultFile = new File([blob], outName, { type: mime });
+          itemDone(id, resultFile);
+        } catch {
+          itemError(id, workerId, "error.remux");
+        }
+      };
       const handleFiles = () => {
         if (!files) return;
         for (let i = 0; i < files.length; i++) {
           const file = files.item(i);
-          if (file) {
+          if (!file) continue;
+          if (file.type.startsWith("image/")) {
+            convertImageLocally(file);
+          } else {
             createRemuxPipeline(file);
           }
         }
@@ -223,7 +249,7 @@ function _page($$renderer, $$props) {
       function $$render_inner($$renderer3) {
         head("1q07roo", $$renderer3, ($$renderer4) => {
           $$renderer4.push(`<meta property="og:title"${attr("content", `${stringify(store_get($$store_subs ??= {}, "$t", t)("tabs.convert"))} ~ ${stringify(store_get($$store_subs ??= {}, "$t", t)("general.w8n"))}`)}/>`);
-          push_element($$renderer4, "meta", 62, 4);
+          push_element($$renderer4, "meta", 111, 4);
           pop_element();
           $$renderer4.title(($$renderer5) => {
             $$renderer5.push(`<title>${escape_html(store_get($$store_subs ??= {}, "$t", t)("tabs.convert"))} ~ ${escape_html(store_get($$store_subs ??= {}, "$t", t)("general.w8n"))}</title>`);
@@ -248,7 +274,7 @@ function _page($$renderer, $$props) {
           },
           children: prevent_snippet_stringification(($$renderer4) => {
             $$renderer4.push(`<main id="convert-main-content" tabindex="-1" data-first-focus="" class="svelte-1q07roo">`);
-            push_element($$renderer4, "main", 74, 4);
+            push_element($$renderer4, "main", 123, 4);
             FileReceiver($$renderer4, {
               acceptTypes: validTypes,
               acceptExtensions: validExtensions,
@@ -268,8 +294,34 @@ function _page($$renderer, $$props) {
                 $$settled = false;
               }
             });
-            $$renderer4.push(`<!----> <div class="explainer svelte-1q07roo">`);
-            push_element($$renderer4, "div", 83, 8);
+            $$renderer4.push(`<!----> <div class="format-bar svelte-1q07roo">`);
+            push_element($$renderer4, "div", 132, 8);
+            $$renderer4.push(`<span class="subtext">`);
+            push_element($$renderer4, "span", 133, 12);
+            $$renderer4.push(`image output format:</span>`);
+            pop_element();
+            $$renderer4.push(` `);
+            Switcher($$renderer4, {
+              children: prevent_snippet_stringification(($$renderer5) => {
+                $$renderer5.push(`<button${attr_class("button", void 0, { "active": imageTarget === "webp" })}>`);
+                push_element($$renderer5, "button", 135, 16);
+                $$renderer5.push(`webp</button>`);
+                pop_element();
+                $$renderer5.push(` <button${attr_class("button", void 0, { "active": imageTarget === "png" })}>`);
+                push_element($$renderer5, "button", 145, 16);
+                $$renderer5.push(`png</button>`);
+                pop_element();
+                $$renderer5.push(` <button${attr_class("button", void 0, { "active": imageTarget === "jpeg" })}>`);
+                push_element($$renderer5, "button", 155, 16);
+                $$renderer5.push(`jpg</button>`);
+                pop_element();
+              }),
+              $$slots: { default: true }
+            });
+            $$renderer4.push(`<!----></div>`);
+            pop_element();
+            $$renderer4.push(` <div class="explainer svelte-1q07roo">`);
+            push_element($$renderer4, "div", 168, 8);
             BulletExplain($$renderer4, {
               title: store_get($$store_subs ??= {}, "$t", t)("remux.bullet.purpose.title"),
               description: store_get($$store_subs ??= {}, "$t", t)("remux.bullet.purpose.description"),

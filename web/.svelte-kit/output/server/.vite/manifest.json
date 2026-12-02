@@ -165,6 +165,16 @@
       "_constants.js"
     ]
   },
+  "_ActionButton.js": {
+    "file": "chunks/ActionButton.js",
+    "name": "ActionButton",
+    "imports": [
+      "_index2.js",
+      "_utils2.js",
+      "_Icon.js",
+      "_constants.js"
+    ]
+  },
   "_BulletExplain.BbML9Zgq.css": {
     "file": "_app/immutable/assets/BulletExplain.BbML9Zgq.css",
     "src": "_BulletExplain.BbML9Zgq.css"
@@ -179,6 +189,15 @@
     ],
     "css": [
       "_app/immutable/assets/BulletExplain.BbML9Zgq.css"
+    ]
+  },
+  "_DropReceiver.js": {
+    "file": "chunks/DropReceiver.js",
+    "name": "DropReceiver",
+    "imports": [
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js"
     ]
   },
   "_Icon.js": {
@@ -243,6 +262,7 @@
       "_translations.js",
       "_dialogs.js",
       "_link.js",
+      "_copy.js",
       "_utils2.js"
     ],
     "css": [
@@ -254,18 +274,10 @@
     "name": "SettingsButton",
     "imports": [
       "_index2.js",
-      "_utils2.js",
-      "_Icon.js",
       "_constants.js",
-      "_settings.js"
-    ],
-    "css": [
-      "_app/immutable/assets/SettingsButton.kmzPie3M.css"
+      "_settings.js",
+      "_Icon.js"
     ]
-  },
-  "_SettingsButton.kmzPie3M.css": {
-    "file": "_app/immutable/assets/SettingsButton.kmzPie3M.css",
-    "src": "_SettingsButton.kmzPie3M.css"
   },
   "_SettingsCategory.DZuXRpv9.css": {
     "file": "_app/immutable/assets/SettingsCategory.DZuXRpv9.css",
@@ -304,6 +316,31 @@
       "_app/immutable/assets/SettingsToggle.Cfp8aGHJ.css"
     ]
   },
+  "_Switcher.js": {
+    "file": "chunks/Switcher.js",
+    "name": "Switcher",
+    "imports": [
+      "_index2.js",
+      "_utils2.js",
+      "_Icon.js",
+      "_constants.js"
+    ],
+    "css": [
+      "_app/immutable/assets/Switcher.kmzPie3M.css"
+    ]
+  },
+  "_Switcher.kmzPie3M.css": {
+    "file": "_app/immutable/assets/Switcher.kmzPie3M.css",
+    "src": "_Switcher.kmzPie3M.css"
+  },
+  "_api.js": {
+    "file": "chunks/api.js",
+    "name": "api",
+    "imports": [
+      "_index.js",
+      "_settings.js"
+    ]
+  },
   "_client.js": {
     "file": "chunks/client.js",
     "name": "client",
@@ -317,6 +354,28 @@
   "_constants.js": {
     "file": "chunks/constants.js",
     "name": "constants"
+  },
+  "_copy.js": {
+    "file": "chunks/copy.js",
+    "name": "copy",
+    "imports": [
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js"
+    ]
+  },
+  "_crypto.js": {
+    "file": "chunks/crypto.js",
+    "name": "crypto"
+  },
+  "_device-desktop.js": {
+    "file": "chunks/device-desktop.js",
+    "name": "device-desktop",
+    "imports": [
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js"
+    ]
   },
   "_device.js": {
     "file": "chunks/device.js",
@@ -340,6 +399,15 @@
       "_dialogs.js"
     ]
   },
+  "_download2.js": {
+    "file": "chunks/download2.js",
+    "name": "download",
+    "imports": [
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js"
+    ]
+  },
   "_env.js": {
     "file": "chunks/env.js",
     "name": "env"
@@ -347,6 +415,10 @@
   "_exports.js": {
     "file": "chunks/exports.js",
     "name": "exports"
+  },
+  "_false.js": {
+    "file": "chunks/false.js",
+    "name": "false"
   },
   "_file-import.js": {
     "file": "chunks/file-import.js",
@@ -374,6 +446,13 @@
   "_i18n_languages.json.js": {
     "file": "chunks/i18n_languages.json.js",
     "name": "i18n_languages.json"
+  },
+  "_index-server.js": {
+    "file": "chunks/index-server.js",
+    "name": "index-server",
+    "imports": [
+      "_index2.js"
+    ]
   },
   "_index.js": {
     "file": "chunks/index.js",
@@ -458,6 +537,15 @@
       "_constants.js"
     ]
   },
+  "_microphone.js": {
+    "file": "chunks/microphone.js",
+    "name": "microphone",
+    "imports": [
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js"
+    ]
+  },
   "_notes.js": {
     "file": "chunks/notes.js",
     "name": "notes",
@@ -489,6 +577,15 @@
       "_device.js"
     ]
   },
+  "_refresh.js": {
+    "file": "chunks/refresh.js",
+    "name": "refresh",
+    "imports": [
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js"
+    ]
+  },
   "_root.js": {
     "file": "chunks/root.js",
     "name": "root",
@@ -496,6 +593,15 @@
       "_utils2.js",
       "_constants.js",
       "_index2.js"
+    ]
+  },
+  "_send.js": {
+    "file": "chunks/send.js",
+    "name": "send",
+    "imports": [
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js"
     ]
   },
   "_settings.js": {
@@ -547,9 +653,9 @@
       "_i18n_en.js"
     ]
   },
-  "_upload.js": {
-    "file": "chunks/upload.js",
-    "name": "upload",
+  "_trash.js": {
+    "file": "chunks/trash.js",
+    "name": "trash",
     "imports": [
       "_index2.js",
       "_Icon.js",
@@ -573,6 +679,15 @@
   "_utils3.js": {
     "file": "chunks/utils3.js",
     "name": "utils"
+  },
+  "_video.js": {
+    "file": "chunks/video.js",
+    "name": "video",
+    "imports": [
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js"
+    ]
   },
   "i18n/en/about/credits.md": {
     "file": "chunks/credits.js",
@@ -652,6 +767,7 @@
     "imports": [
       "_index2.js",
       "_stores.js",
+      "_false.js",
       "_client.js",
       "_env.js",
       "_locale.js",
@@ -668,10 +784,12 @@
       "_queue.js",
       "_dialogs.js",
       "_Mascot.js",
-      "_loader-2.js",
+      "_index-server.js",
       "_download.js",
       "_SectionHeading.js",
-      "_queue2.js"
+      "_queue2.js",
+      "_loader-2.js",
+      "_download2.js"
     ],
     "css": [
       "_app/immutable/assets/_layout.BbzOMCb0.css"
@@ -726,22 +844,28 @@
     "imports": [
       "_index2.js",
       "_translations.js",
-      "_loader-2.js",
-      "_client.js",
-      "_dialogs.js",
-      "_index.js",
-      "_constants.js",
+      "_false.js",
       "_settings.js",
+      "_index.js",
+      "_dialogs.js",
+      "_crypto.js",
+      "_api.js",
+      "_index-server.js",
+      "_client.js",
+      "_constants.js",
+      "_loader-2.js",
       "_Icon.js",
       "_utils2.js",
-      "_SettingsButton.js",
+      "_Switcher.js",
       "_link.js",
+      "_ActionButton.js",
+      "_SettingsButton.js",
       "_flame.js",
-      "_upload.js",
+      "_DropReceiver.js",
       "_Mascot.js"
     ],
     "css": [
-      "_app/immutable/assets/_page.us0979an.css"
+      "_app/immutable/assets/_page.nja2xYPc.css"
     ]
   },
   "src/routes/_headers/+server.ts": {
@@ -807,17 +931,26 @@
     "isEntry": true,
     "imports": [
       "_index2.js",
+      "_index-server.js",
+      "_client.js",
       "_translations.js",
+      "_constants.js",
+      "_settings.js",
+      "_dialogs.js",
+      "_crypto.js",
       "_Mascot.js",
+      "_ActionButton.js",
       "_BulletExplain.js",
       "_messages.js",
       "_lock.js",
       "_flame.js",
-      "_Icon.js",
-      "_constants.js"
+      "_send.js",
+      "_copy.js",
+      "_refresh.js",
+      "_Icon.js"
     ],
     "css": [
-      "_app/immutable/assets/_page.D3tQIQ83.css"
+      "_app/immutable/assets/_page.BbgF_yY7.css"
     ]
   },
   "src/routes/convert/+page.svelte": {
@@ -828,16 +961,19 @@
     "imports": [
       "_index2.js",
       "_translations.js",
+      "_queue2.js",
+      "_constants.js",
+      "_settings.js",
       "_queue.js",
+      "_Switcher.js",
       "_Mascot.js",
       "_file-import.js",
-      "_upload.js",
+      "_DropReceiver.js",
       "_Icon.js",
-      "_constants.js",
       "_BulletExplain.js"
     ],
     "css": [
-      "_app/immutable/assets/_page.68p6wcSi.css"
+      "_app/immutable/assets/_page.D_qsD2gw.css"
     ]
   },
   "src/routes/mail/+page.svelte": {
@@ -847,15 +983,20 @@
     "isEntry": true,
     "imports": [
       "_index2.js",
+      "_Icon.js",
       "_translations.js",
+      "_constants.js",
+      "_settings.js",
       "_Mascot.js",
+      "_ActionButton.js",
       "_BulletExplain.js",
       "_mail.js",
-      "_Icon.js",
-      "_constants.js"
+      "_trash.js",
+      "_copy.js",
+      "_refresh.js"
     ],
     "css": [
-      "_app/immutable/assets/_page.BpuSn_HP.css"
+      "_app/immutable/assets/_page.DLnHog1E.css"
     ]
   },
   "src/routes/notes/+page.svelte": {
@@ -866,16 +1007,25 @@
     "imports": [
       "_index2.js",
       "_translations.js",
+      "_false.js",
+      "_client.js",
+      "_Icon.js",
+      "_dialogs.js",
+      "_constants.js",
+      "_settings.js",
+      "_crypto.js",
+      "_api.js",
       "_Mascot.js",
+      "_Switcher.js",
+      "_ActionButton.js",
       "_BulletExplain.js",
       "_notes.js",
       "_lock.js",
       "_flame.js",
-      "_Icon.js",
-      "_constants.js"
+      "_send.js"
     ],
     "css": [
-      "_app/immutable/assets/_page.-C1IWeee.css"
+      "_app/immutable/assets/_page.DRpTgGdr.css"
     ]
   },
   "src/routes/settings/+layout.svelte": {
@@ -934,6 +1084,7 @@
       "_settings.js",
       "_SettingsToggle.js",
       "_translations.js",
+      "_Switcher.js",
       "_SettingsButton.js",
       "_SettingsCategory.js",
       "_utils2.js",
@@ -955,7 +1106,10 @@
       "_PageNavSection.js",
       "_link.js",
       "_Icon.js",
-      "_constants.js"
+      "_constants.js",
+      "_video.js",
+      "_microphone.js",
+      "_device-desktop.js"
     ]
   },
   "src/routes/tools/+page.svelte": {
@@ -974,10 +1128,21 @@
     "isEntry": true,
     "imports": [
       "_index2.js",
+      "_index-server.js",
       "_translations.js",
-      "_SettingsCategory.js",
       "_constants.js",
+      "_settings.js",
+      "_dialogs.js",
+      "_crypto.js",
+      "_SettingsCategory.js",
+      "_Switcher.js",
+      "_ActionButton.js",
+      "_trash.js",
+      "_download2.js",
       "_Icon.js"
+    ],
+    "css": [
+      "_app/immutable/assets/_page.UpbN84oN.css"
     ]
   },
   "src/routes/tools/keys/+page.svelte": {
@@ -988,9 +1153,17 @@
     "imports": [
       "_index2.js",
       "_translations.js",
-      "_SettingsCategory.js",
       "_constants.js",
+      "_settings.js",
+      "_SettingsCategory.js",
+      "_Switcher.js",
+      "_ActionButton.js",
+      "_refresh.js",
+      "_copy.js",
       "_Icon.js"
+    ],
+    "css": [
+      "_app/immutable/assets/_page.CvjLauGz.css"
     ]
   },
   "src/routes/tools/links/+page.svelte": {
@@ -1001,9 +1174,18 @@
     "imports": [
       "_index2.js",
       "_translations.js",
+      "_settings.js",
+      "_dialogs.js",
+      "_api.js",
       "_SettingsCategory.js",
-      "_constants.js",
-      "_Icon.js"
+      "_ActionButton.js",
+      "_link.js",
+      "_copy.js",
+      "_Icon.js",
+      "_constants.js"
+    ],
+    "css": [
+      "_app/immutable/assets/_page.ROi2DEcQ.css"
     ]
   },
   "src/routes/tools/meet/+page.svelte": {
@@ -1013,10 +1195,20 @@
     "isEntry": true,
     "imports": [
       "_index2.js",
+      "_index-server.js",
       "_translations.js",
-      "_SettingsCategory.js",
       "_constants.js",
+      "_settings.js",
+      "_crypto.js",
+      "_SettingsCategory.js",
+      "_ActionButton.js",
+      "_video.js",
+      "_microphone.js",
+      "_copy.js",
       "_Icon.js"
+    ],
+    "css": [
+      "_app/immutable/assets/_page.Dvk_WDOA.css"
     ]
   },
   "src/routes/tools/qr/+page.svelte": {
@@ -1027,9 +1219,17 @@
     "imports": [
       "_index2.js",
       "_translations.js",
-      "_SettingsCategory.js",
       "_constants.js",
+      "_settings.js",
+      "_dialogs.js",
+      "_SettingsCategory.js",
+      "_Switcher.js",
+      "_ActionButton.js",
+      "_download2.js",
       "_Icon.js"
+    ],
+    "css": [
+      "_app/immutable/assets/_page.CVbitTfT.css"
     ]
   },
   "src/routes/tools/screen/+page.svelte": {
@@ -1039,10 +1239,18 @@
     "isEntry": true,
     "imports": [
       "_index2.js",
+      "_index-server.js",
       "_translations.js",
-      "_SettingsCategory.js",
       "_constants.js",
+      "_settings.js",
+      "_dialogs.js",
+      "_SettingsCategory.js",
+      "_ActionButton.js",
+      "_device-desktop.js",
       "_Icon.js"
+    ],
+    "css": [
+      "_app/immutable/assets/_page.Cvc1xz4v.css"
     ]
   },
   "src/routes/tools/voice/+page.svelte": {
@@ -1052,10 +1260,18 @@
     "isEntry": true,
     "imports": [
       "_index2.js",
+      "_index-server.js",
       "_translations.js",
-      "_SettingsCategory.js",
       "_constants.js",
+      "_settings.js",
+      "_dialogs.js",
+      "_SettingsCategory.js",
+      "_ActionButton.js",
+      "_microphone.js",
       "_Icon.js"
+    ],
+    "css": [
+      "_app/immutable/assets/_page.8PCjxxfl.css"
     ]
   },
   "src/routes/version.json/+server.ts": {

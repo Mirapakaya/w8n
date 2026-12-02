@@ -426,10 +426,13 @@ function clearQueue() {
 }
 export {
   addItem as a,
-  clearQueue as b,
+  itemDone as b,
   currentTasks as c,
-  clearFileStorage as d,
+  itemError as d,
+  clearQueue as e,
   formatFileSize as f,
+  clearFileStorage as g,
+  itemRunning as i,
   queue as q,
   uuid as u
 };

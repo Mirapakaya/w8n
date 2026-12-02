@@ -1,1 +1,0 @@
-import{d as o}from"./DSVw4H5v.js";import{l as s}from"./fL-DQDWu.js";import{d as r,s as c}from"./Bhs1xud6.js";import{I as n,d as p}from"./C0Hx63Cq.js";const l=a=>Object.keys(s).includes(a),i=o(c,a=>{let e=p;return a.appearance.autoLanguage?l(r.prefers.language)&&(e=r.prefers.language):l(a.appearance.language)&&(e=a.appearance.language),n.set(e),e});export{i as default};

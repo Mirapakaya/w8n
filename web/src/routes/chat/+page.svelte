@@ -1,12 +1,204 @@
 <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
+    import { onMount, onDestroy } from "svelte";
+    import { page } from "$app/state";
+    import { browser } from "$app/environment";
+    import { io, type Socket } from "socket.io-client";
     import { t } from "$lib/i18n/translations";
+
+    import { hapticConfirm, hapticSwitch } from "$lib/haptics";
+    import { createDialog } from "$lib/state/dialogs";
+    import type { MascotMood } from "$lib/types/mascot";
+
+    import {
+        randomShortCode,
+        createSecretKeyString,
+        encryptStringWithKey,
+        decryptStringWithKey,
+    } from "$lib/crypto";
+
     import Mascot from "$components/misc/Mascot.svelte";
+    import ActionButton from "$components/buttons/ActionButton.svelte";
     import BulletExplain from "$components/misc/BulletExplain.svelte";
 
     import IconMessages from "@tabler/icons-svelte/IconMessages.svelte";
     import IconLock from "@tabler/icons-svelte/IconLock.svelte";
     import IconFlame from "@tabler/icons-svelte/IconFlame.svelte";
+    import IconSend from "@tabler/icons-svelte/IconSend.svelte";
+    import IconCopy from "@tabler/icons-svelte/IconCopy.svelte";
+    import IconRefresh from "@tabler/icons-svelte/IconRefresh.svelte";
+
+    interface ChatMessage {
+        id: string;
+        sender: string;
+        text: string;
+        timestamp: number;
+        self?: boolean;
+    }
+
+    let mood: MascotMood = $state("smile");
+    let roomCode = $state("");
+    let roomKey = $state("");
+    let alias = $state(`melon-${randomShortCode(4).toLowerCase()}`);
+    let draft = $state("");
+    let connected = $state(false);
+    let messages: ChatMessage[] = $state([]);
+
+    let socket: Socket | null = null;
+
+    const connectToRoom = (code: string) => {
+        if (!browser || !code) return;
+        socket?.disconnect();
+        socket = io({
+            path: "/socket.io",
+            transports: ["websocket", "polling"],
+        });
+
+        socket.on("connect", () => {
+            connected = true;
+            socket?.emit("join-room", code);
+            mood = "smile";
+        });
+
+        socket.on("disconnect", () => {
+            connected = false;
+        });
+
+        socket.on("user-joined", () => {
+            messages = [
+                ...messages,
+                {
+                    id: randomShortCode(8),
+                    sender: "system",
+                    text: "a participant joined the room",
+                    timestamp: Date.now(),
+                },
+            ];
+        });
+
+        socket.on("room-nuked", () => {
+            messages = [];
+            mood = "fast";
+        });
+
+        socket.on(
+            "chat-msg",
+            async (payload: {
+                id: string;
+                sender: string;
+                text: string;
+                encrypted?: boolean;
+                iv?: string;
+                timestamp?: number;
+            }) => {
+                let plain = payload.text;
+                if (payload.encrypted && payload.iv && roomKey) {
+                    try {
+                        plain = await decryptStringWithKey(
+                            payload.text,
+                            payload.iv,
+                            roomKey
+                        );
+                    } catch {
+                        plain = "[encrypted message - key mismatch]";
+                    }
+                }
+                messages = [
+                    ...messages,
+                    {
+                        id: payload.id || randomShortCode(8),
+                        sender: payload.sender || "peer",
+                        text: plain,
+                        timestamp: payload.timestamp || Date.now(),
+                    },
+                ];
+            }
+        );
+    };
+
+    const startNewRoom = async () => {
+        hapticSwitch();
+        roomCode = randomShortCode(8);
+        roomKey = await createSecretKeyString();
+        messages = [];
+        if (browser) {
+            window.history.replaceState(
+                null,
+                "",
+                `/chat#${roomCode}.${roomKey}`
+            );
+        }
+        connectToRoom(roomCode);
+    };
+
+    onMount(async () => {
+        if (!browser) return;
+        const hash = page.url.hash.replace(/^#/, "").trim();
+        if (hash && hash.includes(".")) {
+            const [c, k] = hash.split(".");
+            roomCode = c;
+            roomKey = k;
+            connectToRoom(roomCode);
+        } else {
+            await startNewRoom();
+        }
+    });
+
+    onDestroy(() => {
+        socket?.disconnect();
+    });
+
+    const sendMessage = async () => {
+        const text = draft.trim();
+        if (!text || !roomCode || !roomKey) return;
+        draft = "";
+
+        const msgId = randomShortCode(8);
+        messages = [
+            ...messages,
+            {
+                id: msgId,
+                sender: alias,
+                text,
+                timestamp: Date.now(),
+                self: true,
+            },
+        ];
+
+        try {
+            const enc = await encryptStringWithKey(text, roomKey);
+            socket?.emit("chat-msg", {
+                room: roomCode,
+                id: msgId,
+                sender: alias,
+                text: enc.ciphertext,
+                encrypted: true,
+                iv: enc.iv,
+            });
+        } catch {
+            mood = "error";
+        }
+    };
+
+    const copyInviteLink = async () => {
+        if (!browser || !roomCode || !roomKey) return;
+        const invite = `${window.location.origin}/chat#${roomCode}.${roomKey}`;
+        await navigator.clipboard?.writeText(invite);
+        hapticConfirm();
+        createDialog({
+            id: "chat-invite",
+            type: "saving",
+            url: invite,
+            bodyText: `room ${roomCode}`,
+        });
+    };
+
+    const nukeRoom = () => {
+        hapticSwitch();
+        messages = [];
+        socket?.emit("nuke-room", roomCode);
+        mood = "fast";
+    };
 </script>
 
 <svelte:head>
@@ -19,7 +211,62 @@
 
 <div id="chat-page-container" class="center-column-container">
     <main id="chat-main-content" tabindex="-1" data-first-focus>
-        <Mascot mood="smile" />
+        <Mascot {mood} />
+
+        <div class="chat-shell">
+            <div class="room-bar">
+                <div class="room-badge">
+                    <span class="dot" class:online={connected}></span>
+                    <span>room: {roomCode || "---"}</span>
+                </div>
+                <div class="room-actions">
+                    <ActionButton id="copy-room" click={copyInviteLink}>
+                        <IconCopy />
+                        <span>invite link</span>
+                    </ActionButton>
+                    <ActionButton id="new-room" click={startNewRoom}>
+                        <IconRefresh />
+                        <span>new room</span>
+                    </ActionButton>
+                    <ActionButton id="nuke-room" click={nukeRoom}>
+                        <IconFlame />
+                        <span>wipe</span>
+                    </ActionButton>
+                </div>
+            </div>
+
+            <div class="message-list" aria-live="polite">
+                {#if messages.length === 0}
+                    <div class="empty-hint subtext">
+                        share the invite link to start chatting. messages are
+                        encrypted in your browser with the room key in the url
+                        hash.
+                    </div>
+                {/if}
+                {#each messages as msg (msg.id)}
+                    <div class="message-row" class:self={msg.self}>
+                        <span class="sender">{msg.sender}:</span>
+                        <span class="body">{msg.text}</span>
+                    </div>
+                {/each}
+            </div>
+
+            <div class="composer-row">
+                <input
+                    class="chat-input"
+                    bind:value={draft}
+                    placeholder="write a message..."
+                    maxlength="2000"
+                    onkeydown={(e) => {
+                        if (e.key === "Enter") sendMessage();
+                    }}
+                />
+                <ActionButton id="send-chat" click={sendMessage}>
+                    <IconSend />
+                    <span>send</span>
+                </ActionButton>
+            </div>
+        </div>
 
         <div class="explainer">
             <BulletExplain
@@ -52,15 +299,118 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        max-width: 550px;
+        max-width: 600px;
         width: 100%;
-        gap: calc(var(--padding) * 3);
+        gap: calc(var(--padding) * 2);
         margin: auto;
+    }
+
+    .chat-shell {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        gap: 8px;
+    }
+
+    .room-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .room-badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--secondary);
+        background: var(--button);
+        box-shadow: var(--button-box-shadow);
+        padding: 8px 12px;
+        border-radius: var(--border-radius);
+    }
+
+    .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--gray);
+    }
+
+    .dot.online {
+        background: var(--green);
+    }
+
+    .room-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .message-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        background: var(--button);
+        box-shadow: var(--button-box-shadow);
+        border-radius: var(--border-radius);
+        padding: 14px;
+        min-height: 180px;
+        max-height: 280px;
+        overflow-y: auto;
+    }
+
+    .message-row {
+        display: flex;
+        gap: 8px;
+        font-size: 13.5px;
+        line-height: 1.45;
+        word-break: break-word;
+    }
+
+    .message-row .sender {
+        font-family: var(--font-mono);
+        color: var(--gray);
+        font-weight: 600;
+    }
+
+    .message-row.self .sender {
+        color: var(--blue);
+    }
+
+    .message-row .body {
+        color: var(--secondary);
+    }
+
+    .composer-row {
+        display: flex;
+        gap: 6px;
+    }
+
+    .chat-input {
+        flex: 1;
+        background: var(--button);
+        color: var(--secondary);
+        box-shadow: var(--button-box-shadow);
+        border: none;
+        border-radius: var(--border-radius);
+        padding: 10px 14px;
+        font-size: 13.5px;
+        font-weight: 500;
+    }
+
+    .chat-input:focus {
+        outline: 2px solid var(--secondary);
+        outline-offset: -1px;
     }
 
     .explainer {
         display: flex;
         flex-direction: column;
         gap: calc(var(--padding) * 1.5);
+        width: 100%;
     }
 </style>

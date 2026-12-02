@@ -4,6 +4,9 @@ import { P as PageNav, a as PageNavSection, b as PageNavTab } from "../../../chu
 import { L as Link } from "../../../chunks/link.js";
 import { I as Icon } from "../../../chunks/Icon.js";
 import { F as FILENAME } from "../../../chunks/constants.js";
+import { V as Video } from "../../../chunks/video.js";
+import { M as Microphone } from "../../../chunks/microphone.js";
+import { D as Device_desktop } from "../../../chunks/device-desktop.js";
 Qrcode[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/qrcode.svelte";
 function Qrcode($$renderer, $$props) {
   const $$sanitized_props = sanitize_props($$props);
@@ -92,45 +95,6 @@ function Key($$renderer, $$props) {
 Key.render = function() {
   throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
 };
-Video[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/video.svelte";
-function Video($$renderer, $$props) {
-  const $$sanitized_props = sanitize_props($$props);
-  $$renderer.component(
-    ($$renderer2) => {
-      const iconNode = [
-        [
-          "path",
-          {
-            "d": "M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4z"
-          }
-        ],
-        [
-          "path",
-          {
-            "d": "M3 6m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z"
-          }
-        ]
-      ];
-      Icon($$renderer2, spread_props([
-        { type: "outline", name: "video" },
-        $$sanitized_props,
-        {
-          iconNode,
-          children: prevent_snippet_stringification(($$renderer3) => {
-            $$renderer3.push(`<!--[-->`);
-            slot($$renderer3, $$props, "default", {});
-            $$renderer3.push(`<!--]-->`);
-          }),
-          $$slots: { default: true }
-        }
-      ]));
-    },
-    Video
-  );
-}
-Video.render = function() {
-  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
-};
 Brush[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/brush.svelte";
 function Brush($$renderer, $$props) {
   const $$sanitized_props = sanitize_props($$props);
@@ -160,78 +124,6 @@ function Brush($$renderer, $$props) {
   );
 }
 Brush.render = function() {
-  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
-};
-Microphone[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/microphone.svelte";
-function Microphone($$renderer, $$props) {
-  const $$sanitized_props = sanitize_props($$props);
-  $$renderer.component(
-    ($$renderer2) => {
-      const iconNode = [
-        [
-          "path",
-          {
-            "d": "M9 2m0 3a3 3 0 0 1 3 -3h0a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3h0a3 3 0 0 1 -3 -3z"
-          }
-        ],
-        ["path", { "d": "M5 10a7 7 0 0 0 14 0" }],
-        ["path", { "d": "M8 21l8 0" }],
-        ["path", { "d": "M12 17l0 4" }]
-      ];
-      Icon($$renderer2, spread_props([
-        { type: "outline", name: "microphone" },
-        $$sanitized_props,
-        {
-          iconNode,
-          children: prevent_snippet_stringification(($$renderer3) => {
-            $$renderer3.push(`<!--[-->`);
-            slot($$renderer3, $$props, "default", {});
-            $$renderer3.push(`<!--]-->`);
-          }),
-          $$slots: { default: true }
-        }
-      ]));
-    },
-    Microphone
-  );
-}
-Microphone.render = function() {
-  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
-};
-Device_desktop[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/device-desktop.svelte";
-function Device_desktop($$renderer, $$props) {
-  const $$sanitized_props = sanitize_props($$props);
-  $$renderer.component(
-    ($$renderer2) => {
-      const iconNode = [
-        [
-          "path",
-          {
-            "d": "M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10z"
-          }
-        ],
-        ["path", { "d": "M7 20h10" }],
-        ["path", { "d": "M9 16v4" }],
-        ["path", { "d": "M15 16v4" }]
-      ];
-      Icon($$renderer2, spread_props([
-        { type: "outline", name: "device-desktop" },
-        $$sanitized_props,
-        {
-          iconNode,
-          children: prevent_snippet_stringification(($$renderer3) => {
-            $$renderer3.push(`<!--[-->`);
-            slot($$renderer3, $$props, "default", {});
-            $$renderer3.push(`<!--]-->`);
-          }),
-          $$slots: { default: true }
-        }
-      ]));
-    },
-    Device_desktop
-  );
-}
-Device_desktop.render = function() {
   throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
 };
 _layout[FILENAME] = "src/routes/tools/+layout.svelte";

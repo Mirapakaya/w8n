@@ -1,5 +1,6 @@
 import { s as store_get, a as attr, b as stringify, c as attr_class, e as escape_html, u as unsubscribe_stores, d as bind_props, f as sanitize_props, g as spread_props, p as prevent_snippet_stringification, h as slot, i as ensure_array_like, r as rest_props, j as attributes, k as derived$1, l as attr_style, m as store_set, n as head } from "../../chunks/index2.js";
 import { p as page } from "../../chunks/stores.js";
+import { b as browser } from "../../chunks/false.js";
 import "../../chunks/client.js";
 import { v as variables } from "../../chunks/env.js";
 import { l as locale } from "../../chunks/locale.js";
@@ -16,11 +17,12 @@ import { M as Mail } from "../../chunks/mail.js";
 import { R as Repeat, q as queueVisible, g as getProgress } from "../../chunks/queue.js";
 import { d as dialogs } from "../../chunks/dialogs.js";
 import { M as Mascot } from "../../chunks/Mascot.js";
-import { o as onDestroy, L as Loader_2, X } from "../../chunks/loader-2.js";
+import { o as onDestroy } from "../../chunks/index-server.js";
 import { c as copyURL } from "../../chunks/download.js";
 import { C as CopyIcon, a as Check, S as SectionHeading } from "../../chunks/SectionHeading.js";
 import { c as currentTasks, f as formatFileSize, q as queue } from "../../chunks/queue2.js";
-const browser = false;
+import { L as Loader_2, X } from "../../chunks/loader-2.js";
+import { D as Download } from "../../chunks/download2.js";
 const defaultNavPage = (page2) => {
   switch (page2) {
     case "settings":
@@ -952,39 +954,6 @@ function VerticalActionButton($$renderer, $$props) {
   );
 }
 VerticalActionButton.render = function() {
-  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
-};
-Download[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/download.svelte";
-function Download($$renderer, $$props) {
-  const $$sanitized_props = sanitize_props($$props);
-  $$renderer.component(
-    ($$renderer2) => {
-      const iconNode = [
-        [
-          "path",
-          { "d": "M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" }
-        ],
-        ["path", { "d": "M7 11l5 5l5 -5" }],
-        ["path", { "d": "M12 4l0 12" }]
-      ];
-      Icon($$renderer2, spread_props([
-        { type: "outline", name: "download" },
-        $$sanitized_props,
-        {
-          iconNode,
-          children: prevent_snippet_stringification(($$renderer3) => {
-            $$renderer3.push(`<!--[-->`);
-            slot($$renderer3, $$props, "default", {});
-            $$renderer3.push(`<!--]-->`);
-          }),
-          $$slots: { default: true }
-        }
-      ]));
-    },
-    Download
-  );
-}
-Download.render = function() {
   throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
 };
 File_download[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/file-download.svelte";

@@ -1,8 +1,18 @@
 <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { t } from "$lib/i18n/translations";
+    import { uuid } from "$lib/util";
+    import { hapticSwitch } from "$lib/haptics";
     import { createRemuxPipeline } from "$lib/task-manager/queue";
+    import {
+        addItem,
+        itemRunning,
+        itemDone,
+        itemError,
+    } from "$lib/state/task-manager/queue";
+    import { openQueuePopover } from "$lib/state/queue-visibility";
 
+    import Switcher from "$components/buttons/Switcher.svelte";
     import FileReceiver from "$components/misc/FileReceiver.svelte";
     import DropReceiver from "$components/misc/DropReceiver.svelte";
     import BulletExplain from "$components/misc/BulletExplain.svelte";
@@ -51,13 +61,60 @@
 
     let files: FileList | undefined = $state();
     let draggedOver = $state(false);
+    let imageTarget: "webp" | "png" | "jpeg" = $state("webp");
+
+    const convertImageLocally = async (file: File) => {
+        const id = uuid();
+        const workerId = uuid();
+        const ext = imageTarget === "jpeg" ? "jpg" : imageTarget;
+        const mime = `image/${imageTarget}`;
+        const baseName = file.name.replace(/\.[^.]+$/, "");
+        const outName = `${baseName}.${ext}`;
+
+        addItem({
+            id,
+            state: "waiting",
+            pipeline: [],
+            filename: outName,
+            mimeType: mime,
+            mediaType: "image",
+        });
+        openQueuePopover();
+        itemRunning(id);
+
+        try {
+            const bitmap = await createImageBitmap(file);
+            const canvas = document.createElement("canvas");
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+                throw new Error("canvas 2d context unavailable");
+            }
+            ctx.drawImage(bitmap, 0, 0);
+            const blob = await new Promise<Blob | null>((resolve) =>
+                canvas.toBlob(resolve, mime, 0.92)
+            );
+            if (!blob) {
+                throw new Error("image encode failed");
+            }
+            const resultFile = new File([blob], outName, { type: mime });
+            itemDone(id, resultFile);
+        } catch {
+            itemError(id, workerId, "error.remux");
+        }
+    };
 
     const handleFiles = () => {
         if (!files) return;
 
         for (let i = 0; i < files.length; i++) {
             const file = files.item(i);
-            if (file) {
+            if (!file) continue;
+
+            if (file.type.startsWith("image/")) {
+                convertImageLocally(file);
+            } else {
                 createRemuxPipeline(file);
             }
         }
@@ -86,6 +143,42 @@
             acceptExtensions={validExtensions}
             onImport={handleFiles}
         />
+
+        <div class="format-bar">
+            <span class="subtext">image output format:</span>
+            <Switcher>
+                <button
+                    class="button"
+                    class:active={imageTarget === "webp"}
+                    onclick={() => {
+                        hapticSwitch();
+                        imageTarget = "webp";
+                    }}
+                >
+                    webp
+                </button>
+                <button
+                    class="button"
+                    class:active={imageTarget === "png"}
+                    onclick={() => {
+                        hapticSwitch();
+                        imageTarget = "png";
+                    }}
+                >
+                    png
+                </button>
+                <button
+                    class="button"
+                    class:active={imageTarget === "jpeg"}
+                    onclick={() => {
+                        hapticSwitch();
+                        imageTarget = "jpeg";
+                    }}
+                >
+                    jpg
+                </button>
+            </Switcher>
+        </div>
 
         <div class="explainer">
             <BulletExplain
@@ -125,8 +218,17 @@
         justify-content: center;
         max-width: 550px;
         width: 100%;
-        gap: calc(var(--padding) * 3);
+        gap: calc(var(--padding) * 2.5);
         margin: auto;
+    }
+
+    .format-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 10px;
+        flex-wrap: wrap;
     }
 
     .explainer {
