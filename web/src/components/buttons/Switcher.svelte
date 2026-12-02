@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     export let big: boolean = false;
     export let description: string = "";

@@ -8,12 +8,13 @@
   },
   "scripts": {
     "dev": "tsx app/server/index.ts",
-    "build": "pnpm --filter @imput/cobalt-web build",
+    "build": "WEB_DEFAULT_API=\"http://localhost:3000/api/v1\" pnpm --filter @w8n/web build",
     "start": "tsx app/server/index.ts",
-    "typecheck": "pnpm --filter @imput/cobalt-web check",
-    "lint": "pnpm --filter @imput/cobalt-web check",
+    "typecheck": "WEB_DEFAULT_API=\"http://localhost:3000/api/v1\" pnpm --filter @w8n/web check",
+    "lint": "WEB_DEFAULT_API=\"http://localhost:3000/api/v1\" pnpm --filter @w8n/web check",
+    "check:branding": "node scripts/check-branding.mjs",
     "test": "tsx --test app/tests/w8n.test.ts",
-    "verify": "npm run typecheck && npm test && npm run build"
+    "verify": "npm run check:branding && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "@types/archiver": "^8.0.0",

@@ -1,7 +1,6 @@
 import { get_request_store, with_request_store } from "@sveltejs/kit/internal/server";
-import { parse } from "devalue";
 import { error, json } from "@sveltejs/kit";
-import { M as MUTATIVE_METHODS, c as create_field_proxy, t as throw_on_old_property_access, n as normalize_issue, s as set_nested_value, f as flatten_issues, d as deep_set, a as stringify_remote_arg, b as noop, e as stringify, g as create_remote_key, h as handle_error_and_jsonify, p as parse_remote_arg } from "./chunks/utils.js";
+import { p as parse, M as MUTATIVE_METHODS, c as create_field_proxy, t as throw_on_old_property_access, n as normalize_issue, s as set_nested_value, f as flatten_issues, d as deep_set, a as stringify_remote_arg, b as noop, e as stringify, g as create_remote_key, h as handle_error_and_jsonify, i as parse_remote_arg } from "./chunks/utils.js";
 import { ValidationError, HttpError, SvelteKitError } from "@sveltejs/kit/internal";
 import { b as base, a as app_dir, p as prerendering } from "./chunks/internal.js";
 function create_validator(validate_or_fn, maybe_fn) {
@@ -1201,4 +1200,3 @@ export {
   query,
   requested
 };
-//# sourceMappingURL=remote-entry.js.map

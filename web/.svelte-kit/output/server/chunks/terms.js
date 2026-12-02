@@ -1,8 +1,8 @@
-import { f as sanitize_props, g as spread_props, p as prevent_snippet_stringification, s as store_get, u as unsubscribe_stores } from "./index2.js";
+import { f as sanitize_props, g as spread_props, p as prevent_snippet_stringification, s as store_get, e as escape_html, u as unsubscribe_stores } from "./index2.js";
 import { A as AboutPageWrapper } from "./AboutPageWrapper.js";
+import { v as variables } from "./env.js";
 import { t } from "./translations.js";
 import { S as SectionHeading } from "./SectionHeading.js";
-import { O as OuterLink } from "./OuterLink.js";
 import { p as push_element, a as pop_element } from "./Icon.js";
 import { F as FILENAME } from "./constants.js";
 Terms_md[FILENAME] = "i18n/en/about/terms.md";
@@ -16,15 +16,14 @@ function Terms_md($$renderer, $$props) {
         {
           children: prevent_snippet_stringification(($$renderer3) => {
             $$renderer3.push(`<section id="general">`);
-            push_element($$renderer3, "section", 7, 0);
+            push_element($$renderer3, "section", 8, 0);
             SectionHeading($$renderer3, {
               title: store_get($$store_subs ??= {}, "$t", t)("about.heading.general"),
               sectionId: "general"
             });
             $$renderer3.push(`<!----> <p>`);
-            push_element($$renderer3, "p", 12, 0);
-            $$renderer3.push(`these terms are applicable only when using the official cobalt instance.
-in other cases, you may need to contact the instance hoster for accurate info.</p>`);
+            push_element($$renderer3, "p", 13, 0);
+            $$renderer3.push(`these terms govern your use of w8n (w8n.pw), operated by ${escape_html(variables.COMPANY_NAME)}. by using w8n, you agree to use the service lawfully and responsibly.</p>`);
             pop_element();
             $$renderer3.push(`</section>`);
             pop_element();
@@ -36,81 +35,47 @@ in other cases, you may need to contact the instance hoster for accurate info.</
             });
             $$renderer3.push(`<!----> <p>`);
             push_element($$renderer3, "p", 20, 0);
-            $$renderer3.push(`saving functionality simplifies downloading content from the internet
-and we take zero liability for what the saved content is used for.</p>`);
-            pop_element();
-            $$renderer3.push(` <p>`);
-            push_element($$renderer3, "p", 22, 0);
-            $$renderer3.push(`processing servers operate like advanced proxies and don’t ever write any requested content to disk.
-everything is handled in RAM and permanently purged once the tunnel is completed.
-we have no downloading logs and cannot identify anyone.</p>`);
-            pop_element();
-            $$renderer3.push(` <p>`);
-            push_element($$renderer3, "p", 25, 0);
-            $$renderer3.push(`you can learn more about how tunnels work in `);
-            OuterLink($$renderer3, {
-              href: "/about/privacy",
-              children: prevent_snippet_stringification(($$renderer4) => {
-                $$renderer4.push(`<!---->privacy policy`);
-              }),
-              $$slots: { default: true }
-            });
-            $$renderer3.push(`<!---->.</p>`);
+            $$renderer3.push(`w8n provides temporary file sharing, notes, ephemeral chat rooms, disposable mail, short links, and local browser utilities on an “as-is” basis. temporary items expire automatically according to the selected timer or burn setting, and ${escape_html(variables.COMPANY_NAME)} is not liable for data loss or expired shares.</p>`);
             pop_element();
             $$renderer3.push(`</section>`);
             pop_element();
             $$renderer3.push(` <section id="responsibility">`);
-            push_element($$renderer3, "section", 29, 0);
+            push_element($$renderer3, "section", 22, 0);
             SectionHeading($$renderer3, {
               title: store_get($$store_subs ??= {}, "$t", t)("about.heading.responsibility"),
               sectionId: "responsibility"
             });
             $$renderer3.push(`<!----> <p>`);
-            push_element($$renderer3, "p", 34, 0);
-            $$renderer3.push(`you (end user) are responsible for what you do with our tools, how you use and distribute resulting content.
-please be mindful when using content of others and always credit original creators.
-make sure you don’t violate any terms or licenses.</p>`);
-            pop_element();
-            $$renderer3.push(` <p>`);
-            push_element($$renderer3, "p", 37, 0);
-            $$renderer3.push(`when used in educational purposes, always cite sources and credit original creators.</p>`);
-            pop_element();
-            $$renderer3.push(` <p>`);
-            push_element($$renderer3, "p", 38, 0);
-            $$renderer3.push(`fair use and credits benefit everyone.</p>`);
+            push_element($$renderer3, "p", 27, 0);
+            $$renderer3.push(`you are solely responsible for the files, text, and links you share or process through w8n. you must not use w8n to distribute malware, unlawful material, or content that infringes the rights of others.</p>`);
             pop_element();
             $$renderer3.push(`</section>`);
             pop_element();
             $$renderer3.push(` <section id="abuse">`);
-            push_element($$renderer3, "section", 40, 0);
+            push_element($$renderer3, "section", 29, 0);
             SectionHeading($$renderer3, {
               title: store_get($$store_subs ??= {}, "$t", t)("about.heading.abuse"),
               sectionId: "abuse"
             });
             $$renderer3.push(`<!----> <p>`);
-            push_element($$renderer3, "p", 45, 0);
-            $$renderer3.push(`we have no way of detecting abusive behavior automatically because cobalt is fully anonymous.
-however, you can report such activities to us via email and we’ll do our best to comply manually: abuse[at]imput.net</p>`);
+            push_element($$renderer3, "p", 34, 0);
+            $$renderer3.push(`to report abuse or legal concerns, contact ${escape_html(variables.COMPANY_NAME)}:</p>`);
             pop_element();
-            $$renderer3.push(` <p>`);
-            push_element($$renderer3, "p", 47, 0);
-            $$renderer3.push(`<strong>`);
-            push_element($$renderer3, "strong", 47, 3);
-            $$renderer3.push(`this email is not intended for user support, you will not get a response if your concern is not related to abuse.</strong>`);
+            $$renderer3.push(` <ul>`);
+            push_element($$renderer3, "ul", 35, 0);
+            $$renderer3.push(`<li>`);
+            push_element($$renderer3, "li", 36, 0);
+            $$renderer3.push(`support &amp; abuse contact: ${escape_html(variables.COMPANY_EMAIL)}</li>`);
             pop_element();
-            $$renderer3.push(`</p>`);
+            $$renderer3.push(` <li>`);
+            push_element($$renderer3, "li", 37, 0);
+            $$renderer3.push(`grievance officer: ${escape_html(variables.COMPANY_GRIEVANCE)}</li>`);
             pop_element();
-            $$renderer3.push(` <p>`);
-            push_element($$renderer3, "p", 48, 0);
-            $$renderer3.push(`if you’re experiencing issues, you can reach out for support via any preferred method on `);
-            OuterLink($$renderer3, {
-              href: "/about/community",
-              children: prevent_snippet_stringification(($$renderer4) => {
-                $$renderer4.push(`<!---->the community page`);
-              }),
-              $$slots: { default: true }
-            });
-            $$renderer3.push(`<!---->.</p>`);
+            $$renderer3.push(` <li>`);
+            push_element($$renderer3, "li", 38, 0);
+            $$renderer3.push(`address: ${escape_html(variables.COMPANY_ADDRESS)}</li>`);
+            pop_element();
+            $$renderer3.push(`</ul>`);
             pop_element();
             $$renderer3.push(`</section>`);
             pop_element();
@@ -129,4 +94,3 @@ Terms_md.render = function() {
 export {
   Terms_md as default
 };
-//# sourceMappingURL=terms.js.map

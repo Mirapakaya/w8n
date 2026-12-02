@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { onMount } from "svelte";
     import { page } from "$app/state";
@@ -10,6 +11,8 @@
                 goto(defaultNavPage("settings"), { replaceState: true });
             } else if (page.url.pathname.startsWith("/about")) {
                 goto(defaultNavPage("about"), { replaceState: true });
+            } else if (page.url.pathname.startsWith("/tools")) {
+                goto(defaultNavPage("tools"), { replaceState: true });
             } else {
                 goto("/", { replaceState: true });
             }

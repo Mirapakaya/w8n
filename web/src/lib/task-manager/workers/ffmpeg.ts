@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import LibAVWrapper from "$lib/libav";
 import type { FileInfo } from "$lib/types/libav";
 
@@ -10,7 +11,7 @@ const ffmpeg = async (
 ) => {
     if (!(files && output && args)) {
         self.postMessage({
-            cobaltFFmpegWorker: {
+            appFFmpegWorker: {
                 error: "queue.ffmpeg.no_args",
             }
         });
@@ -19,7 +20,7 @@ const ffmpeg = async (
 
     const ff = new LibAVWrapper((progress) => {
         self.postMessage({
-            cobaltFFmpegWorker: {
+            appFFmpegWorker: {
                 progress: {
                     durationProcessed: progress.out_time_sec,
                     speed: progress.speed,
@@ -28,22 +29,21 @@ const ffmpeg = async (
                     fps: progress.fps,
                 }
             }
-        })
+        });
     });
 
     ff.init({ variant, yesthreads });
 
     const error = (code: string) => {
         self.postMessage({
-            cobaltFFmpegWorker: {
+            appFFmpegWorker: {
                 error: code,
             }
         });
         ff.terminate();
-    }
+    };
 
     try {
-        // probing just the first file in files array (usually audio) for duration progress
         const probeFile = files[0];
         if (!probeFile) {
             return error("queue.ffmpeg.probe_failed");
@@ -54,14 +54,10 @@ const ffmpeg = async (
         try {
             file_info = await ff.probe(probeFile);
         } catch (e) {
-            console.error("error from ffmpeg worker @ file_info:");
             if (e instanceof Error && e?.message?.toLowerCase().includes("out of memory")) {
-                console.error(e);
-
                 error("queue.ffmpeg.out_of_memory");
                 return self.close();
             } else {
-                console.error(e);
                 return error("queue.ffmpeg.probe_failed");
             }
         }
@@ -70,8 +66,6 @@ const ffmpeg = async (
             return error("queue.ffmpeg.no_input_format");
         }
 
-        // handle the edge case when a video doesn't have an audio track
-        // but user still tries to extract it
         if (files.length === 1 && file_info.streams?.length === 1) {
             if (output.type?.startsWith("audio") && file_info.streams[0].codec_type !== "audio") {
                 return error("queue.ffmpeg.no_audio_channel");
@@ -79,7 +73,7 @@ const ffmpeg = async (
         }
 
         self.postMessage({
-            cobaltFFmpegWorker: {
+            appFFmpegWorker: {
                 progress: {
                     duration: Number(file_info.format.duration),
                 }
@@ -100,10 +94,7 @@ const ffmpeg = async (
                 output,
                 args,
             });
-        } catch (e) {
-            console.error("error from the ffmpeg worker @ render:");
-            console.error(e);
-            // TODO: more granular error codes
+        } catch {
             return error("queue.ffmpeg.crashed");
         }
 
@@ -114,20 +105,18 @@ const ffmpeg = async (
         await ff.terminate();
 
         self.postMessage({
-            cobaltFFmpegWorker: {
+            appFFmpegWorker: {
                 render
             }
         });
-    } catch (e) {
-        console.error("error from the ffmpeg worker:")
-        console.error(e);
+    } catch {
         return error("queue.ffmpeg.crashed");
     }
-}
+};
 
 self.onmessage = async (event: MessageEvent) => {
-    const ed = event.data.cobaltFFmpegWorker;
+    const ed = event.data.appFFmpegWorker;
     if (ed?.variant && ed?.files && ed?.args && ed?.output) {
         await ffmpeg(ed.variant, ed.files, ed.args, ed.output, ed.yesthreads);
     }
-}
+};

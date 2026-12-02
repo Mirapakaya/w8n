@@ -10,9 +10,9 @@ function Switcher($$renderer, $$props) {
       let big = fallback($$props["big"], false);
       let description = fallback($$props["description"], "");
       $$renderer2.push(`<div class="switcher-parent svelte-15vshmj">`);
-      push_element($$renderer2, "div", 5, 0);
+      push_element($$renderer2, "div", 6, 0);
       $$renderer2.push(`<div${attr_class("switcher svelte-15vshmj", void 0, { "big": big })} role="listbox">`);
-      push_element($$renderer2, "div", 6, 4);
+      push_element($$renderer2, "div", 7, 4);
       $$renderer2.push(`<!--[-->`);
       slot($$renderer2, $$props, "default", {});
       $$renderer2.push(`<!--]--></div>`);
@@ -20,7 +20,7 @@ function Switcher($$renderer, $$props) {
       $$renderer2.push(` `);
       if (description) {
         $$renderer2.push(`<!--[0--><div class="settings-content-description subtext">`);
-        push_element($$renderer2, "div", 10, 8);
+        push_element($$renderer2, "div", 11, 8);
         $$renderer2.push(`${escape_html(description)}</div>`);
         pop_element();
       } else {
@@ -48,7 +48,7 @@ function SettingsButton($$renderer, $$props) {
       setting = store_get($$store_subs ??= {}, "$settings", settings)[settingContext][settingId];
       isActive = setting === settingValue;
       $$renderer2.push(`<button${attr("id", `setting-button-${stringify(settingContext)}-${String(settingId)}-${stringify(settingValue)}`)}${attr_class("button", void 0, { "active": isActive })}${attr("aria-pressed", isActive)}>`);
-      push_element($$renderer2, "button", 17, 0);
+      push_element($$renderer2, "button", 18, 0);
       $$renderer2.push(`<!--[-->`);
       slot($$renderer2, $$props, "default", {});
       $$renderer2.push(`<!--]--></button>`);
@@ -66,4 +66,3 @@ export {
   Switcher as S,
   SettingsButton as a
 };
-//# sourceMappingURL=SettingsButton.js.map

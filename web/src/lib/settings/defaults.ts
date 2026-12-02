@@ -1,8 +1,8 @@
-import { device } from "$lib/device";
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { defaultLocale } from "$lib/i18n/translations";
-import type { CobaltSettings } from "$lib/types/settings";
+import type { AppSettings } from "$lib/types/settings";
 
-const defaultSettings: CobaltSettings = {
+const defaultSettings: AppSettings = {
     schemaVersion: 6,
     advanced: {
         debug: false,
@@ -12,7 +12,6 @@ const defaultSettings: CobaltSettings = {
         theme: "auto",
         language: defaultLocale,
         autoLanguage: true,
-        hideRemuxTab: false,
     },
     accessibility: {
         reduceMotion: false,
@@ -21,28 +20,12 @@ const defaultSettings: CobaltSettings = {
         dontAutoOpenQueue: false,
     },
     save: {
-        alwaysProxy: false,
-        localProcessing:
-            device.supports.defaultLocalProcessing ? "preferred" : "disabled",
-        audioBitrate: "128",
-        audioFormat: "mp3",
-        disableMetadata: false,
-        downloadMode: "auto",
-        filenameStyle: "basic",
+        defaultExpiry: "1d",
+        burnAfterReading: false,
         savingMethod: "download",
-        allowH265: false,
-        tiktokFullAudio: false,
-        convertGif: true,
-        videoQuality: "1080",
-        subtitleLang: "none",
-        youtubeVideoCodec: "h264",
-        youtubeVideoContainer: "auto",
-        youtubeDubLang: "original",
-        youtubeHLS: false,
-        youtubeBetterAudio: false,
     },
     privacy: {
-        disableAnalytics: false,
+        disableAnalytics: true,
     },
     processing: {
         customInstanceURL: "",
@@ -51,6 +34,6 @@ const defaultSettings: CobaltSettings = {
         enableCustomApiKey: false,
         seenCustomWarning: false,
     }
-}
+};
 
 export default defaultSettings;

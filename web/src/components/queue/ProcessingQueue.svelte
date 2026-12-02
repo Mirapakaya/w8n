@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { onMount } from "svelte";
     import { t } from "$lib/i18n/translations";

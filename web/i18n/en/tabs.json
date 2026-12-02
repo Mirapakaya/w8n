@@ -1,8 +1,10 @@
 {
-    "save": "save",
+    "share": "share",
+    "notes": "notes",
+    "chat": "chat",
+    "mail": "mail",
+    "convert": "convert",
+    "tools": "tools",
     "settings": "settings",
-    "updates": "updates",
-    "donate": "donate",
-    "about": "about",
-    "remux": "remux"
+    "about": "about"
 }

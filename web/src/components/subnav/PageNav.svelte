@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { page } from "$app/stores";
     import { goto } from "$app/navigation";
@@ -8,7 +9,7 @@
 
     import IconArrowLeft from "@tabler/icons-svelte/IconArrowLeft.svelte";
 
-    export let pageName: "settings" | "about";
+    export let pageName: "settings" | "about" | "tools";
     export let homeNavPath: string;
     export let homeTitle: string;
     export let pageSubtitle = "";
@@ -34,11 +35,11 @@
 
 <svelte:head>
     <title>
-        {homeTitle}{stringPageTitle} ~ {$t("general.cobalt")}
+        {homeTitle}{stringPageTitle} ~ {$t("general.w8n")}
     </title>
     <meta
         property="og:title"
-        content="{homeTitle}{stringPageTitle} ~ {$t('general.cobalt')}"
+        content="{homeTitle}{stringPageTitle} ~ {$t('general.w8n')}"
     />
 </svelte:head>
 

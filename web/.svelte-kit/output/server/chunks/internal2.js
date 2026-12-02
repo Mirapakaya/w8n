@@ -85,7 +85,7 @@ const error = ({ status, message }) => '<!doctype html>\n<html lang="en">\n	<hea
 const options = {
   app_template_contains_nonce: false,
   async: false,
-  csp: { "mode": "hash", "directives": { "default-src": ["none"], "frame-src": ["self", "challenges.cloudflare.com"], "worker-src": ["self"], "connect-src": ["*"], "font-src": ["self"], "img-src": ["*", "data:"], "manifest-src": ["self"], "object-src": ["none"], "script-src": ["self", "wasm-unsafe-eval", "challenges.cloudflare.com", "", "sha256-g67gIjM3G8yMbjbxyc3QUoVsKhdxgcQzCmSKXiZZo6s="], "script-src-attr": ["unsafe-hashes", "sha256-7dQwUgLau1NFCCGjfn9FsYptB6ZtWxJin6VohGIu20I="], "style-src": ["self", "unsafe-inline"], "frame-ancestors": ["none"], "upgrade-insecure-requests": false, "block-all-mixed-content": false }, "reportOnly": { "upgrade-insecure-requests": false, "block-all-mixed-content": false } },
+  csp: { "mode": "hash", "directives": { "default-src": ["none"], "frame-src": ["self"], "worker-src": ["self", "blob:"], "connect-src": ["self", "ws:", "wss:"], "font-src": ["self"], "img-src": ["self", "data:", "blob:"], "manifest-src": ["self"], "media-src": ["self", "data:", "blob:"], "object-src": ["none"], "script-src": ["self", "wasm-unsafe-eval", "sha256-g67gIjM3G8yMbjbxyc3QUoVsKhdxgcQzCmSKXiZZo6s="], "script-src-attr": ["unsafe-hashes", "sha256-7dQwUgLau1NFCCGjfn9FsYptB6ZtWxJin6VohGIu20I="], "style-src": ["self", "unsafe-inline"], "frame-ancestors": ["none"], "upgrade-insecure-requests": false, "block-all-mixed-content": false }, "reportOnly": { "upgrade-insecure-requests": false, "block-all-mixed-content": false } },
   csrf_check_origin: true,
   csrf_trusted_origins: [],
   embedded: false,
@@ -100,11 +100,11 @@ const options = {
   service_worker_options: void 0,
   server_error_boundaries: false,
   templates: {
-    app: ({ head, body, assets, nonce, env }) => '<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset="utf-8">\n        <meta name="viewport" content="viewport-fit=cover, width=device-width, height=device-height, initial-scale=1, maximum-scale=1">\n        <meta name="application-name" content="cobalt">\n        <meta name="og:type" content="article">\n        <meta name="twitter:card" content="summary">\n\n        ' + head + '\n\n        <meta name="mobile-web-app-capable" content="yes">\n        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n        <meta name="apple-mobile-web-app-title" content="cobalt">\n\n        <meta name="darkreader-lock">\n        <meta name="color-scheme" content="only light">\n\n        <link rel="icon" href="' + assets + '/favicon.png">\n        <link rel="apple-touch-icon" sizes="180x180" href="' + assets + '/icons/apple-touch-icon.png">\n        <link type="application/activity+json" href="">\n\n        <link crossorigin="use-credentials" rel="manifest" href="' + assets + `/manifest.json">
+    app: ({ head, body, assets, nonce, env }) => '<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->\n<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset="utf-8">\n        <meta name="viewport" content="viewport-fit=cover, width=device-width, height=device-height, initial-scale=1, maximum-scale=1">\n        <meta name="application-name" content="w8n">\n        <meta name="author" content="Phireox Technologies Pvt Ltd">\n        <meta name="og:type" content="article">\n        <meta name="twitter:card" content="summary">\n\n        ' + head + '\n\n        <meta name="mobile-web-app-capable" content="yes">\n        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n        <meta name="apple-mobile-web-app-title" content="w8n">\n\n        <meta name="darkreader-lock">\n        <meta name="color-scheme" content="only light">\n\n        <link rel="icon" href="' + assets + '/favicon.png">\n        <link rel="apple-touch-icon" sizes="180x180" href="' + assets + '/icons/apple-touch-icon.png">\n        <link type="application/activity+json" href="">\n\n        <link crossorigin="use-credentials" rel="manifest" href="' + assets + `/manifest.json">
 
         <noscript>
             <style>
-                #cobalt { opacity: 1 !important }
+                #w8n-app { opacity: 1 !important }
             </style>
         </noscript>
 
@@ -123,11 +123,11 @@ const options = {
                 }
             }
 
-            #cobalt {
+            #w8n-app {
                 opacity: 0;
             }
 
-            #cobalt.loaded {
+            #w8n-app.loaded {
                 opacity: 1;
                 transition: opacity .2s ease-out;
             }
@@ -146,7 +146,7 @@ const options = {
             ` + body + "\n        </div>\n    </body>\n</html>\n",
     error
   },
-  version_hash: "o07ed3"
+  version_hash: "sdhapo"
 };
 async function get_hooks() {
   let handle;
@@ -176,4 +176,3 @@ export {
   read_implementation as r,
   set_private_env as s
 };
-//# sourceMappingURL=internal2.js.map

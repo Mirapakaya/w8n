@@ -119,14 +119,6 @@
     "file": "_app/immutable/assets/ibm-plex-mono-vietnamese-500-normal.DZ4AoWbu.woff2",
     "src": "../node_modules/.pnpm/@fontsource+ibm-plex-mono@5.3.0/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-vietnamese-500-normal.woff2"
   },
-  "../node_modules/.pnpm/@fontsource+redaction-10@5.3.0/node_modules/@fontsource/redaction-10/files/redaction-10-latin-400-normal.woff": {
-    "file": "_app/immutable/assets/redaction-10-latin-400-normal.DzGZADk5.woff",
-    "src": "../node_modules/.pnpm/@fontsource+redaction-10@5.3.0/node_modules/@fontsource/redaction-10/files/redaction-10-latin-400-normal.woff"
-  },
-  "../node_modules/.pnpm/@fontsource+redaction-10@5.3.0/node_modules/@fontsource/redaction-10/files/redaction-10-latin-400-normal.woff2": {
-    "file": "_app/immutable/assets/redaction-10-latin-400-normal.aTMI0T9y.woff2",
-    "src": "../node_modules/.pnpm/@fontsource+redaction-10@5.3.0/node_modules/@fontsource/redaction-10/files/redaction-10-latin-400-normal.woff2"
-  },
   "../node_modules/.pnpm/@sveltejs+kit@2.70.4_@sveltejs+vite-plugin-svelte@6.2.4_svelte@5.59.2_@typescript-eslin_3d6e62fe9bb436381320c80f6b8861bd/node_modules/@sveltejs/kit/src/runtime/app/server/remote/index.js": {
     "file": "remote-entry.js",
     "name": "remote-entry",
@@ -168,47 +160,25 @@
     "name": "AboutPageWrapper",
     "imports": [
       "_index2.js",
-      "_OuterLink.js",
+      "_utils2.js",
       "_Icon.js",
       "_constants.js"
     ]
   },
-  "_BetaTesters.js": {
-    "file": "chunks/BetaTesters.js",
-    "name": "BetaTesters",
+  "_BulletExplain.BbML9Zgq.css": {
+    "file": "_app/immutable/assets/BulletExplain.BbML9Zgq.css",
+    "src": "_BulletExplain.BbML9Zgq.css"
+  },
+  "_BulletExplain.js": {
+    "file": "chunks/BulletExplain.js",
+    "name": "BulletExplain",
     "imports": [
       "_index2.js",
-      "_OuterLink.js",
       "_Icon.js",
       "_constants.js"
-    ]
-  },
-  "_ChangelogEntryWrapper.js": {
-    "file": "chunks/ChangelogEntryWrapper.js",
-    "name": "ChangelogEntryWrapper",
-    "imports": [
-      "_constants.js",
-      "_index2.js",
-      "__page.js",
-      "_OuterLink.js"
-    ]
-  },
-  "_CopyIcon.BGTJUUtT.css": {
-    "file": "_app/immutable/assets/CopyIcon.BGTJUUtT.css",
-    "src": "_CopyIcon.BGTJUUtT.css"
-  },
-  "_CopyIcon.js": {
-    "file": "chunks/CopyIcon.js",
-    "name": "CopyIcon",
-    "imports": [
-      "_index2.js",
-      "_link.js",
-      "_Icon.js",
-      "_constants.js",
-      "_utils2.js"
     ],
     "css": [
-      "_app/immutable/assets/CopyIcon.BGTJUUtT.css"
+      "_app/immutable/assets/BulletExplain.BbML9Zgq.css"
     ]
   },
   "_Icon.js": {
@@ -220,13 +190,13 @@
       "_constants.js"
     ]
   },
-  "_Meowbalt.DOhmIn6D.css": {
-    "file": "_app/immutable/assets/Meowbalt.DOhmIn6D.css",
-    "src": "_Meowbalt.DOhmIn6D.css"
+  "_Mascot.CTL8bMUR.css": {
+    "file": "_app/immutable/assets/Mascot.CTL8bMUR.css",
+    "src": "_Mascot.CTL8bMUR.css"
   },
-  "_Meowbalt.js": {
-    "file": "chunks/Meowbalt.js",
-    "name": "Meowbalt",
+  "_Mascot.js": {
+    "file": "chunks/Mascot.js",
+    "name": "Mascot",
     "imports": [
       "_index2.js",
       "_translations.js",
@@ -234,22 +204,32 @@
       "_constants.js"
     ],
     "css": [
-      "_app/immutable/assets/Meowbalt.DOhmIn6D.css"
+      "_app/immutable/assets/Mascot.CTL8bMUR.css"
     ]
   },
-  "_OuterLink.js": {
-    "file": "chunks/OuterLink.js",
-    "name": "OuterLink",
+  "_PageNavSection.BYNvyzHw.css": {
+    "file": "_app/immutable/assets/PageNavSection.BYNvyzHw.css",
+    "src": "_PageNavSection.BYNvyzHw.css"
+  },
+  "_PageNavSection.js": {
+    "file": "chunks/PageNavSection.js",
+    "name": "PageNavSection",
     "imports": [
       "_index2.js",
-      "_utils2.js",
+      "_stores.js",
+      "_client.js",
+      "_translations.js",
       "_Icon.js",
-      "_constants.js"
+      "_constants.js",
+      "_utils2.js"
+    ],
+    "css": [
+      "_app/immutable/assets/PageNavSection.BYNvyzHw.css"
     ]
   },
-  "_SectionHeading.D8m7VZ5s.css": {
-    "file": "_app/immutable/assets/SectionHeading.D8m7VZ5s.css",
-    "src": "_SectionHeading.D8m7VZ5s.css"
+  "_SectionHeading.B_Meld6a.css": {
+    "file": "_app/immutable/assets/SectionHeading.B_Meld6a.css",
+    "src": "_SectionHeading.B_Meld6a.css"
   },
   "_SectionHeading.js": {
     "file": "chunks/SectionHeading.js",
@@ -262,10 +242,11 @@
       "_settings.js",
       "_translations.js",
       "_dialogs.js",
-      "_CopyIcon.js"
+      "_link.js",
+      "_utils2.js"
     ],
     "css": [
-      "_app/immutable/assets/SectionHeading.D8m7VZ5s.css"
+      "_app/immutable/assets/SectionHeading.B_Meld6a.css"
     ]
   },
   "_SettingsButton.js": {
@@ -286,160 +267,41 @@
     "file": "_app/immutable/assets/SettingsButton.kmzPie3M.css",
     "src": "_SettingsButton.kmzPie3M.css"
   },
-  "_SettingsCategory.DJ3ULUN3.css": {
-    "file": "_app/immutable/assets/SettingsCategory.DJ3ULUN3.css",
-    "src": "_SettingsCategory.DJ3ULUN3.css"
+  "_SettingsCategory.DZuXRpv9.css": {
+    "file": "_app/immutable/assets/SettingsCategory.DZuXRpv9.css",
+    "src": "_SettingsCategory.DZuXRpv9.css"
   },
   "_SettingsCategory.js": {
     "file": "chunks/SettingsCategory.js",
     "name": "SettingsCategory",
     "imports": [
       "_index2.js",
-      "_utils2.js",
-      "_constants.js",
-      "_settings.js",
-      "_Icon.js",
       "_stores.js",
-      "_SectionHeading.js"
+      "_SectionHeading.js",
+      "_utils2.js",
+      "_Icon.js",
+      "_constants.js"
     ],
     "css": [
-      "_app/immutable/assets/SettingsCategory.DJ3ULUN3.css"
+      "_app/immutable/assets/SettingsCategory.DZuXRpv9.css"
     ]
   },
-  "_SettingsDropdown.15XXFpk3.css": {
-    "file": "_app/immutable/assets/SettingsDropdown.15XXFpk3.css",
-    "src": "_SettingsDropdown.15XXFpk3.css"
+  "_SettingsToggle.Cfp8aGHJ.css": {
+    "file": "_app/immutable/assets/SettingsToggle.Cfp8aGHJ.css",
+    "src": "_SettingsToggle.Cfp8aGHJ.css"
   },
-  "_SettingsDropdown.js": {
-    "file": "chunks/SettingsDropdown.js",
-    "name": "SettingsDropdown",
+  "_SettingsToggle.js": {
+    "file": "chunks/SettingsToggle.js",
+    "name": "SettingsToggle",
     "imports": [
       "_index2.js",
-      "_settings.js",
       "_utils2.js",
       "_constants.js",
+      "_settings.js",
       "_Icon.js"
     ],
     "css": [
-      "_app/immutable/assets/SettingsDropdown.15XXFpk3.css"
-    ]
-  },
-  "_Skeleton.js": {
-    "file": "chunks/Skeleton.js",
-    "name": "Skeleton",
-    "imports": [
-      "_index2.js",
-      "_utils2.js",
-      "_Icon.js",
-      "_constants.js"
-    ],
-    "css": [
-      "_app/immutable/assets/Skeleton.z4j5LWoc.css"
-    ]
-  },
-  "_Skeleton.z4j5LWoc.css": {
-    "file": "_app/immutable/assets/Skeleton.z4j5LWoc.css",
-    "src": "_Skeleton.z4j5LWoc.css"
-  },
-  "__page.js": {
-    "file": "chunks/_page.js",
-    "name": "_page",
-    "imports": [
-      "_index2.js",
-      "_stores.js",
-      "_translations.js",
-      "_Icon.js",
-      "_Skeleton.js",
-      "_constants.js",
-      "_arrow-left.js",
-      "_arrow-right.js"
-    ],
-    "dynamicImports": [
-      "changelogs/10.0.md",
-      "changelogs/10.1.md",
-      "changelogs/10.3.md",
-      "changelogs/10.5.md",
-      "changelogs/11.0.md",
-      "changelogs/11.2.md",
-      "changelogs/2.0.md",
-      "changelogs/2.2.5.md",
-      "changelogs/2.2.6.md",
-      "changelogs/2.2.8.md",
-      "changelogs/2.2.9.md",
-      "changelogs/2.2.md",
-      "changelogs/3.0.md",
-      "changelogs/3.1.md",
-      "changelogs/3.2.md",
-      "changelogs/3.4.md",
-      "changelogs/3.5.2.md",
-      "changelogs/3.5.4.md",
-      "changelogs/3.5.md",
-      "changelogs/3.6.3.md",
-      "changelogs/3.6.md",
-      "changelogs/3.7.md",
-      "changelogs/4.0.md",
-      "changelogs/4.1.md",
-      "changelogs/4.2.md",
-      "changelogs/4.3.2.md",
-      "changelogs/4.3.md",
-      "changelogs/4.4.md",
-      "changelogs/4.5.md",
-      "changelogs/4.6.md",
-      "changelogs/4.7.md",
-      "changelogs/4.8.md",
-      "changelogs/5.0.md",
-      "changelogs/5.1.md",
-      "changelogs/5.2.md",
-      "changelogs/5.3.md",
-      "changelogs/5.4.md",
-      "changelogs/6.0.md",
-      "changelogs/6.2.md",
-      "changelogs/7.0.md",
-      "changelogs/7.1.md",
-      "changelogs/7.11.md",
-      "changelogs/7.13.md",
-      "changelogs/7.14.md",
-      "changelogs/7.3.md",
-      "changelogs/7.4.md",
-      "changelogs/7.5.md",
-      "changelogs/7.6.md",
-      "changelogs/7.7.md",
-      "changelogs/7.8.md",
-      "changelogs/7.9.md"
-    ],
-    "css": [
-      "_app/immutable/assets/_page.lV3ukxM_.css"
-    ]
-  },
-  "__page.lV3ukxM_.css": {
-    "file": "_app/immutable/assets/_page.lV3ukxM_.css",
-    "src": "__page.lV3ukxM_.css"
-  },
-  "_arrow-left.js": {
-    "file": "chunks/arrow-left.js",
-    "name": "arrow-left",
-    "imports": [
-      "_index2.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "_arrow-right.js": {
-    "file": "chunks/arrow-right.js",
-    "name": "arrow-right",
-    "imports": [
-      "_index2.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "_brand-twitter.js": {
-    "file": "chunks/brand-twitter.js",
-    "name": "brand-twitter",
-    "imports": [
-      "_index2.js",
-      "_Icon.js",
-      "_constants.js"
+      "_app/immutable/assets/SettingsToggle.Cfp8aGHJ.css"
     ]
   },
   "_client.js": {
@@ -452,18 +314,13 @@
       "_utils2.js"
     ]
   },
-  "_comet.js": {
-    "file": "chunks/comet.js",
-    "name": "comet",
-    "imports": [
-      "_index2.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
   "_constants.js": {
     "file": "chunks/constants.js",
     "name": "constants"
+  },
+  "_device.js": {
+    "file": "chunks/device.js",
+    "name": "device"
   },
   "_dialogs.js": {
     "file": "chunks/dialogs.js",
@@ -478,6 +335,7 @@
     "imports": [
       "_index.js",
       "_settings.js",
+      "_device.js",
       "_translations.js",
       "_dialogs.js"
     ]
@@ -490,18 +348,18 @@
     "file": "chunks/exports.js",
     "name": "exports"
   },
-  "_file-download.js": {
-    "file": "chunks/file-download.js",
-    "name": "file-download",
+  "_file-import.js": {
+    "file": "chunks/file-import.js",
+    "name": "file-import",
     "imports": [
       "_index2.js",
       "_Icon.js",
       "_constants.js"
     ]
   },
-  "_file-import.js": {
-    "file": "chunks/file-import.js",
-    "name": "file-import",
+  "_flame.js": {
+    "file": "chunks/flame.js",
+    "name": "flame",
     "imports": [
       "_index2.js",
       "_Icon.js",
@@ -517,18 +375,6 @@
     "file": "chunks/i18n_languages.json.js",
     "name": "i18n_languages.json"
   },
-  "_i18n_ru.js": {
-    "file": "chunks/i18n_ru.js",
-    "name": "i18n_ru",
-    "isDynamicEntry": true
-  },
-  "_index-server.js": {
-    "file": "chunks/index-server.js",
-    "name": "index-server",
-    "imports": [
-      "_index2.js"
-    ]
-  },
   "_index.js": {
     "file": "chunks/index.js",
     "name": "index",
@@ -542,15 +388,6 @@
     "imports": [
       "_constants.js",
       "_utils2.js"
-    ]
-  },
-  "_info-circle.js": {
-    "file": "chunks/info-circle.js",
-    "name": "info-circle",
-    "imports": [
-      "_index2.js",
-      "_Icon.js",
-      "_constants.js"
     ]
   },
   "_internal.js": {
@@ -574,24 +411,13 @@
       "_constants.js"
     ]
   },
-  "_loader-2.CMWPJTw4.css": {
-    "file": "_app/immutable/assets/loader-2.CMWPJTw4.css",
-    "src": "_loader-2.CMWPJTw4.css"
-  },
   "_loader-2.js": {
     "file": "chunks/loader-2.js",
     "name": "loader-2",
     "imports": [
-      "_settings.js",
-      "_index.js",
-      "_env.js",
       "_index2.js",
       "_Icon.js",
-      "_constants.js",
-      "_utils2.js"
-    ],
-    "css": [
-      "_app/immutable/assets/loader-2.CMWPJTw4.css"
+      "_constants.js"
     ]
   },
   "_locale.js": {
@@ -601,33 +427,40 @@
       "_index.js",
       "_i18n_languages.json.js",
       "_settings.js",
+      "_device.js",
       "_translations.js"
     ]
-  },
-  "_lock.BYNvyzHw.css": {
-    "file": "_app/immutable/assets/lock.BYNvyzHw.css",
-    "src": "_lock.BYNvyzHw.css"
   },
   "_lock.js": {
     "file": "chunks/lock.js",
     "name": "lock",
     "imports": [
       "_index2.js",
-      "_stores.js",
-      "_client.js",
-      "_translations.js",
-      "_arrow-left.js",
-      "_utils2.js",
       "_Icon.js",
       "_constants.js"
-    ],
-    "css": [
-      "_app/immutable/assets/lock.BYNvyzHw.css"
     ]
   },
-  "_music.js": {
-    "file": "chunks/music.js",
-    "name": "music",
+  "_mail.js": {
+    "file": "chunks/mail.js",
+    "name": "mail",
+    "imports": [
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js"
+    ]
+  },
+  "_messages.js": {
+    "file": "chunks/messages.js",
+    "name": "messages",
+    "imports": [
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js"
+    ]
+  },
+  "_notes.js": {
+    "file": "chunks/notes.js",
+    "name": "notes",
     "imports": [
       "_index2.js",
       "_Icon.js",
@@ -638,11 +471,14 @@
     "file": "chunks/queue.js",
     "name": "queue",
     "imports": [
-      "_index.js",
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js",
       "_translations.js",
       "_queue2.js",
       "_dialogs.js",
-      "_settings.js"
+      "_settings.js",
+      "_index.js"
     ]
   },
   "_queue2.js": {
@@ -650,7 +486,7 @@
     "name": "queue",
     "imports": [
       "_index.js",
-      "_settings.js"
+      "_device.js"
     ]
   },
   "_root.js": {
@@ -668,15 +504,6 @@
     "imports": [
       "_index.js",
       "_translations.js"
-    ]
-  },
-  "_share-2.js": {
-    "file": "chunks/share-2.js",
-    "name": "share-2",
-    "imports": [
-      "_index2.js",
-      "_Icon.js",
-      "_constants.js"
     ]
   },
   "_stores.js": {
@@ -717,28 +544,16 @@
       "_i18n_en.js",
       "_i18n_en.js",
       "_i18n_en.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js",
-      "_i18n_ru.js"
+      "_i18n_en.js"
+    ]
+  },
+  "_upload.js": {
+    "file": "chunks/upload.js",
+    "name": "upload",
+    "imports": [
+      "_index2.js",
+      "_Icon.js",
+      "_constants.js"
     ]
   },
   "_utils.js": {
@@ -759,667 +574,6 @@
     "file": "chunks/utils3.js",
     "name": "utils"
   },
-  "_v2.js": {
-    "file": "chunks/v2.js",
-    "name": "v2"
-  },
-  "_v6.js": {
-    "file": "chunks/v6.js",
-    "name": "v6"
-  },
-  "_version.js": {
-    "file": "chunks/version.js",
-    "name": "version",
-    "imports": [
-      "_index.js"
-    ]
-  },
-  "_x.js": {
-    "file": "chunks/x.js",
-    "name": "x",
-    "imports": [
-      "_index2.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/10.0.md": {
-    "file": "chunks/10.0.js",
-    "name": "10.0",
-    "src": "changelogs/10.0.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/10.1.md": {
-    "file": "chunks/10.1.js",
-    "name": "10.1",
-    "src": "changelogs/10.1.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/10.3.md": {
-    "file": "chunks/10.3.js",
-    "name": "10.3",
-    "src": "changelogs/10.3.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/10.5.md": {
-    "file": "chunks/10.5.js",
-    "name": "10.5",
-    "src": "changelogs/10.5.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/11.0.md": {
-    "file": "chunks/11.0.js",
-    "name": "11.0",
-    "src": "changelogs/11.0.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/11.2.md": {
-    "file": "chunks/11.2.js",
-    "name": "11.2",
-    "src": "changelogs/11.2.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/2.0.md": {
-    "file": "chunks/2.0.js",
-    "name": "2.0",
-    "src": "changelogs/2.0.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/2.2.5.md": {
-    "file": "chunks/2.2.5.js",
-    "name": "2.2.5",
-    "src": "changelogs/2.2.5.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/2.2.6.md": {
-    "file": "chunks/2.2.6.js",
-    "name": "2.2.6",
-    "src": "changelogs/2.2.6.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/2.2.8.md": {
-    "file": "chunks/2.2.8.js",
-    "name": "2.2.8",
-    "src": "changelogs/2.2.8.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/2.2.9.md": {
-    "file": "chunks/2.2.9.js",
-    "name": "2.2.9",
-    "src": "changelogs/2.2.9.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/2.2.md": {
-    "file": "chunks/2.2.js",
-    "name": "2.2",
-    "src": "changelogs/2.2.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/3.0.md": {
-    "file": "chunks/3.0.js",
-    "name": "3.0",
-    "src": "changelogs/3.0.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/3.1.md": {
-    "file": "chunks/3.1.js",
-    "name": "3.1",
-    "src": "changelogs/3.1.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/3.2.md": {
-    "file": "chunks/3.2.js",
-    "name": "3.2",
-    "src": "changelogs/3.2.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/3.4.md": {
-    "file": "chunks/3.4.js",
-    "name": "3.4",
-    "src": "changelogs/3.4.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/3.5.2.md": {
-    "file": "chunks/3.5.2.js",
-    "name": "3.5.2",
-    "src": "changelogs/3.5.2.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/3.5.4.md": {
-    "file": "chunks/3.5.4.js",
-    "name": "3.5.4",
-    "src": "changelogs/3.5.4.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/3.5.md": {
-    "file": "chunks/3.5.js",
-    "name": "3.5",
-    "src": "changelogs/3.5.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/3.6.3.md": {
-    "file": "chunks/3.6.3.js",
-    "name": "3.6.3",
-    "src": "changelogs/3.6.3.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/3.6.md": {
-    "file": "chunks/3.6.js",
-    "name": "3.6",
-    "src": "changelogs/3.6.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/3.7.md": {
-    "file": "chunks/3.7.js",
-    "name": "3.7",
-    "src": "changelogs/3.7.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/4.0.md": {
-    "file": "chunks/4.0.js",
-    "name": "4.0",
-    "src": "changelogs/4.0.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/4.1.md": {
-    "file": "chunks/4.1.js",
-    "name": "4.1",
-    "src": "changelogs/4.1.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/4.2.md": {
-    "file": "chunks/4.2.js",
-    "name": "4.2",
-    "src": "changelogs/4.2.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/4.3.2.md": {
-    "file": "chunks/4.3.2.js",
-    "name": "4.3.2",
-    "src": "changelogs/4.3.2.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/4.3.md": {
-    "file": "chunks/4.3.js",
-    "name": "4.3",
-    "src": "changelogs/4.3.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/4.4.md": {
-    "file": "chunks/4.4.js",
-    "name": "4.4",
-    "src": "changelogs/4.4.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/4.5.md": {
-    "file": "chunks/4.5.js",
-    "name": "4.5",
-    "src": "changelogs/4.5.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/4.6.md": {
-    "file": "chunks/4.6.js",
-    "name": "4.6",
-    "src": "changelogs/4.6.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/4.7.md": {
-    "file": "chunks/4.7.js",
-    "name": "4.7",
-    "src": "changelogs/4.7.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/4.8.md": {
-    "file": "chunks/4.8.js",
-    "name": "4.8",
-    "src": "changelogs/4.8.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/5.0.md": {
-    "file": "chunks/5.0.js",
-    "name": "5.0",
-    "src": "changelogs/5.0.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/5.1.md": {
-    "file": "chunks/5.1.js",
-    "name": "5.1",
-    "src": "changelogs/5.1.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/5.2.md": {
-    "file": "chunks/5.2.js",
-    "name": "5.2",
-    "src": "changelogs/5.2.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/5.3.md": {
-    "file": "chunks/5.3.js",
-    "name": "5.3",
-    "src": "changelogs/5.3.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/5.4.md": {
-    "file": "chunks/5.4.js",
-    "name": "5.4",
-    "src": "changelogs/5.4.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/6.0.md": {
-    "file": "chunks/6.0.js",
-    "name": "6.0",
-    "src": "changelogs/6.0.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/6.2.md": {
-    "file": "chunks/6.2.js",
-    "name": "6.2",
-    "src": "changelogs/6.2.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.0.md": {
-    "file": "chunks/7.0.js",
-    "name": "7.0",
-    "src": "changelogs/7.0.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.1.md": {
-    "file": "chunks/7.1.js",
-    "name": "7.1",
-    "src": "changelogs/7.1.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.11.md": {
-    "file": "chunks/7.11.js",
-    "name": "7.11",
-    "src": "changelogs/7.11.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.13.md": {
-    "file": "chunks/7.13.js",
-    "name": "7.13",
-    "src": "changelogs/7.13.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.14.md": {
-    "file": "chunks/7.14.js",
-    "name": "7.14",
-    "src": "changelogs/7.14.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.3.md": {
-    "file": "chunks/7.3.js",
-    "name": "7.3",
-    "src": "changelogs/7.3.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.4.md": {
-    "file": "chunks/7.4.js",
-    "name": "7.4",
-    "src": "changelogs/7.4.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.5.md": {
-    "file": "chunks/7.5.js",
-    "name": "7.5",
-    "src": "changelogs/7.5.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.6.md": {
-    "file": "chunks/7.6.js",
-    "name": "7.6",
-    "src": "changelogs/7.6.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.7.md": {
-    "file": "chunks/7.7.js",
-    "name": "7.7",
-    "src": "changelogs/7.7.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.8.md": {
-    "file": "chunks/7.8.js",
-    "name": "7.8",
-    "src": "changelogs/7.8.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "changelogs/7.9.md": {
-    "file": "chunks/7.9.js",
-    "name": "7.9",
-    "src": "changelogs/7.9.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_ChangelogEntryWrapper.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
   "i18n/en/about/credits.md": {
     "file": "chunks/credits.js",
     "name": "credits",
@@ -1431,8 +585,6 @@
       "_env.js",
       "_translations.js",
       "_SectionHeading.js",
-      "_BetaTesters.js",
-      "_OuterLink.js",
       "_Icon.js",
       "_constants.js"
     ]
@@ -1445,10 +597,9 @@
     "imports": [
       "_index2.js",
       "_AboutPageWrapper.js",
-      "_translations.js",
       "_env.js",
+      "_translations.js",
       "_SectionHeading.js",
-      "_OuterLink.js",
       "_Icon.js",
       "_constants.js"
     ]
@@ -1464,7 +615,6 @@
       "_env.js",
       "_translations.js",
       "_SectionHeading.js",
-      "_OuterLink.js",
       "_Icon.js",
       "_constants.js"
     ]
@@ -1477,73 +627,9 @@
     "imports": [
       "_index2.js",
       "_AboutPageWrapper.js",
-      "_translations.js",
-      "_SectionHeading.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "i18n/ru/about/credits.md": {
-    "file": "chunks/credits2.js",
-    "name": "credits",
-    "src": "i18n/ru/about/credits.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_AboutPageWrapper.js",
       "_env.js",
       "_translations.js",
       "_SectionHeading.js",
-      "_BetaTesters.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "i18n/ru/about/general.md": {
-    "file": "chunks/general2.js",
-    "name": "general",
-    "src": "i18n/ru/about/general.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_AboutPageWrapper.js",
-      "_translations.js",
-      "_env.js",
-      "_SectionHeading.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "i18n/ru/about/privacy.md": {
-    "file": "chunks/privacy2.js",
-    "name": "privacy",
-    "src": "i18n/ru/about/privacy.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_AboutPageWrapper.js",
-      "_env.js",
-      "_translations.js",
-      "_SectionHeading.js",
-      "_OuterLink.js",
-      "_Icon.js",
-      "_constants.js"
-    ]
-  },
-  "i18n/ru/about/terms.md": {
-    "file": "chunks/terms2.js",
-    "name": "terms",
-    "src": "i18n/ru/about/terms.md",
-    "isDynamicEntry": true,
-    "imports": [
-      "_index2.js",
-      "_AboutPageWrapper.js",
-      "_translations.js",
-      "_SectionHeading.js",
-      "_OuterLink.js",
       "_Icon.js",
       "_constants.js"
     ]
@@ -1565,35 +651,30 @@
     "isEntry": true,
     "imports": [
       "_index2.js",
-      "_Icon.js",
       "_stores.js",
       "_client.js",
       "_env.js",
       "_locale.js",
       "_settings.js",
       "_translations.js",
-      "_constants.js",
-      "_loader-2.js",
+      "_device.js",
       "_index.js",
+      "_constants.js",
+      "_Icon.js",
       "_utils2.js",
-      "_info-circle.js",
-      "_comet.js",
-      "_dialogs.js",
-      "_Meowbalt.js",
-      "_index-server.js",
-      "_Skeleton.js",
-      "_music.js",
-      "_share-2.js",
-      "_download.js",
-      "_file-download.js",
-      "_CopyIcon.js",
+      "_notes.js",
+      "_messages.js",
+      "_mail.js",
       "_queue.js",
-      "_queue2.js",
+      "_dialogs.js",
+      "_Mascot.js",
+      "_loader-2.js",
+      "_download.js",
       "_SectionHeading.js",
-      "_x.js"
+      "_queue2.js"
     ],
     "css": [
-      "_app/immutable/assets/_layout.CnuCKLkb.css"
+      "_app/immutable/assets/_layout.BbzOMCb0.css"
     ],
     "assets": [
       "_app/immutable/assets/ibm-plex-mono-cyrillic-ext-400-normal.xuaO2J-f.woff2",
@@ -1645,27 +726,22 @@
     "imports": [
       "_index2.js",
       "_translations.js",
-      "_env.js",
-      "_index-server.js",
+      "_loader-2.js",
       "_client.js",
       "_dialogs.js",
       "_index.js",
-      "_loader-2.js",
-      "_settings.js",
-      "_download.js",
-      "_queue.js",
-      "_x.js",
-      "_Icon.js",
       "_constants.js",
+      "_settings.js",
+      "_Icon.js",
       "_utils2.js",
-      "_queue2.js",
       "_SettingsButton.js",
       "_link.js",
-      "_Meowbalt.js",
-      "_Skeleton.js"
+      "_flame.js",
+      "_upload.js",
+      "_Mascot.js"
     ],
     "css": [
-      "_app/immutable/assets/_page.CqnmZP_M.css"
+      "_app/immutable/assets/_page.us0979an.css"
     ]
   },
   "src/routes/_headers/+server.ts": {
@@ -1682,8 +758,8 @@
     "imports": [
       "_index2.js",
       "_translations.js",
+      "_PageNavSection.js",
       "_lock.js",
-      "_comet.js",
       "_Icon.js",
       "_constants.js"
     ]
@@ -1721,80 +797,85 @@
       "i18n/en/about/credits.md",
       "i18n/en/about/general.md",
       "i18n/en/about/privacy.md",
-      "i18n/en/about/terms.md",
-      "i18n/ru/about/credits.md",
-      "i18n/ru/about/general.md",
-      "i18n/ru/about/privacy.md",
-      "i18n/ru/about/terms.md"
+      "i18n/en/about/terms.md"
     ]
   },
-  "src/routes/about/community/+page.svelte": {
-    "file": "entries/pages/about/community/_page.svelte.js",
-    "name": "entries/pages/about/community/_page.svelte",
-    "src": "src/routes/about/community/+page.svelte",
+  "src/routes/chat/+page.svelte": {
+    "file": "entries/pages/chat/_page.svelte.js",
+    "name": "entries/pages/chat/_page.svelte",
+    "src": "src/routes/chat/+page.svelte",
     "isEntry": true,
     "imports": [
       "_index2.js",
-      "_locale.js",
-      "_env.js",
       "_translations.js",
-      "_constants.js",
-      "_settings.js",
-      "_dialogs.js",
-      "_brand-twitter.js",
-      "_Icon.js"
-    ],
-    "css": [
-      "_app/immutable/assets/_page.sCEwKwRg.css"
-    ]
-  },
-  "src/routes/donate/+page.svelte": {
-    "file": "entries/pages/donate/_page.svelte.js",
-    "name": "entries/pages/donate/_page.svelte",
-    "src": "src/routes/donate/+page.svelte",
-    "isEntry": true,
-    "imports": [
-      "_index2.js",
-      "_env.js",
-      "_translations.js",
-      "_constants.js",
+      "_Mascot.js",
+      "_BulletExplain.js",
+      "_messages.js",
+      "_lock.js",
+      "_flame.js",
       "_Icon.js",
-      "_Meowbalt.js",
-      "_utils2.js",
-      "_settings.js",
-      "_dialogs.js",
-      "_CopyIcon.js",
-      "_brand-twitter.js",
-      "_locale.js",
-      "_share-2.js",
-      "_arrow-left.js",
-      "_arrow-right.js"
+      "_constants.js"
     ],
     "css": [
-      "_app/immutable/assets/_page.B0P4nmN7.css"
-    ],
-    "assets": [
-      "_app/immutable/assets/redaction-10-latin-400-normal.aTMI0T9y.woff2",
-      "_app/immutable/assets/redaction-10-latin-400-normal.DzGZADk5.woff"
+      "_app/immutable/assets/_page.D3tQIQ83.css"
     ]
   },
-  "src/routes/remux/+page.svelte": {
-    "file": "entries/pages/remux/_page.svelte.js",
-    "name": "entries/pages/remux/_page.svelte",
-    "src": "src/routes/remux/+page.svelte",
+  "src/routes/convert/+page.svelte": {
+    "file": "entries/pages/convert/_page.svelte.js",
+    "name": "entries/pages/convert/_page.svelte",
+    "src": "src/routes/convert/+page.svelte",
     "isEntry": true,
     "imports": [
       "_index2.js",
       "_translations.js",
       "_queue.js",
+      "_Mascot.js",
+      "_file-import.js",
+      "_upload.js",
       "_Icon.js",
       "_constants.js",
-      "_Meowbalt.js",
-      "_file-import.js",
-      "_info-circle.js"
+      "_BulletExplain.js"
     ],
     "css": [
-      "_app/immutable/assets/_page.CcxMGi2J.css"
+      "_app/immutable/assets/_page.68p6wcSi.css"
+    ]
+  },
+  "src/routes/mail/+page.svelte": {
+    "file": "entries/pages/mail/_page.svelte.js",
+    "name": "entries/pages/mail/_page.svelte",
+    "src": "src/routes/mail/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_index2.js",
+      "_translations.js",
+      "_Mascot.js",
+      "_BulletExplain.js",
+      "_mail.js",
+      "_Icon.js",
+      "_constants.js"
+    ],
+    "css": [
+      "_app/immutable/assets/_page.BpuSn_HP.css"
+    ]
+  },
+  "src/routes/notes/+page.svelte": {
+    "file": "entries/pages/notes/_page.svelte.js",
+    "name": "entries/pages/notes/_page.svelte",
+    "src": "src/routes/notes/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_index2.js",
+      "_translations.js",
+      "_Mascot.js",
+      "_BulletExplain.js",
+      "_notes.js",
+      "_lock.js",
+      "_flame.js",
+      "_Icon.js",
+      "_constants.js"
+    ],
+    "css": [
+      "_app/immutable/assets/_page.-C1IWeee.css"
     ]
   },
   "src/routes/settings/+layout.svelte": {
@@ -1804,14 +885,11 @@
     "isEntry": true,
     "imports": [
       "_index2.js",
-      "_settings.js",
-      "_version.js",
+      "_index.js",
       "_translations.js",
-      "_lock.js",
+      "_PageNavSection.js",
       "_Icon.js",
-      "_constants.js",
-      "_music.js",
-      "_file-download.js"
+      "_constants.js"
     ]
   },
   "src/routes/settings/+page.svelte": {
@@ -1830,25 +908,12 @@
     "isEntry": true,
     "imports": [
       "_index2.js",
-      "_settings.js",
       "_translations.js",
-      "_SettingsCategory.js",
-      "_constants.js"
-    ]
-  },
-  "src/routes/settings/advanced/+page.svelte": {
-    "file": "entries/pages/settings/advanced/_page.svelte.js",
-    "name": "entries/pages/settings/advanced/_page.svelte",
-    "src": "src/routes/settings/advanced/+page.svelte",
-    "isEntry": true,
-    "imports": [
-      "_index2.js",
-      "_translations.js",
+      "_SettingsToggle.js",
       "_SettingsCategory.js",
       "_download.js",
       "_dialogs.js",
       "_settings.js",
-      "_v2.js",
       "_utils2.js",
       "_Icon.js",
       "_constants.js",
@@ -1867,156 +932,130 @@
     "imports": [
       "_index2.js",
       "_settings.js",
-      "_v2.js",
+      "_SettingsToggle.js",
       "_translations.js",
       "_SettingsButton.js",
       "_SettingsCategory.js",
-      "_SettingsDropdown.js",
-      "_constants.js"
-    ]
-  },
-  "src/routes/settings/audio/+page.svelte": {
-    "file": "entries/pages/settings/audio/_page.svelte.js",
-    "name": "entries/pages/settings/audio/_page.svelte",
-    "src": "src/routes/settings/audio/+page.svelte",
-    "isEntry": true,
-    "imports": [
-      "_index2.js",
-      "_settings.js",
-      "_translations.js",
-      "_v2.js",
-      "_SettingsCategory.js",
-      "_SettingsButton.js",
-      "_SettingsDropdown.js",
-      "_constants.js"
-    ]
-  },
-  "src/routes/settings/debug/+page.svelte": {
-    "file": "entries/pages/settings/debug/_page.svelte.js",
-    "name": "entries/pages/settings/debug/_page.svelte",
-    "src": "src/routes/settings/debug/+page.svelte",
-    "isEntry": true,
-    "imports": [
-      "_index2.js",
-      "_index-server.js",
-      "_client.js",
-      "_version.js",
-      "_settings.js",
-      "_SectionHeading.js",
-      "_constants.js",
-      "_Icon.js"
-    ],
-    "css": [
-      "_app/immutable/assets/_page.DuiJFO9Z.css"
-    ]
-  },
-  "src/routes/settings/instances/+page.svelte": {
-    "file": "entries/pages/settings/instances/_page.svelte.js",
-    "name": "entries/pages/settings/instances/_page.svelte",
-    "src": "src/routes/settings/instances/+page.svelte",
-    "isEntry": true,
-    "imports": [
-      "_index2.js",
-      "_settings.js",
-      "_translations.js",
-      "_index.js",
-      "_dialogs.js",
-      "_x.js",
-      "_CopyIcon.js",
-      "_Icon.js",
-      "_constants.js",
       "_utils2.js",
-      "_SettingsCategory.js"
-    ],
-    "css": [
-      "_app/immutable/assets/_page.DGV9MeZ7.css"
-    ]
-  },
-  "src/routes/settings/local/+page.svelte": {
-    "file": "entries/pages/settings/local/_page.svelte.js",
-    "name": "entries/pages/settings/local/_page.svelte",
-    "src": "src/routes/settings/local/+page.svelte",
-    "isEntry": true,
-    "imports": [
-      "_index2.js",
-      "_env.js",
-      "_translations.js",
-      "_v6.js",
-      "_SettingsButton.js",
-      "_SettingsCategory.js",
-      "_constants.js"
-    ]
-  },
-  "src/routes/settings/metadata/+page.svelte": {
-    "file": "entries/pages/settings/metadata/_page.svelte.js",
-    "name": "entries/pages/settings/metadata/_page.svelte",
-    "src": "src/routes/settings/metadata/+page.svelte",
-    "isEntry": true,
-    "imports": [
-      "_index2.js",
-      "_settings.js",
-      "_translations.js",
-      "_v2.js",
-      "_SettingsCategory.js",
-      "_SettingsButton.js",
-      "_music.js",
-      "_Icon.js",
-      "_constants.js",
-      "_SettingsDropdown.js"
-    ],
-    "css": [
-      "_app/immutable/assets/_page.BgjgrbM9.css"
-    ]
-  },
-  "src/routes/settings/privacy/+page.svelte": {
-    "file": "entries/pages/settings/privacy/_page.svelte.js",
-    "name": "entries/pages/settings/privacy/_page.svelte",
-    "src": "src/routes/settings/privacy/+page.svelte",
-    "isEntry": true,
-    "imports": [
-      "_index2.js",
-      "_env.js",
-      "_translations.js",
-      "_OuterLink.js",
-      "_SettingsCategory.js",
       "_constants.js",
       "_Icon.js"
     ],
     "css": [
-      "_app/immutable/assets/_page.DuezAqV6.css"
+      "_app/immutable/assets/_page.15XXFpk3.css"
     ]
   },
-  "src/routes/settings/video/+page.svelte": {
-    "file": "entries/pages/settings/video/_page.svelte.js",
-    "name": "entries/pages/settings/video/_page.svelte",
-    "src": "src/routes/settings/video/+page.svelte",
+  "src/routes/tools/+layout.svelte": {
+    "file": "entries/pages/tools/_layout.svelte.js",
+    "name": "entries/pages/tools/_layout.svelte",
+    "src": "src/routes/tools/+layout.svelte",
     "isEntry": true,
     "imports": [
       "_index2.js",
-      "_env.js",
-      "_settings.js",
       "_translations.js",
-      "_v2.js",
-      "_v6.js",
-      "_SettingsCategory.js",
-      "_SettingsButton.js",
-      "_constants.js"
-    ]
-  },
-  "src/routes/updates/+page.svelte": {
-    "file": "entries/pages/updates/_page.svelte.js",
-    "name": "entries/pages/updates/_page.svelte",
-    "src": "src/routes/updates/+page.svelte",
-    "isEntry": true,
-    "imports": [
-      "_index2.js",
-      "_stores.js",
-      "_translations.js",
-      "__page.js",
-      "_arrow-left.js",
-      "_arrow-right.js",
+      "_PageNavSection.js",
+      "_link.js",
       "_Icon.js",
       "_constants.js"
+    ]
+  },
+  "src/routes/tools/+page.svelte": {
+    "file": "entries/pages/tools/_page.svelte.js",
+    "name": "entries/pages/tools/_page.svelte",
+    "src": "src/routes/tools/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_constants.js"
+    ]
+  },
+  "src/routes/tools/board/+page.svelte": {
+    "file": "entries/pages/tools/board/_page.svelte.js",
+    "name": "entries/pages/tools/board/_page.svelte",
+    "src": "src/routes/tools/board/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_index2.js",
+      "_translations.js",
+      "_SettingsCategory.js",
+      "_constants.js",
+      "_Icon.js"
+    ]
+  },
+  "src/routes/tools/keys/+page.svelte": {
+    "file": "entries/pages/tools/keys/_page.svelte.js",
+    "name": "entries/pages/tools/keys/_page.svelte",
+    "src": "src/routes/tools/keys/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_index2.js",
+      "_translations.js",
+      "_SettingsCategory.js",
+      "_constants.js",
+      "_Icon.js"
+    ]
+  },
+  "src/routes/tools/links/+page.svelte": {
+    "file": "entries/pages/tools/links/_page.svelte.js",
+    "name": "entries/pages/tools/links/_page.svelte",
+    "src": "src/routes/tools/links/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_index2.js",
+      "_translations.js",
+      "_SettingsCategory.js",
+      "_constants.js",
+      "_Icon.js"
+    ]
+  },
+  "src/routes/tools/meet/+page.svelte": {
+    "file": "entries/pages/tools/meet/_page.svelte.js",
+    "name": "entries/pages/tools/meet/_page.svelte",
+    "src": "src/routes/tools/meet/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_index2.js",
+      "_translations.js",
+      "_SettingsCategory.js",
+      "_constants.js",
+      "_Icon.js"
+    ]
+  },
+  "src/routes/tools/qr/+page.svelte": {
+    "file": "entries/pages/tools/qr/_page.svelte.js",
+    "name": "entries/pages/tools/qr/_page.svelte",
+    "src": "src/routes/tools/qr/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_index2.js",
+      "_translations.js",
+      "_SettingsCategory.js",
+      "_constants.js",
+      "_Icon.js"
+    ]
+  },
+  "src/routes/tools/screen/+page.svelte": {
+    "file": "entries/pages/tools/screen/_page.svelte.js",
+    "name": "entries/pages/tools/screen/_page.svelte",
+    "src": "src/routes/tools/screen/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_index2.js",
+      "_translations.js",
+      "_SettingsCategory.js",
+      "_constants.js",
+      "_Icon.js"
+    ]
+  },
+  "src/routes/tools/voice/+page.svelte": {
+    "file": "entries/pages/tools/voice/_page.svelte.js",
+    "name": "entries/pages/tools/voice/_page.svelte",
+    "src": "src/routes/tools/voice/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_index2.js",
+      "_translations.js",
+      "_SettingsCategory.js",
+      "_constants.js",
+      "_Icon.js"
     ]
   },
   "src/routes/version.json/+server.ts": {

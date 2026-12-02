@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { t } from "$lib/i18n/translations";
 
@@ -11,13 +12,12 @@
         shareFile,
     } from "$lib/download";
 
-    import type { CobaltFileUrlType } from "$lib/types/api";
+    import type { AppFileUrlType } from "$lib/types/api";
 
     import DialogContainer from "$components/dialog/DialogContainer.svelte";
 
-    import Meowbalt from "$components/misc/Meowbalt.svelte";
+    import Mascot from "$components/misc/Mascot.svelte";
     import DialogButtons from "$components/dialog/DialogButtons.svelte";
-    import SavingTutorial from "$components/dialog/SavingTutorial.svelte";
     import VerticalActionButton from "$components/buttons/VerticalActionButton.svelte";
 
     import IconShare2 from "@tabler/icons-svelte/IconShare2.svelte";
@@ -32,7 +32,7 @@
 
     export let url: string = "";
     export let file: File | undefined = undefined;
-    export let urlType: CobaltFileUrlType | undefined = undefined;
+    export let urlType: AppFileUrlType | undefined = undefined;
 
     let close: () => void;
 
@@ -47,8 +47,8 @@
 
 <DialogContainer {id} {dismissable} bind:close>
     <div class="dialog-body popup-body">
-        <div class="meowbalt-container">
-            <Meowbalt emotion="question" />
+        <div class="mascot-container">
+            <Mascot mood="question" />
         </div>
 
         <div class="dialog-inner-container">
@@ -116,10 +116,6 @@
                 {/if}
             </div>
 
-            {#if device.is.iOS}
-                <SavingTutorial />
-            {/if}
-
             {#if bodyText}
                 <div class="body-text">
                     {bodyText}
@@ -161,11 +157,10 @@
         margin: calc(var(--padding) / 2);
     }
 
-    .meowbalt-container {
+    .mascot-container {
         position: absolute;
         top: -126px;
         right: 0;
-        /* simulate meowbalt being behind the popup */
         clip-path: inset(0px 0px 14px 0px);
     }
 

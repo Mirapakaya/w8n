@@ -1,5 +1,4 @@
-import { v as getContext } from "./index2.js";
-import "clsx";
+import { q as getContext } from "./index2.js";
 import "./client.js";
 const getStores = () => {
   const stores = getContext("__svelte__");
@@ -22,17 +21,6 @@ const page = {
     return store.subscribe(fn);
   }
 };
-const updated = {
-  subscribe(fn) {
-    const store = get_store("updated");
-    return store.subscribe(fn);
-  },
-  check: () => {
-    throw new Error(
-      "Can only check updated store in browser"
-    );
-  }
-};
 function get_store(name) {
   try {
     return getStores()[name];
@@ -43,7 +31,5 @@ function get_store(name) {
   }
 }
 export {
-  page as p,
-  updated as u
+  page as p
 };
-//# sourceMappingURL=stores.js.map

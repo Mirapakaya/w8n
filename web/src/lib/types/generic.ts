@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import type { Readable } from "svelte/store";
 
 // more readable version of recursive partial taken from stackoverflow:

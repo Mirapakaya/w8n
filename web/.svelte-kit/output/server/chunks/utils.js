@@ -1,9 +1,1130 @@
-import * as devalue from "devalue";
 import { a as base64_decode, t as text_encoder, b as base64_encode } from "./utils3.js";
 import { json, text } from "@sveltejs/kit";
 import { SvelteKitError, HttpError } from "@sveltejs/kit/internal";
 import { with_request_store } from "@sveltejs/kit/internal/server";
-import * as set_cookie_parser from "set-cookie-parser";
+const UNDEFINED = -1;
+const HOLE = -2;
+const NAN = -3;
+const POSITIVE_INFINITY = -4;
+const NEGATIVE_INFINITY = -5;
+const NEGATIVE_ZERO = -6;
+const SPARSE = -7;
+const MAX_ARRAY_LEN = 2 ** 32 - 1;
+const MAX_ARRAY_INDEX = MAX_ARRAY_LEN - 1;
+const escaped = {
+  "<": "\\u003C",
+  "\\": "\\\\",
+  "\b": "\\b",
+  "\f": "\\f",
+  "\n": "\\n",
+  "\r": "\\r",
+  "	": "\\t",
+  "\u2028": "\\u2028",
+  "\u2029": "\\u2029"
+};
+class DevalueError extends Error {
+  /**
+   * @param {string} message
+   * @param {string[]} keys
+   * @param {any} [value] - The value that failed to be serialized
+   * @param {any} [root] - The root value being serialized
+   */
+  constructor(message, keys, value, root) {
+    super(message);
+    this.name = "DevalueError";
+    this.path = keys.join("");
+    this.value = value;
+    this.root = root;
+  }
+}
+function is_primitive(thing) {
+  return thing === null || typeof thing !== "object" && typeof thing !== "function";
+}
+const object_proto_names$1 = /* @__PURE__ */ Object.getOwnPropertyNames(Object.prototype).sort().join("\0");
+function is_plain_object$1(thing) {
+  const proto = Object.getPrototypeOf(thing);
+  return proto === Object.prototype || proto === null || Object.getPrototypeOf(proto) === null || Object.getOwnPropertyNames(proto).sort().join("\0") === object_proto_names$1;
+}
+function get_type(thing) {
+  return Object.prototype.toString.call(thing).slice(8, -1);
+}
+function is_buffer(thing) {
+  return typeof Buffer !== "undefined" && Buffer.isBuffer(thing);
+}
+function get_escaped_char(char) {
+  switch (char) {
+    case '"':
+      return '\\"';
+    case "<":
+      return "\\u003C";
+    case "\\":
+      return "\\\\";
+    case "\n":
+      return "\\n";
+    case "\r":
+      return "\\r";
+    case "	":
+      return "\\t";
+    case "\b":
+      return "\\b";
+    case "\f":
+      return "\\f";
+    case "\u2028":
+      return "\\u2028";
+    case "\u2029":
+      return "\\u2029";
+    default:
+      return char < " " ? `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}` : "";
+  }
+}
+function stringify_string(str) {
+  let result = "";
+  let last_pos = 0;
+  const len = str.length;
+  for (let i = 0; i < len; i += 1) {
+    const char = str[i];
+    const replacement = get_escaped_char(char);
+    if (replacement) {
+      result += str.slice(last_pos, i) + replacement;
+      last_pos = i + 1;
+    }
+  }
+  return `"${last_pos === 0 ? str : result + str.slice(last_pos)}"`;
+}
+function enumerable_symbols(object) {
+  return Object.getOwnPropertySymbols(object).filter(
+    (symbol) => Object.getOwnPropertyDescriptor(object, symbol).enumerable
+  );
+}
+const is_identifier = /^[a-zA-Z_$][a-zA-Z_$0-9]*$/;
+function stringify_key(key) {
+  return is_identifier.test(key) ? "." + key : "[" + JSON.stringify(key) + "]";
+}
+function is_valid_array_index(n) {
+  if (!Number.isInteger(n)) return false;
+  if (n < 0) return false;
+  if (n > MAX_ARRAY_INDEX) return false;
+  return true;
+}
+function is_valid_array_len(n) {
+  if (!Number.isInteger(n)) return false;
+  if (n < 0) return false;
+  if (n > MAX_ARRAY_LEN) return false;
+  return true;
+}
+function is_valid_array_index_string(s) {
+  if (s.length === 0) return false;
+  if (s.length > 1 && s.charCodeAt(0) === 48) return false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 48 || c > 57) return false;
+  }
+  return is_valid_array_index(+s);
+}
+function array_index_cut(keys) {
+  for (var i = keys.length - 1; i >= 0; i--) {
+    if (is_valid_array_index_string(keys[i])) {
+      break;
+    }
+  }
+  return i + 1;
+}
+function valid_array_indices(array) {
+  const keys = Object.keys(array);
+  keys.length = array_index_cut(keys);
+  return keys;
+}
+const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_$";
+const MIN_STRING_LENGTH = 128;
+const unsafe_chars = /[<\b\f\n\r\t\0\u2028\u2029]/g;
+const reserved = /^(?:do|if|in|for|int|let|new|try|var|byte|case|char|else|enum|goto|long|this|void|with|await|break|catch|class|const|final|float|short|super|throw|while|yield|delete|double|export|import|native|return|switch|throws|typeof|boolean|default|extends|finally|package|private|abstract|continue|debugger|function|volatile|interface|protected|transient|implements|instanceof|synchronized)$/;
+function uneval(value, replacer) {
+  const counts = /* @__PURE__ */ new Map();
+  const keys = [];
+  const custom = /* @__PURE__ */ new Map();
+  let primitives;
+  function stringify_cached_primitive(thing) {
+    if (typeof thing === "string" && thing.length >= MIN_STRING_LENGTH || typeof thing === "bigint") {
+      primitives ??= /* @__PURE__ */ new Map();
+      let literal = primitives.get(thing);
+      if (literal === void 0) {
+        literal = stringify_primitive$1(thing);
+        primitives.set(thing, literal);
+      }
+      return literal;
+    }
+    return stringify_primitive$1(thing);
+  }
+  function walk(thing) {
+    if (!is_primitive(thing)) {
+      if (counts.has(thing)) {
+        counts.set(thing, counts.get(thing) + 1);
+        return;
+      }
+      counts.set(thing, 1);
+      if (replacer) {
+        const str2 = replacer(thing, (value2) => uneval(value2, replacer));
+        if (typeof str2 === "string") {
+          custom.set(thing, str2);
+          return;
+        }
+      }
+      if (typeof thing === "function") {
+        throw new DevalueError(`Cannot stringify a function`, keys, thing, value);
+      }
+      const type = get_type(thing);
+      switch (type) {
+        case "BigInt":
+        case "String":
+          walk(thing.valueOf());
+          return;
+        case "Number":
+        case "Boolean":
+        case "Date":
+        case "RegExp":
+        case "URL":
+        case "URLSearchParams":
+          return;
+        case "Array":
+          for (const i of valid_array_indices(thing)) {
+            keys.push(`[${i}]`);
+            walk(thing[i]);
+            keys.pop();
+          }
+          break;
+        case "Set":
+          Array.from(thing).forEach(walk);
+          break;
+        case "Map":
+          for (const [key, value2] of thing) {
+            keys.push(`.get(${is_primitive(key) ? stringify_cached_primitive(key) : "..."})`);
+            walk(key);
+            walk(value2);
+            keys.pop();
+          }
+          break;
+        case "Int8Array":
+        case "Uint8Array":
+        case "Uint8ClampedArray":
+        case "Int16Array":
+        case "Uint16Array":
+        case "Float16Array":
+        case "Int32Array":
+        case "Uint32Array":
+        case "Float32Array":
+        case "Float64Array":
+        case "BigInt64Array":
+        case "BigUint64Array":
+        case "DataView":
+          if (!is_buffer(thing)) walk(thing.buffer);
+          return;
+        case "ArrayBuffer":
+          return;
+        case "Temporal.Duration":
+        case "Temporal.Instant":
+        case "Temporal.PlainDate":
+        case "Temporal.PlainTime":
+        case "Temporal.PlainDateTime":
+        case "Temporal.PlainMonthDay":
+        case "Temporal.PlainYearMonth":
+        case "Temporal.ZonedDateTime":
+          return;
+        default:
+          if (!is_plain_object$1(thing)) {
+            throw new DevalueError(`Cannot stringify arbitrary non-POJOs`, keys, thing, value);
+          }
+          if (enumerable_symbols(thing).length > 0) {
+            throw new DevalueError(`Cannot stringify POJOs with symbolic keys`, keys, thing, value);
+          }
+          for (const key of Object.keys(thing)) {
+            if (key === "__proto__") {
+              throw new DevalueError(
+                `Cannot stringify objects with __proto__ keys`,
+                keys,
+                thing,
+                value
+              );
+            }
+            keys.push(stringify_key(key));
+            walk(thing[key]);
+            keys.pop();
+          }
+      }
+    } else if (typeof thing === "symbol") {
+      throw new DevalueError(`Cannot stringify a Symbol primitive`, keys, thing, value);
+    } else if (typeof thing === "string" && thing.length >= MIN_STRING_LENGTH || typeof thing === "bigint") {
+      counts.set(thing, (counts.get(thing) || 0) + 1);
+    }
+  }
+  walk(value);
+  const names = /* @__PURE__ */ new Map();
+  const repeated = [];
+  counts.forEach((count, thing) => {
+    if (count > 1) repeated.push([thing, count]);
+  });
+  repeated.sort((a, b) => b[1] - a[1]).forEach(([thing, count]) => {
+    const name = get_name(names.size);
+    if (is_primitive(thing)) {
+      const length = stringify_cached_primitive(thing).length;
+      if (length * count <= length + (count + 1) * name.length + 25) return;
+    }
+    names.set(thing, name);
+  });
+  function stringify2(thing) {
+    if (names.has(thing)) {
+      return names.get(thing);
+    }
+    if (is_primitive(thing)) {
+      return stringify_primitive$1(thing);
+    }
+    if (custom.has(thing)) {
+      return custom.get(thing);
+    }
+    const type = get_type(thing);
+    switch (type) {
+      case "Number":
+      case "String":
+      case "Boolean":
+      case "BigInt":
+        return `Object(${stringify2(thing.valueOf())})`;
+      case "RegExp":
+        const { source, flags } = thing;
+        return flags ? `new RegExp(${stringify_string(source)},"${flags}")` : `new RegExp(${stringify_string(source)})`;
+      case "Date":
+        return `new Date(${thing.getTime()})`;
+      case "URL":
+        return `new URL(${stringify_string(thing.toString())})`;
+      case "URLSearchParams":
+        return `new URLSearchParams(${stringify_string(thing.toString())})`;
+      case "Array": {
+        let has_holes = false;
+        let result = "[";
+        for (let i = 0; i < thing.length; i += 1) {
+          if (i > 0) result += ",";
+          if (Object.hasOwn(thing, i)) {
+            result += stringify2(thing[i]);
+          } else if (!has_holes) {
+            const populated_keys = valid_array_indices(thing);
+            const population = populated_keys.length;
+            const d = String(thing.length).length;
+            const array = stringify_sparse_array(thing.length);
+            const hole_cost = thing.length + 2;
+            const sparse_cost = array.length + 18 + population * (d + 2);
+            if (hole_cost > sparse_cost) {
+              const entries = populated_keys.map((k) => `${k}:${stringify2(thing[k])}`).join(",");
+              return `Object.assign(${array},{${entries}})`;
+            }
+            has_holes = true;
+          }
+        }
+        const tail = thing.length === 0 || Object.hasOwn(thing, thing.length - 1) ? "" : ",";
+        return result + tail + "]";
+      }
+      case "Set":
+      case "Map":
+        return `new ${type}([${Array.from(thing).map(stringify2).join(",")}])`;
+      case "Int8Array":
+      case "Uint8Array":
+      case "Uint8ClampedArray":
+      case "Int16Array":
+      case "Uint16Array":
+      case "Float16Array":
+      case "Int32Array":
+      case "Uint32Array":
+      case "Float32Array":
+      case "Float64Array":
+      case "BigInt64Array":
+      case "BigUint64Array": {
+        if (is_buffer(thing)) thing = new Uint8Array(thing);
+        let str2 = `new ${type}`;
+        if (!names.has(thing.buffer)) {
+          str2 += `([${stringify_typed_array_elements(type, thing.buffer)}])`;
+        } else {
+          str2 += `(${stringify2(thing.buffer)})`;
+        }
+        if (thing.byteLength !== thing.buffer.byteLength) {
+          const start = thing.byteOffset / thing.BYTES_PER_ELEMENT;
+          const end = start + thing.length;
+          str2 += `.subarray(${start},${end})`;
+        }
+        return str2;
+      }
+      case "DataView": {
+        let str2 = `new DataView`;
+        if (!names.has(thing.buffer)) {
+          str2 += `(new Uint8Array([${new Uint8Array(thing.buffer)}]).buffer`;
+        } else {
+          str2 += `(${stringify2(thing.buffer)}`;
+        }
+        if (thing.byteLength !== thing.buffer.byteLength) {
+          str2 += `,${thing.byteOffset},${thing.byteLength}`;
+        }
+        return str2 + ")";
+      }
+      case "ArrayBuffer": {
+        const ui8 = new Uint8Array(thing);
+        return `new Uint8Array([${ui8.toString()}]).buffer`;
+      }
+      case "Temporal.Duration":
+      case "Temporal.Instant":
+      case "Temporal.PlainDate":
+      case "Temporal.PlainTime":
+      case "Temporal.PlainDateTime":
+      case "Temporal.PlainMonthDay":
+      case "Temporal.PlainYearMonth":
+      case "Temporal.ZonedDateTime":
+        return `${type}.from(${stringify_string(thing.toString())})`;
+      default:
+        const keys2 = Object.keys(thing);
+        const obj = keys2.map((key) => `${safe_key(key)}:${stringify2(thing[key])}`).join(",");
+        const proto = Object.getPrototypeOf(thing);
+        if (proto === null) {
+          return keys2.length > 0 ? `{${obj},__proto__:null}` : `{__proto__:null}`;
+        }
+        return `{${obj}}`;
+    }
+  }
+  const str = stringify2(value);
+  if (names.size) {
+    const params = [];
+    const statements = [];
+    const values = [];
+    const reconstructions = [];
+    names.forEach((name, thing) => {
+      params.push(name);
+      if (custom.has(thing)) {
+        values.push(
+          /** @type {string} */
+          custom.get(thing)
+        );
+        return;
+      }
+      if (is_primitive(thing)) {
+        values.push(stringify_cached_primitive(thing));
+        return;
+      }
+      const type = get_type(thing);
+      switch (type) {
+        case "Number":
+        case "String":
+        case "Boolean":
+        case "BigInt": {
+          const primitive = thing.valueOf();
+          if (names.has(primitive)) {
+            values.push("{}");
+            reconstructions.push(`${name}=Object(${stringify2(primitive)})`);
+          } else {
+            values.push(`Object(${stringify2(primitive)})`);
+          }
+          break;
+        }
+        case "RegExp":
+          const { source, flags } = thing;
+          const regexp = flags ? `new RegExp(${stringify_string(source)},"${flags}")` : `new RegExp(${stringify_string(source)})`;
+          values.push(regexp);
+          break;
+        case "Date":
+          values.push(`new Date(${thing.getTime()})`);
+          break;
+        case "URL":
+          values.push(`new URL(${stringify_string(thing.toString())})`);
+          break;
+        case "URLSearchParams":
+          values.push(`new URLSearchParams(${stringify_string(thing.toString())})`);
+          break;
+        case "Array": {
+          const populated_keys = valid_array_indices(thing);
+          values.push(
+            thing.length > 32 + 2 * populated_keys.length ? stringify_sparse_array(thing.length) : `Array(${thing.length})`
+          );
+          for (const i of populated_keys) {
+            statements.push(`${name}[${i}]=${stringify2(thing[i])}`);
+          }
+          break;
+        }
+        case "Set": {
+          values.push(`new Set`);
+          const adds = Array.from(thing).map((v) => `.add(${stringify2(v)})`);
+          if (adds.length > 0) statements.push(name + adds.join(""));
+          break;
+        }
+        case "Map": {
+          values.push(`new Map`);
+          const sets = Array.from(thing).map(
+            ([k, v]) => `.set(${stringify2(k)}, ${stringify2(v)})`
+          );
+          if (sets.length > 0) statements.push(name + sets.join(""));
+          break;
+        }
+        case "Int8Array":
+        case "Uint8Array":
+        case "Uint8ClampedArray":
+        case "Int16Array":
+        case "Uint16Array":
+        case "Float16Array":
+        case "Int32Array":
+        case "Uint32Array":
+        case "Float32Array":
+        case "Float64Array":
+        case "BigInt64Array":
+        case "BigUint64Array": {
+          if (is_buffer(thing)) thing = new Uint8Array(thing);
+          let str2 = `new ${type}`;
+          if (!names.has(thing.buffer)) {
+            str2 += `([${stringify_typed_array_elements(type, thing.buffer)}])`;
+          } else {
+            str2 += `(${stringify2(thing.buffer)})`;
+          }
+          if (thing.byteLength !== thing.buffer.byteLength) {
+            const start = thing.byteOffset / thing.BYTES_PER_ELEMENT;
+            const end = start + thing.length;
+            str2 += `.subarray(${start},${end})`;
+          }
+          values.push(`{}`);
+          reconstructions.push(`${name}=${str2}`);
+          break;
+        }
+        case "DataView": {
+          let str2 = `new DataView`;
+          if (!names.has(thing.buffer)) {
+            str2 += `(new Uint8Array([${new Uint8Array(thing.buffer)}]).buffer`;
+          } else {
+            str2 += `(${stringify2(thing.buffer)}`;
+          }
+          if (thing.byteLength !== thing.buffer.byteLength) {
+            str2 += `,${thing.byteOffset},${thing.byteLength}`;
+          }
+          str2 += ")";
+          values.push(`{}`);
+          reconstructions.push(`${name}=${str2}`);
+          break;
+        }
+        case "ArrayBuffer":
+          values.push(`new Uint8Array([${new Uint8Array(thing)}]).buffer`);
+          break;
+        case "Temporal.Duration":
+        case "Temporal.Instant":
+        case "Temporal.PlainDate":
+        case "Temporal.PlainTime":
+        case "Temporal.PlainDateTime":
+        case "Temporal.PlainMonthDay":
+        case "Temporal.PlainYearMonth":
+        case "Temporal.ZonedDateTime":
+          values.push(`${type}.from(${stringify_string(thing.toString())})`);
+          break;
+        default:
+          values.push(Object.getPrototypeOf(thing) === null ? "Object.create(null)" : "{}");
+          Object.keys(thing).forEach((key) => {
+            statements.push(`${name}${safe_prop(key)}=${stringify2(thing[key])}`);
+          });
+      }
+    });
+    statements.push(`return ${str}`);
+    const body = [...reconstructions, ...statements].join(";");
+    if (params.length > 65534) {
+      return `(function(){var[${params.join(",")}]=arguments[0];${body}}([${values.join(",")}]))`;
+    }
+    return `(function(${params.join(",")}){${body}}(${values.join(",")}))`;
+  } else {
+    return str;
+  }
+}
+function stringify_sparse_array(length) {
+  return `(function(a){a[${MAX_ARRAY_INDEX}]=0;delete a[${MAX_ARRAY_INDEX}];a.length=${length};return a}([]))`;
+}
+function stringify_typed_array_elements(type, buffer2) {
+  const array = new /** @type {any} */
+  globalThis[type](buffer2);
+  if (type === "BigInt64Array" || type === "BigUint64Array") {
+    return Array.from(array, (element) => `${element}n`).join(",");
+  }
+  if (array instanceof Float32Array || array instanceof Float64Array || typeof Float16Array !== "undefined" && array instanceof Float16Array) {
+    return Array.from(array, (element) => Object.is(element, -0) ? "-0" : `${element}`).join(",");
+  }
+  return array.toString();
+}
+function get_name(num) {
+  let name = "";
+  do {
+    name = chars[num % chars.length] + name;
+    num = ~~(num / chars.length) - 1;
+  } while (num >= 0);
+  return reserved.test(name) ? `${name}0` : name;
+}
+function escape_unsafe_char(c) {
+  return escaped[c] || c;
+}
+function escape_unsafe_chars(str) {
+  return str.replace(unsafe_chars, escape_unsafe_char);
+}
+function safe_key(key) {
+  return /^[_$a-zA-Z][_$a-zA-Z0-9]*$/.test(key) ? key : escape_unsafe_chars(JSON.stringify(key));
+}
+function safe_prop(key) {
+  return /^[_$a-zA-Z][_$a-zA-Z0-9]*$/.test(key) ? `.${key}` : `[${escape_unsafe_chars(JSON.stringify(key))}]`;
+}
+function stringify_primitive$1(thing) {
+  const type = typeof thing;
+  if (type === "string") return stringify_string(thing);
+  if (thing === void 0) return "void 0";
+  if (thing === 0 && 1 / thing < 0) return "-0";
+  const str = String(thing);
+  if (type === "number") return str.replace(/^(-)?0\./, "$1.");
+  if (type === "bigint") return thing + "n";
+  return str;
+}
+function encode_native(array_buffer) {
+  return new Uint8Array(array_buffer).toBase64();
+}
+function decode_native(base64) {
+  return Uint8Array.fromBase64(base64).buffer;
+}
+function encode_buffer(array_buffer) {
+  return Buffer.from(array_buffer).toString("base64");
+}
+function decode_buffer(base64) {
+  return Uint8Array.from(Buffer.from(base64, "base64")).buffer;
+}
+function encode_legacy(array_buffer) {
+  const array = new Uint8Array(array_buffer);
+  let binary = "";
+  const chunk_size = 32768;
+  for (let i = 0; i < array.length; i += chunk_size) {
+    const chunk = array.subarray(i, i + chunk_size);
+    binary += String.fromCharCode.apply(null, chunk);
+  }
+  return btoa(binary);
+}
+function decode_legacy(base64) {
+  const binary_string = atob(base64);
+  const len = binary_string.length;
+  const array = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    array[i] = binary_string.charCodeAt(i);
+  }
+  return array.buffer;
+}
+const native = typeof Uint8Array.fromBase64 === "function";
+const buffer = typeof process === "object" && process.versions?.node !== void 0;
+const encode64 = native ? encode_native : buffer ? encode_buffer : encode_legacy;
+const decode64 = native ? decode_native : buffer ? decode_buffer : decode_legacy;
+function merge_operations(defaults, overrides) {
+  return defaults;
+}
+const NOT_PLAIN = /* @__PURE__ */ Object.freeze({ kind: "not-plain" });
+const SYMBOL_KEYS = /* @__PURE__ */ Object.freeze({ kind: "symbol-keys" });
+const stringify_operations = {
+  identify: (value) => value,
+  typeOf: (value) => value === null ? "null" : typeof value,
+  toPrimitive: (value) => value,
+  tagOf: (value) => get_type(value),
+  isThenable: (value) => typeof value.then === "function",
+  toPromise: (thenable) => Promise.resolve(thenable),
+  unbox: (boxed) => boxed.valueOf(),
+  toISOString: (date) => isNaN(date.getDate()) ? "" : date.toISOString(),
+  toStringValue: (value) => value.toString(),
+  regExpInfo: (regexp) => ({ source: regexp.source, flags: regexp.flags }),
+  valuesOf: (set) => set,
+  entriesOf: (map) => map,
+  viewInfo: (view) => {
+    if (is_buffer(view)) view = new Uint8Array(view);
+    return {
+      buffer: view.buffer,
+      byteOffset: view.byteOffset,
+      byteLength: view.byteLength,
+      length: view.length,
+      bufferByteLength: view.buffer.byteLength
+    };
+  },
+  toArrayBuffer: (buffer2) => buffer2,
+  lengthOf: (array) => array.length,
+  hasOwn: (value, key) => Object.hasOwn(value, key),
+  indicesOf: (array) => valid_array_indices(array),
+  shapeOf: (value) => {
+    if (!is_plain_object$1(value)) return NOT_PLAIN;
+    if (enumerable_symbols(value).length > 0) return SYMBOL_KEYS;
+    return {
+      kind: Object.getPrototypeOf(value) === null ? "null-proto" : "plain",
+      keys: Object.keys(value)
+    };
+  },
+  get: (value, key) => value[key]
+};
+const default_stringify_operations = /* @__PURE__ */ Object.freeze(stringify_operations);
+const array_buffer_byte_length = Object.getOwnPropertyDescriptor(
+  ArrayBuffer.prototype,
+  "byteLength"
+).get;
+const shared_array_buffer_byte_length = typeof SharedArrayBuffer === "undefined" ? void 0 : Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength").get;
+const parse_operations = {
+  fromPrimitive: (primitive) => primitive,
+  fromISOString: (iso) => new Date(iso),
+  fromStringValue: (tag, text2) => {
+    if (tag === "URL") return new URL(text2);
+    if (tag === "URLSearchParams") return new URLSearchParams(text2);
+    return Temporal[tag.slice(9)].from(text2);
+  },
+  fromArrayBuffer: (buffer2) => buffer2,
+  fromRegExpInfo: (source, flags) => new RegExp(source, flags),
+  fromViewInfo: (tag, buffer2, byteOffset, length) => {
+    try {
+      array_buffer_byte_length.call(buffer2);
+    } catch (error) {
+      if (!shared_array_buffer_byte_length) throw error;
+      shared_array_buffer_byte_length.call(buffer2);
+    }
+    const Constructor = (
+      /** @type {any} */
+      globalThis[tag]
+    );
+    return byteOffset !== void 0 ? new Constructor(buffer2, byteOffset, length) : new Constructor(buffer2);
+  },
+  box: (value) => Object(value),
+  createArray: (length) => new Array(length),
+  createSparseArray: (length) => {
+    const array = [];
+    array[MAX_ARRAY_INDEX] = void 0;
+    delete array[MAX_ARRAY_INDEX];
+    array.length = length;
+    return array;
+  },
+  createObject: () => ({}),
+  createNullPrototypeObject: () => /* @__PURE__ */ Object.create(null),
+  createSet: () => /* @__PURE__ */ new Set(),
+  createMap: () => /* @__PURE__ */ new Map(),
+  set: (target, key, value) => {
+    target[key] = value;
+  },
+  addValue: (set, value) => {
+    set.add(value);
+  },
+  addEntry: (map, key, value) => {
+    map.set(key, value);
+  }
+};
+const default_parse_operations = /* @__PURE__ */ Object.freeze(parse_operations);
+function parse(serialized, revivers, options) {
+  return unflatten(JSON.parse(serialized), revivers);
+}
+function unflatten(parsed, revivers, options) {
+  const ops = merge_operations(default_parse_operations);
+  if (typeof parsed === "number") return hydrate(parsed, true);
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    throw new Error("Invalid input");
+  }
+  const values = (
+    /** @type {any[]} */
+    parsed
+  );
+  const hydrated = Array(values.length);
+  let hydrating = null;
+  function hydrate(index, standalone = false) {
+    if (index === UNDEFINED) return ops.fromPrimitive(void 0);
+    if (index === NAN) return ops.fromPrimitive(NaN);
+    if (index === POSITIVE_INFINITY) return ops.fromPrimitive(Infinity);
+    if (index === NEGATIVE_INFINITY) return ops.fromPrimitive(-Infinity);
+    if (index === NEGATIVE_ZERO) return ops.fromPrimitive(-0);
+    if (standalone || typeof index !== "number") {
+      throw new Error(`Invalid input`);
+    }
+    if (index in hydrated) return hydrated[index];
+    if (index >= values.length) {
+      throw new Error(`Invalid input`);
+    }
+    const value = values[index];
+    if (!value || typeof value !== "object") {
+      hydrated[index] = ops.fromPrimitive(value);
+    } else if (Array.isArray(value)) {
+      if (typeof value[0] === "string") {
+        const type = value[0];
+        const reviver = revivers && Object.hasOwn(revivers, type) ? revivers[type] : void 0;
+        if (reviver) {
+          let i = value[1];
+          if (typeof i !== "number") {
+            i = values.push(value[1]) - 1;
+          }
+          if (Object.hasOwn(hydrated, i)) {
+            return hydrated[index] = reviver(hydrated[i]);
+          }
+          hydrating ??= /* @__PURE__ */ new Set();
+          if (hydrating.has(i)) {
+            throw new Error("Invalid circular reference");
+          }
+          hydrating.add(i);
+          hydrated[index] = reviver(hydrate(i));
+          hydrating.delete(i);
+          return hydrated[index];
+        }
+        switch (type) {
+          case "Date":
+            hydrated[index] = ops.fromISOString(value[1]);
+            break;
+          case "Set":
+            const set = ops.createSet();
+            hydrated[index] = set;
+            for (let i = 1; i < value.length; i += 1) {
+              ops.addValue(set, hydrate(value[i]));
+            }
+            break;
+          case "Map":
+            const map = ops.createMap();
+            hydrated[index] = map;
+            for (let i = 1; i < value.length; i += 2) {
+              ops.addEntry(map, hydrate(value[i]), hydrate(value[i + 1]));
+            }
+            break;
+          case "RegExp":
+            hydrated[index] = ops.fromRegExpInfo(value[1], value[2]);
+            break;
+          case "Object": {
+            const wrapped_index = value[1];
+            if (typeof values[wrapped_index] === "object" && values[wrapped_index][0] !== "BigInt") {
+              throw new Error("Invalid input");
+            }
+            hydrated[index] = ops.box(hydrate(wrapped_index));
+            break;
+          }
+          case "BigInt":
+            hydrated[index] = ops.fromPrimitive(BigInt(value[1]));
+            break;
+          case "null":
+            const obj = ops.createNullPrototypeObject();
+            hydrated[index] = obj;
+            for (let i = 1; i < value.length; i += 2) {
+              const key = value[i];
+              if (typeof key !== "string") {
+                throw new Error("Cannot parse an object with a non-string key");
+              }
+              if (key === "__proto__") {
+                throw new Error("Cannot parse an object with a `__proto__` property");
+              }
+              ops.set(obj, key, hydrate(value[i + 1]));
+            }
+            break;
+          case "Int8Array":
+          case "Uint8Array":
+          case "Uint8ClampedArray":
+          case "Int16Array":
+          case "Uint16Array":
+          case "Float16Array":
+          case "Int32Array":
+          case "Uint32Array":
+          case "Float32Array":
+          case "Float64Array":
+          case "BigInt64Array":
+          case "BigUint64Array":
+          case "DataView": {
+            if (values[value[1]][0] !== "ArrayBuffer") {
+              throw new Error("Invalid data");
+            }
+            const buffer2 = hydrate(value[1]);
+            hydrated[index] = ops.fromViewInfo(type, buffer2, value[2], value[3]);
+            break;
+          }
+          case "ArrayBuffer": {
+            const base64 = value[1];
+            if (typeof base64 !== "string") {
+              throw new Error("Invalid ArrayBuffer encoding");
+            }
+            hydrated[index] = ops.fromArrayBuffer(decode64(base64));
+            break;
+          }
+          case "URL":
+          case "URLSearchParams":
+          case "Temporal.Duration":
+          case "Temporal.Instant":
+          case "Temporal.PlainDate":
+          case "Temporal.PlainTime":
+          case "Temporal.PlainDateTime":
+          case "Temporal.PlainMonthDay":
+          case "Temporal.PlainYearMonth":
+          case "Temporal.ZonedDateTime": {
+            hydrated[index] = ops.fromStringValue(type, value[1]);
+            break;
+          }
+          default:
+            throw new Error(`Unknown type ${type}`);
+        }
+      } else if (value[0] === SPARSE) {
+        const len = value[1];
+        if (!is_valid_array_len(len)) {
+          throw new Error("Invalid input");
+        }
+        const array = ops.createSparseArray(len);
+        hydrated[index] = array;
+        for (let i = 2; i < value.length; i += 2) {
+          const idx = value[i];
+          if (!is_valid_array_index(idx) || idx >= len) {
+            throw new Error("Invalid input");
+          }
+          ops.set(array, idx, hydrate(value[i + 1]));
+        }
+      } else {
+        const array = ops.createArray(value.length);
+        hydrated[index] = array;
+        for (let i = 0; i < value.length; i += 1) {
+          const n = value[i];
+          if (n === HOLE) continue;
+          ops.set(array, i, hydrate(n));
+        }
+      }
+    } else {
+      const object = ops.createObject();
+      hydrated[index] = object;
+      for (const key of Object.keys(value)) {
+        if (key === "__proto__") {
+          throw new Error("Cannot parse an object with a `__proto__` property");
+        }
+        ops.set(object, key, hydrate(value[key]));
+      }
+    }
+    return hydrated[index];
+  }
+  return hydrate(0);
+}
+function stringify$1(value, reducers, options) {
+  const stringified = run(false, value, reducers);
+  return typeof stringified === "string" ? stringified : `[${stringified.join(",")}]`;
+}
+function run(async, value, reducers, options) {
+  const ops = merge_operations(default_stringify_operations);
+  const stringified = [];
+  const indexes = /* @__PURE__ */ new Map();
+  const custom = [];
+  if (reducers) {
+    for (const key of Object.getOwnPropertyNames(reducers)) {
+      custom.push({ key, fn: reducers[key] });
+    }
+  }
+  const keys = [];
+  let p = 0;
+  function flatten(thing, index2) {
+    const type = ops.typeOf(thing);
+    if (type === "undefined") return UNDEFINED;
+    let number;
+    if (type === "number") {
+      number = /** @type {number} */
+      ops.toPrimitive(thing);
+      if (Number.isNaN(number)) return NAN;
+      if (number === Infinity) return POSITIVE_INFINITY;
+      if (number === -Infinity) return NEGATIVE_INFINITY;
+      if (number === 0 && 1 / number < 0) return NEGATIVE_ZERO;
+    }
+    const id = ops.identify(thing);
+    if (indexes.has(id)) return (
+      /** @type {number} */
+      indexes.get(id)
+    );
+    index2 ??= p++;
+    indexes.set(id, index2);
+    for (const { key, fn } of custom) {
+      const value2 = fn(thing);
+      if (value2) {
+        stringified[index2] = `["${key}",${flatten(value2)}]`;
+        return index2;
+      }
+    }
+    if (type === "function") {
+      throw new DevalueError(`Cannot stringify a function`, keys, thing, value);
+    } else if (type === "symbol") {
+      throw new DevalueError(`Cannot stringify a Symbol primitive`, keys, thing, value);
+    }
+    let str = "";
+    if (type !== "object") {
+      str = stringify_primitive(type === "number" ? number : ops.toPrimitive(thing));
+    } else if (ops.isThenable(thing)) {
+      {
+        throw new DevalueError(
+          `Cannot stringify a Promise or thenable — use stringifyAsync instead`,
+          keys,
+          thing,
+          value
+        );
+      }
+    } else {
+      const tag = ops.tagOf(thing);
+      switch (tag) {
+        case "Number":
+        case "String":
+        case "Boolean":
+        case "BigInt":
+          str = `["Object",${flatten(ops.unbox(thing))}]`;
+          break;
+        case "Date":
+          str = `["Date","${ops.toISOString(thing)}"]`;
+          break;
+        case "URL":
+          str = `["URL",${stringify_string(ops.toStringValue(thing))}]`;
+          break;
+        case "URLSearchParams":
+          str = `["URLSearchParams",${stringify_string(ops.toStringValue(thing))}]`;
+          break;
+        case "RegExp":
+          const { source, flags } = ops.regExpInfo(thing);
+          str = flags ? `["RegExp",${stringify_string(source)},"${flags}"]` : `["RegExp",${stringify_string(source)}]`;
+          break;
+        case "Array": {
+          let mostly_dense = false;
+          const length = ops.lengthOf(thing);
+          str = "[";
+          for (let i = 0; i < length; i += 1) {
+            if (i > 0) str += ",";
+            if (ops.hasOwn(thing, i)) {
+              keys.push(`[${i}]`);
+              str += flatten(ops.get(thing, i));
+              keys.pop();
+            } else if (mostly_dense) {
+              str += HOLE;
+            } else {
+              const populated_keys = ops.indicesOf(thing);
+              const population = populated_keys.length;
+              const d = String(length).length;
+              const hole_cost = (length - population) * 3;
+              const sparse_cost = 4 + d + population * (d + 1);
+              if (hole_cost > sparse_cost) {
+                str = "[" + SPARSE + "," + length;
+                for (let j = 0; j < populated_keys.length; j++) {
+                  const key = populated_keys[j];
+                  keys.push(`[${key}]`);
+                  str += "," + key + "," + flatten(ops.get(thing, key));
+                  keys.pop();
+                }
+                break;
+              } else {
+                mostly_dense = true;
+                str += HOLE;
+              }
+            }
+          }
+          str += "]";
+          break;
+        }
+        case "Set":
+          str = '["Set"';
+          for (const value2 of ops.valuesOf(thing)) {
+            str += `,${flatten(value2)}`;
+          }
+          str += "]";
+          break;
+        case "Map":
+          str = '["Map"';
+          for (const [key, value2] of ops.entriesOf(thing)) {
+            const key_type = ops.typeOf(key);
+            const key_is_primitive = key_type !== "object" && key_type !== "function" && key_type !== "symbol";
+            keys.push(
+              `.get(${key_is_primitive ? stringify_primitive(ops.toPrimitive(key)) : "..."})`
+            );
+            str += `,${flatten(key)},${flatten(value2)}`;
+            keys.pop();
+          }
+          str += "]";
+          break;
+        case "Int8Array":
+        case "Uint8Array":
+        case "Uint8ClampedArray":
+        case "Int16Array":
+        case "Uint16Array":
+        case "Float16Array":
+        case "Int32Array":
+        case "Uint32Array":
+        case "Float32Array":
+        case "Float64Array":
+        case "BigInt64Array":
+        case "BigUint64Array": {
+          const info = ops.viewInfo(thing);
+          str = '["' + tag + '",' + flatten(info.buffer);
+          if (info.byteLength !== info.bufferByteLength) {
+            str += `,${info.byteOffset},${info.length}`;
+          }
+          str += "]";
+          break;
+        }
+        case "DataView": {
+          const info = ops.viewInfo(thing);
+          str = '["' + tag + '",' + flatten(info.buffer);
+          if (info.byteLength !== info.bufferByteLength) {
+            str += `,${info.byteOffset},${info.byteLength}`;
+          }
+          str += "]";
+          break;
+        }
+        case "ArrayBuffer": {
+          const base64 = encode64(ops.toArrayBuffer(thing));
+          str = `["ArrayBuffer","${base64}"]`;
+          break;
+        }
+        case "Temporal.Duration":
+        case "Temporal.Instant":
+        case "Temporal.PlainDate":
+        case "Temporal.PlainTime":
+        case "Temporal.PlainDateTime":
+        case "Temporal.PlainMonthDay":
+        case "Temporal.PlainYearMonth":
+        case "Temporal.ZonedDateTime":
+          str = `["${tag}",${stringify_string(ops.toStringValue(thing))}]`;
+          break;
+        default: {
+          const shape = ops.shapeOf(thing);
+          if (shape.kind === "not-plain") {
+            throw new DevalueError(`Cannot stringify arbitrary non-POJOs`, keys, thing, value);
+          }
+          if (shape.kind === "symbol-keys") {
+            throw new DevalueError(`Cannot stringify POJOs with symbolic keys`, keys, thing, value);
+          }
+          if (shape.kind === "null-proto") {
+            str = '["null"';
+            for (const key of shape.keys) {
+              if (key === "__proto__") {
+                throw new DevalueError(
+                  `Cannot stringify objects with __proto__ keys`,
+                  keys,
+                  thing,
+                  value
+                );
+              }
+              keys.push(stringify_key(key));
+              str += `,${stringify_string(key)},${flatten(ops.get(thing, key))}`;
+              keys.pop();
+            }
+            str += "]";
+          } else {
+            str = "{";
+            let started = false;
+            for (const key of shape.keys) {
+              if (key === "__proto__") {
+                throw new DevalueError(
+                  `Cannot stringify objects with __proto__ keys`,
+                  keys,
+                  thing,
+                  value
+                );
+              }
+              if (started) str += ",";
+              started = true;
+              keys.push(stringify_key(key));
+              str += `${stringify_string(key)}:${flatten(ops.get(thing, key))}`;
+              keys.pop();
+            }
+            str += "}";
+          }
+        }
+      }
+    }
+    stringified[index2] = str;
+    return index2;
+  }
+  const index = flatten(value);
+  if (index < 0) return `${index}`;
+  return stringified;
+}
+function stringify_primitive(thing) {
+  const type = typeof thing;
+  if (type === "string") return stringify_string(thing);
+  if (thing === void 0) return UNDEFINED.toString();
+  if (thing === 0 && 1 / thing < 0) return NEGATIVE_ZERO.toString();
+  if (type === "bigint") return `["BigInt","${thing}"]`;
+  return String(thing);
+}
 const ENDPOINT_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"];
 const MUTATIVE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 const PAGE_METHODS = ["GET", "POST", "HEAD"];
@@ -108,13 +1229,13 @@ async function deserialize_binary_form(request) {
       chunks2.push(chunk);
       cursor += chunk.byteLength;
     }
-    const buffer = new Uint8Array(length);
+    const buffer2 = new Uint8Array(length);
     cursor = 0;
     for (const chunk of chunks2) {
-      buffer.set(chunk, cursor);
+      buffer2.set(chunk, cursor);
       cursor += chunk.byteLength;
     }
-    return buffer;
+    return buffer2;
   }
   const header = await get_buffer(0, HEADER_BYTES);
   if (!header) throw deserialize_error("too short");
@@ -140,7 +1261,7 @@ async function deserialize_binary_form(request) {
     files_start_offset = HEADER_BYTES + data_length + file_offsets_length;
   }
   const file_spans = [];
-  const [data, meta] = devalue.parse(decoder.decode(data_buffer), {
+  const [data, meta] = parse(decoder.decode(data_buffer), {
     File: ([name, type, size, last_modified, index]) => {
       if (typeof name !== "string" || typeof type !== "string" || typeof size !== "number" || typeof last_modified !== "number" || typeof index !== "number") {
         throw deserialize_error("invalid file metadata");
@@ -642,7 +1763,7 @@ function validate_load_response(data, location_description) {
 }
 function stringify(data, transport) {
   const encoders = Object.fromEntries(Object.entries(transport).map(([k, v]) => [k, v.encode]));
-  return devalue.stringify(data, encoders);
+  return stringify$1(data, encoders);
 }
 const object_proto_names = /* @__PURE__ */ Object.getOwnPropertyNames(Object.prototype).sort().join("\0");
 function is_plain_object(thing) {
@@ -725,7 +1846,7 @@ function create_remote_arg_reducers(transport, sort, remote_arg_clones) {
     Object.entries(transport).map(([k, v]) => [k, v.encode])
   );
   const all_reducers = { ...user_reducers, ...remote_fns_reducers };
-  const stringify2 = (value) => devalue.stringify(value, all_reducers);
+  const stringify2 = (value) => stringify$1(value, all_reducers);
   return all_reducers;
 }
 function create_remote_arg_revivers(transport) {
@@ -743,7 +1864,7 @@ function create_remote_arg_revivers(transport) {
           throw new Error("Invalid data for Map reviver");
         }
         const [key, val] = item;
-        map.set(parse(key), parse(val));
+        map.set(parse$1(key), parse$1(val));
       }
       return map;
     },
@@ -757,7 +1878,7 @@ function create_remote_arg_revivers(transport) {
         if (typeof item !== "string") {
           throw new Error("Invalid data for Set reviver");
         }
-        set.add(parse(item));
+        set.add(parse$1(item));
       }
       return set;
     },
@@ -774,12 +1895,12 @@ function create_remote_arg_revivers(transport) {
     Object.entries(transport).map(([k, v]) => [k, v.decode])
   );
   const all_revivers = { ...user_revivers, ...remote_fns_revivers };
-  const parse = (data) => devalue.parse(data, all_revivers);
+  const parse$1 = (data) => parse(data, all_revivers);
   return all_revivers;
 }
 function stringify_remote_arg(value, transport) {
   if (value === void 0) return "";
-  const json2 = devalue.stringify(value, create_remote_arg_reducers(transport, true, /* @__PURE__ */ new Map()));
+  const json2 = stringify$1(value, create_remote_arg_reducers(transport, true, /* @__PURE__ */ new Map()));
   return url_friendly_base64_encode(json2);
 }
 function url_friendly_base64_encode(string) {
@@ -792,7 +1913,7 @@ function parse_remote_arg(string, transport) {
     // no need to add back `=` characters, atob can handle it
     base64_decode(string.replaceAll("-", "+").replaceAll("_", "/"))
   );
-  return devalue.parse(json_string, create_remote_arg_revivers(transport));
+  return parse(json_string, create_remote_arg_revivers(transport));
 }
 function create_remote_key(id, payload) {
   return id + "/" + payload;
@@ -827,6 +1948,234 @@ function get_status(error) {
 function get_message(error) {
   return error instanceof SvelteKitError ? error.text : "Internal Error";
 }
+var defaultParseOptions = {
+  decodeValues: true,
+  map: false,
+  silent: false,
+  split: "auto"
+  // auto = split strings but not arrays
+};
+function isForbiddenKey(key) {
+  return typeof key !== "string" || key in {};
+}
+function createNullObj() {
+  return /* @__PURE__ */ Object.create(null);
+}
+function isNonEmptyString(str) {
+  return typeof str === "string" && !!str.trim();
+}
+function parseString(setCookieValue, options) {
+  var parts = setCookieValue.split(";");
+  var nameValuePairStr = parts.shift();
+  if (!isNonEmptyString(nameValuePairStr)) {
+    return null;
+  }
+  var parsed = parseNameValuePair(nameValuePairStr);
+  var name = parsed.name;
+  var value = parsed.value;
+  if (!name && !value) {
+    return null;
+  }
+  options = options ? Object.assign({}, defaultParseOptions, options) : defaultParseOptions;
+  if (isForbiddenKey(name)) {
+    if (!options.silent) {
+      console.warn("set-cookie-parser: dropping cookie due to name:", name);
+    }
+    return null;
+  }
+  try {
+    value = options.decodeValues ? decodeURIComponent(value) : value;
+  } catch (e) {
+    if (!options.silent) {
+      console.error(
+        "set-cookie-parser: failed to decode cookie value. Set options.decodeValues=false to disable decoding.",
+        e
+      );
+    }
+  }
+  var cookie = createNullObj();
+  cookie.name = name;
+  cookie.value = value;
+  parts.forEach(function(part) {
+    var sides = part.split("=");
+    var key = sides.shift().trim().toLowerCase();
+    if (isForbiddenKey(key) || key === "name" || key === "value") {
+      if (!options.silent) {
+        console.warn("set-cookie-parser: ignoring attribute:", part);
+      }
+      return;
+    }
+    var value2 = sides.join("=").trim();
+    if (key === "expires") {
+      var expires = new Date(value2);
+      if (Number.isNaN(expires.getTime())) {
+        if (!options.silent) {
+          console.error(
+            "set-cookie-parser: failed to parse expires time:",
+            value2
+          );
+        }
+      } else {
+        cookie.expires = expires;
+      }
+    } else if (key === "max-age") {
+      if (/^-?\d+$/.test(value2)) {
+        cookie.maxAge = parseInt(value2, 10);
+      } else if (!options.silent) {
+        console.error("set-cookie-parser: failed to parse max-age:", value2);
+      }
+    } else if (key === "secure") {
+      cookie.secure = true;
+    } else if (key === "httponly") {
+      cookie.httpOnly = true;
+    } else if (key === "samesite") {
+      cookie.sameSite = value2;
+    } else if (key === "partitioned") {
+      cookie.partitioned = true;
+    } else if (key) {
+      cookie[key] = value2;
+    }
+  });
+  return cookie;
+}
+function parseNameValuePair(nameValuePairStr) {
+  var name = "";
+  var value = "";
+  var nameValueArr = nameValuePairStr.split("=");
+  if (nameValueArr.length > 1) {
+    name = nameValueArr.shift();
+    value = nameValueArr.join("=");
+  } else {
+    value = nameValuePairStr;
+  }
+  return { name: trimWsp(name), value: trimWsp(value) };
+}
+function trimWsp(str) {
+  var start = 0;
+  var end = str.length;
+  while (start < end && isWsp(str.charCodeAt(start))) {
+    start += 1;
+  }
+  while (end > start && isWsp(str.charCodeAt(end - 1))) {
+    end -= 1;
+  }
+  return str.substring(start, end);
+}
+function isWsp(code) {
+  return code === 32 || code === 9;
+}
+function parseSetCookie(input, options) {
+  options = options ? Object.assign({}, defaultParseOptions, options) : defaultParseOptions;
+  if (!input) {
+    if (!options.map) {
+      return [];
+    } else {
+      return createNullObj();
+    }
+  }
+  if (input.headers) {
+    if (typeof input.headers.getSetCookie === "function") {
+      input = input.headers.getSetCookie();
+    } else if (input.headers["set-cookie"]) {
+      input = input.headers["set-cookie"];
+    } else {
+      var sch = input.headers[Object.keys(input.headers).find(function(key) {
+        return key.toLowerCase() === "set-cookie";
+      })];
+      if (!sch && input.headers.cookie && !options.silent) {
+        console.warn(
+          "Warning: set-cookie-parser appears to have been called on a request object. It is designed to parse Set-Cookie headers from responses, not Cookie headers from requests."
+        );
+      }
+      input = sch;
+    }
+  }
+  var split = options.split;
+  var isArray = Array.isArray(input);
+  if (split === "auto") {
+    split = !isArray;
+  }
+  if (!isArray) {
+    input = [input];
+  }
+  input = input.filter(isNonEmptyString);
+  if (split) {
+    input = input.map(splitCookiesString).flat();
+  }
+  if (!options.map) {
+    return input.map(function(str) {
+      return parseString(str, options);
+    }).filter(Boolean);
+  } else {
+    var cookies = createNullObj();
+    return input.reduce(function(cookies2, str) {
+      var cookie = parseString(str, options);
+      if (cookie) {
+        cookies2[cookie.name] = cookie;
+      }
+      return cookies2;
+    }, cookies);
+  }
+}
+function splitCookiesString(cookiesString) {
+  if (Array.isArray(cookiesString)) {
+    return cookiesString;
+  }
+  if (typeof cookiesString !== "string") {
+    return [];
+  }
+  var cookiesStrings = [];
+  var pos = 0;
+  var start;
+  var ch;
+  var lastComma;
+  var nextStart;
+  var cookiesSeparatorFound;
+  function skipWhitespace() {
+    while (pos < cookiesString.length && /\s/.test(cookiesString.charAt(pos))) {
+      pos += 1;
+    }
+    return pos < cookiesString.length;
+  }
+  function notSpecialChar() {
+    ch = cookiesString.charAt(pos);
+    return ch !== "=" && ch !== ";" && ch !== ",";
+  }
+  while (pos < cookiesString.length) {
+    start = pos;
+    cookiesSeparatorFound = false;
+    while (skipWhitespace()) {
+      ch = cookiesString.charAt(pos);
+      if (ch === ",") {
+        lastComma = pos;
+        pos += 1;
+        skipWhitespace();
+        nextStart = pos;
+        while (pos < cookiesString.length && notSpecialChar()) {
+          pos += 1;
+        }
+        if (pos < cookiesString.length && cookiesString.charAt(pos) === "=") {
+          cookiesSeparatorFound = true;
+          pos = nextStart;
+          cookiesStrings.push(cookiesString.substring(start, lastComma));
+          start = pos;
+        } else {
+          pos = lastComma + 1;
+        }
+      } else {
+        pos += 1;
+      }
+    }
+    if (!cookiesSeparatorFound || pos >= cookiesString.length) {
+      cookiesStrings.push(cookiesString.substring(start, cookiesString.length));
+    }
+  }
+  return cookiesStrings;
+}
+parseSetCookie.parseSetCookie = parseSetCookie;
+parseSetCookie.parse = parseSetCookie;
+parseSetCookie.parseString = parseString;
+parseSetCookie.splitCookiesString = splitCookiesString;
 function negotiate(accept, types) {
   const parts = [];
   accept.split(",").forEach((str, i) => {
@@ -867,7 +2216,7 @@ function get_set_cookies(headers) {
     return headers.getSetCookie();
   }
   const set_cookie = headers.get("set-cookie");
-  return set_cookie ? set_cookie_parser.splitCookiesString(set_cookie) : [];
+  return set_cookie ? splitCookiesString(set_cookie) : [];
 }
 function is_content_type(request, ...types) {
   const type = request.headers.get("content-type")?.split(";", 1)[0].trim() ?? "";
@@ -1016,8 +2365,8 @@ let relative = (file) => file;
 {
   try {
     const path = await import("node:path");
-    const process = await import("node:process");
-    relative = (file) => path.relative(process.cwd(), file);
+    const process2 = await import("node:process");
+    relative = (file) => path.relative(process2.cwd(), file);
   } catch {
   }
 }
@@ -1046,26 +2395,30 @@ function create_replacer(transport) {
     for (const key in transport) {
       const encoded = transport[key].encode(thing);
       if (encoded) {
-        return `app.decode('${key}', ${devalue.uneval(encoded, replacer)})`;
+        return `app.decode('${key}', ${uneval(encoded, replacer)})`;
       }
     }
   };
   return replacer;
 }
 export {
-  split_remote_key as A,
-  count_non_ssi_comments as B,
-  static_error_page as C,
-  redirect_response as D,
+  validate_load_response as A,
+  escape_html as B,
+  deserialize_binary_form as C,
+  split_remote_key as D,
   ENDPOINT_METHODS as E,
-  once as F,
-  has_prerendered_path as G,
-  get_set_cookies as H,
-  INVALIDATED_PARAM as I,
-  handle_fatal_error as J,
-  format_server_error as K,
+  count_non_ssi_comments as F,
+  static_error_page as G,
+  redirect_response as H,
+  once as I,
+  has_prerendered_path as J,
+  get_set_cookies as K,
+  parseString as L,
   MUTATIVE_METHODS as M,
+  INVALIDATED_PARAM as N,
+  handle_fatal_error as O,
   PAGE_METHODS as P,
+  format_server_error as Q,
   TRAILING_SLASH_PARAM as T,
   stringify_remote_arg as a,
   noop as b,
@@ -1075,23 +2428,22 @@ export {
   flatten_issues as f,
   create_remote_key as g,
   handle_error_and_jsonify as h,
-  negotiate as i,
-  get_status as j,
-  is_form_content_type as k,
-  normalize_error as l,
+  parse_remote_arg as i,
+  negotiate as j,
+  create_replacer as k,
+  get_status as l,
   method_not_allowed as m,
   normalize_issue as n,
-  create_replacer as o,
-  parse_remote_arg as p,
-  get_global_name as q,
-  serialize_uses as r,
+  is_form_content_type as o,
+  parse as p,
+  stringify$1 as q,
+  normalize_error as r,
   set_nested_value as s,
   throw_on_old_property_access as t,
-  clarify_devalue_error as u,
-  get_node_type as v,
-  validate_depends as w,
-  validate_load_response as x,
-  escape_html as y,
-  deserialize_binary_form as z
+  uneval as u,
+  get_global_name as v,
+  serialize_uses as w,
+  clarify_devalue_error as x,
+  get_node_type as y,
+  validate_depends as z
 };
-//# sourceMappingURL=utils.js.map

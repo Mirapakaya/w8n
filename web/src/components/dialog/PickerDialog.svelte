@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { device } from "$lib/device";
     import { t } from "$lib/i18n/translations";

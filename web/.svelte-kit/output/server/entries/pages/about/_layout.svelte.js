@@ -1,9 +1,45 @@
 import { f as sanitize_props, g as spread_props, p as prevent_snippet_stringification, h as slot, s as store_get, u as unsubscribe_stores } from "../../../chunks/index2.js";
 import { t } from "../../../chunks/translations.js";
-import { P as PageNav, a as PageNavSection, b as PageNavTab, L as Lock } from "../../../chunks/lock.js";
-import { C as Comet } from "../../../chunks/comet.js";
+import { P as PageNav, a as PageNavSection, b as PageNavTab } from "../../../chunks/PageNavSection.js";
+import { L as Lock } from "../../../chunks/lock.js";
 import { I as Icon } from "../../../chunks/Icon.js";
 import { F as FILENAME } from "../../../chunks/constants.js";
+Comet[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/comet.svelte";
+function Comet($$renderer, $$props) {
+  const $$sanitized_props = sanitize_props($$props);
+  $$renderer.component(
+    ($$renderer2) => {
+      const iconNode = [
+        [
+          "path",
+          {
+            "d": "M15.5 18.5l-3 1.5l.5 -3.5l-2 -2l3 -.5l1.5 -3l1.5 3l3 .5l-2 2l.5 3.5z"
+          }
+        ],
+        ["path", { "d": "M4 4l7 7" }],
+        ["path", { "d": "M9 4l3.5 3.5" }],
+        ["path", { "d": "M4 9l3.5 3.5" }]
+      ];
+      Icon($$renderer2, spread_props([
+        { type: "outline", name: "comet" },
+        $$sanitized_props,
+        {
+          iconNode,
+          children: prevent_snippet_stringification(($$renderer3) => {
+            $$renderer3.push(`<!--[-->`);
+            slot($$renderer3, $$props, "default", {});
+            $$renderer3.push(`<!--]-->`);
+          }),
+          $$slots: { default: true }
+        }
+      ]));
+    },
+    Comet
+  );
+}
+Comet.render = function() {
+  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
+};
 Checklist[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/checklist.svelte";
 function Checklist($$renderer, $$props) {
   const $$sanitized_props = sanitize_props($$props);
@@ -38,39 +74,6 @@ function Checklist($$renderer, $$props) {
   );
 }
 Checklist.render = function() {
-  throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
-};
-Users_group[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/users-group.svelte";
-function Users_group($$renderer, $$props) {
-  const $$sanitized_props = sanitize_props($$props);
-  $$renderer.component(
-    ($$renderer2) => {
-      const iconNode = [
-        ["path", { "d": "M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" }],
-        ["path", { "d": "M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1" }],
-        ["path", { "d": "M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" }],
-        ["path", { "d": "M17 10h2a2 2 0 0 1 2 2v1" }],
-        ["path", { "d": "M5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" }],
-        ["path", { "d": "M3 13v-1a2 2 0 0 1 2 -2h2" }]
-      ];
-      Icon($$renderer2, spread_props([
-        { type: "outline", name: "users-group" },
-        $$sanitized_props,
-        {
-          iconNode,
-          children: prevent_snippet_stringification(($$renderer3) => {
-            $$renderer3.push(`<!--[-->`);
-            slot($$renderer3, $$props, "default", {});
-            $$renderer3.push(`<!--]-->`);
-          }),
-          $$slots: { default: true }
-        }
-      ]));
-    },
-    Users_group
-  );
-}
-Users_group.render = function() {
   throw new Error("Component.render(...) is no longer valid in Svelte 5. See https://svelte.dev/docs/svelte/v5-migration-guide#Components-are-no-longer-classes for more information");
 };
 Heart_handshake[FILENAME] = "/app/applet/node_modules/.pnpm/@tabler+icons-svelte@3.6.0_svelte@5.59.2_@typescript-eslint+types@8.74.0_/node_modules/@tabler/icons-svelte/dist/icons/heart-handshake.svelte";
@@ -136,14 +139,6 @@ function _layout($$renderer, $$props) {
                     icon: Comet,
                     iconColor: "blue"
                   });
-                  $$renderer4.push(`<!----> `);
-                  PageNavTab($$renderer4, {
-                    path: "/about/community",
-                    title: store_get($$store_subs ??= {}, "$t", t)("about.page.community"),
-                    icon: Users_group,
-                    iconColor: "purple"
-                  });
-                  $$renderer4.push(`<!---->`);
                 }),
                 $$slots: { default: true }
               });
@@ -195,4 +190,3 @@ _layout.render = function() {
 export {
   _layout as default
 };
-//# sourceMappingURL=_layout.svelte.js.map

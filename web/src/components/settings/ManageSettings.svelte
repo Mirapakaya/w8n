@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { t } from "$lib/i18n/translations";
     import { downloadFile } from "$lib/download";
@@ -45,7 +46,6 @@
             let message = $t("error.import.no_data");
 
             if (e instanceof Error) {
-                console.error("settings import error:", e);
                 message = $t("error.import.unknown", { value: e.message });
             } else if (typeof e === "string") {
                 message = e;
@@ -54,7 +54,7 @@
             createDialog({
                 id: "settings-import-error",
                 type: "small",
-                meowbalt: "error",
+                mascot: "error",
                 bodyText: message,
                 buttons: [
                     {

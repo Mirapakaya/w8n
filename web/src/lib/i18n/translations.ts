@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import i18n from 'sveltekit-i18n';
 
 import type { Config } from 'sveltekit-i18n';

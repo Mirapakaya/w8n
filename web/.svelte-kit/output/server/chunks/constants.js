@@ -20,4 +20,3 @@ export {
   ELEMENT_IS_INPUT as e,
   ELEMENT_IS_NAMESPACED as f
 };
-//# sourceMappingURL=constants.js.map

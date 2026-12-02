@@ -1,0 +1,8 @@
+{
+    "bullet.purpose.title": "disposable inbox",
+    "bullet.purpose.description": "generate a fresh temporary address on w8n.pw to receive verification codes or one-off messages.",
+    "bullet.timer.title": "auto-expiring messages",
+    "bullet.timer.description": "inboxes and incoming mail automatically expire after their timer runs out.",
+    "bullet.wipe.title": "instant wipe",
+    "bullet.wipe.description": "destroy the address and all received messages at any time with a single press."
+}

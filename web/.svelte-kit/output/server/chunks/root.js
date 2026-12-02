@@ -1,6 +1,6 @@
 import { h as hydration_mismatch, b as node_type, C as COMMENT_NODE, g as get_node_value, c as remove_node, d as get_next_sibling, e as array_from, i as define_property, j as set_active_reaction, k as set_active_effect, l as active_reaction, m as active_effect, t as tag, o as effect_tracking, p as get, q as render_effect, u as source, v as untrack, w as increment, x as queue_micro_task, B as BOUNDARY_EFFECT, y as block, z as branch, A as DESTROYED, E as DESTROYING, F as create_fragment, G as create_anchor, H as append_child, I as invoke_error_boundary, J as insert_before, K as pause_effect, L as move_effect, M as set_component_context, N as Batch, O as component_context, P as set_signal_status, Q as DIRTY, R as MAYBE_DIRTY, S as internal_set, T as current_batch, U as destroy_effect, V as svelte_boundary_reset_noop, W as svelte_boundary_reset_onerror, X as EFFECT_TRANSPARENT, Y as EFFECT_PRESERVED, Z as get_first_child, _ as async_mode_flag, $ as hydration_failed, a0 as clear_text_content, a1 as lifecycle_double_unmount, a2 as component_root, a3 as get_parent_node, a4 as remove_child, a5 as push, a6 as mark_as_component, a7 as pop, a8 as set, a9 as LEGACY_PROPS, aa as flushSync, ab as mutable_source } from "./utils2.js";
 import { H as HYDRATION_ERROR, a as HYDRATION_END, b as HYDRATION_START, c as HYDRATION_START_ELSE, d as HYDRATION_START_FAILED, F as FILENAME } from "./constants.js";
-import { w as is_passive_event, x as render, y as setContext, p as prevent_snippet_stringification, l as derived } from "./index2.js";
+import { t as is_passive_event, v as render, w as setContext, p as prevent_snippet_stringification, k as derived } from "./index2.js";
 let hydrating = false;
 function set_hydrating(value) {
   hydrating = value;
@@ -1100,4 +1100,3 @@ const root = asClassComponent(Root);
 export {
   root as r
 };
-//# sourceMappingURL=root.js.map

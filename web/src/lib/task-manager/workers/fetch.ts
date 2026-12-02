@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import * as Storage from "$lib/storage";
 
 const networkErrors = [
@@ -11,12 +12,11 @@ const fetchFile = async (url: string) => {
     const error = async (code: string, retry: boolean = true) => {
         attempts++;
 
-        // try 3 more times before actually failing
         if (retry && attempts <= 3) {
             await fetchFile(url);
         } else {
             self.postMessage({
-                cobaltFetchWorker: {
+                appFetchWorker: {
                     error: code,
                 }
             });
@@ -64,7 +64,7 @@ const fetchFile = async (url: string) => {
 
             if (expectedSize) {
                 self.postMessage({
-                    cobaltFetchWorker: {
+                    appFetchWorker: {
                         progress: Math.round((receivedBytes / expectedSize) * 100),
                         size: receivedBytes,
                     }
@@ -83,24 +83,21 @@ const fetchFile = async (url: string) => {
         }
 
         self.postMessage({
-            cobaltFetchWorker: {
+            appFetchWorker: {
                 result: file
             }
         });
     } catch (e) {
-        // retry several times if the error is network-related
         if (networkErrors.includes(String(e))) {
             return error("queue.fetch.network_error");
         }
-        console.error("error from the fetch worker:");
-        console.error(e);
         return error("queue.fetch.crashed", false);
     }
-}
+};
 
 self.onmessage = async (event: MessageEvent) => {
-    if (event.data.cobaltFetchWorker) {
-        await fetchFile(event.data.cobaltFetchWorker.url);
+    if (event.data.appFetchWorker) {
+        await fetchFile(event.data.appFetchWorker.url);
         self.close();
     }
-}
+};

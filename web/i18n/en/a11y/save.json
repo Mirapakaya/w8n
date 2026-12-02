@@ -1,13 +1,9 @@
 {
-    "link_area": "link input area",
-    "link_area.turnstile": "link input area. checking if you're not a robot.",
+    "link_area": "share input area",
     "clear_input": "clear input",
-    "download": "download",
-    "download.think": "processing the link...",
-    "download.check": "verifying download...",
-    "download.done": "downloading done",
-    "download.error": "downloading error",
-
-    "tutorial.shortcut.photos": "add photos shortcut",
-    "tutorial.shortcut.files": "add files shortcut"
+    "download": "submit",
+    "download.think": "processing...",
+    "download.check": "verifying...",
+    "download.done": "done",
+    "download.error": "error"
 }

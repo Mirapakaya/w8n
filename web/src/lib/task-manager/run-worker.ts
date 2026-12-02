@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { get } from "svelte/store";
 import { device } from "$lib/device";
 import { queue, itemError } from "$lib/state/task-manager/queue";
@@ -5,15 +6,15 @@ import { queue, itemError } from "$lib/state/task-manager/queue";
 import { runFFmpegWorker } from "$lib/task-manager/runners/ffmpeg";
 import { runFetchWorker } from "$lib/task-manager/runners/fetch";
 
-import type { CobaltPipelineItem } from "$lib/types/workers";
+import type { AppPipelineItem } from "$lib/types/workers";
 
 export const killWorker = (worker: Worker, unsubscribe: () => void, interval?: NodeJS.Timeout) => {
     unsubscribe();
     worker.terminate();
     if (interval) clearInterval(interval);
-}
+};
 
-export const startWorker = async ({ worker, workerId, dependsOn, parentId, workerArgs }: CobaltPipelineItem) => {
+export const startWorker = async ({ worker, workerId, dependsOn, parentId, workerArgs }: AppPipelineItem) => {
     let files: File[] = [];
 
     switch (worker) {
@@ -25,10 +26,10 @@ export const startWorker = async ({ worker, workerId, dependsOn, parentId, worke
 
             const parent = get(queue)[parentId];
             if (parent?.state === "running" && dependsOn) {
-                for (const workerId of dependsOn) {
-                    const file = parent.pipelineResults[workerId];
+                for (const depId of dependsOn) {
+                    const file = parent.pipelineResults[depId];
                     if (!file) {
-                        return itemError(parentId, workerId, "queue.ffmpeg.no_args");
+                        return itemError(parentId, depId, "queue.ffmpeg.no_args");
                     }
 
                     files.push(file);
@@ -44,7 +45,7 @@ export const startWorker = async ({ worker, workerId, dependsOn, parentId, worke
                     workerArgs.output,
                     worker,
                     device.supports.multithreading,
-                    /*resetStartCounter=*/true,
+                    true,
                 );
             } else {
                 itemError(parentId, workerId, "queue.ffmpeg.no_args");
@@ -56,4 +57,4 @@ export const startWorker = async ({ worker, workerId, dependsOn, parentId, worke
             await runFetchWorker(workerId, parentId, workerArgs.url);
             break;
     }
-}
+};

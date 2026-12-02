@@ -1,1 +1,0 @@
-{"version":3,"file":"_page.svelte.js","sources":["../../../../../../../src/routes/about/[page]/+page.svelte"],"sourcesContent":["<script lang=\"ts\">\n\timport type { PageData } from './$types';\n\texport let data: PageData;\n</script>\n\n<svelte:component this={data.component} />\n"],"names":[],"mappings":";;;;;qBAAA;;;;;;;;;;;IAKQ;AAAA;;;;;;"}

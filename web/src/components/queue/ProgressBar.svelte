@@ -1,12 +1,13 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import Skeleton from "$components/misc/Skeleton.svelte";
-    import type { CobaltQueueItemRunning, UUID } from "$lib/types/queue";
+    import type { AppQueueItemRunning, UUID } from "$lib/types/queue";
 
     type Props = {
         percentage?: number;
         workerId: UUID;
-        pipelineResults: CobaltQueueItemRunning['pipelineResults'];
-    }
+        pipelineResults: AppQueueItemRunning['pipelineResults'];
+    };
 
     let { percentage = 0, workerId, pipelineResults }: Props = $props();
 </script>

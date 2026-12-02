@@ -1,6 +1,7 @@
-import type { CobaltSettings } from "$lib/types/settings";
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+import type { AppSettings } from "$lib/types/settings";
 
-enum CobaltResponseType {
+enum AppResponseType {
     Error = 'error',
     Picker = 'picker',
     Redirect = 'redirect',
@@ -8,8 +9,8 @@ enum CobaltResponseType {
     LocalProcessing = 'local-processing',
 }
 
-export type CobaltErrorResponse = {
-    status: CobaltResponseType.Error,
+export type AppErrorResponse = {
+    status: AppResponseType.Error,
     error: {
         code: string,
         context?: {
@@ -19,13 +20,13 @@ export type CobaltErrorResponse = {
     },
 };
 
-type CobaltPartialURLResponse = {
+type AppPartialURLResponse = {
     url: string,
     filename: string,
-}
+};
 
-type CobaltPickerResponse = {
-    status: CobaltResponseType.Picker
+type AppPickerResponse = {
+    status: AppResponseType.Picker,
     picker: {
         type: 'photo' | 'video' | 'gif',
         url: string,
@@ -35,15 +36,15 @@ type CobaltPickerResponse = {
     audioFilename?: string,
 };
 
-type CobaltRedirectResponse = {
-    status: CobaltResponseType.Redirect,
-} & CobaltPartialURLResponse;
+type AppRedirectResponse = {
+    status: AppResponseType.Redirect,
+} & AppPartialURLResponse;
 
-type CobaltTunnelResponse = {
-    status: CobaltResponseType.Tunnel,
-} & CobaltPartialURLResponse;
+type AppTunnelResponse = {
+    status: AppResponseType.Tunnel,
+} & AppPartialURLResponse;
 
-export const CobaltFileMetadataKeys = [
+export const AppFileMetadataKeys = [
     'album',
     'composer',
     'genre',
@@ -56,23 +57,23 @@ export const CobaltFileMetadataKeys = [
     'sublanguage',
 ];
 
-export type CobaltFileMetadata = Record<
-    typeof CobaltFileMetadataKeys[number], string | undefined
+export type AppFileMetadata = Record<
+    typeof AppFileMetadataKeys[number], string | undefined
 >;
 
-export type CobaltLocalProcessingType = 'merge' | 'mute' | 'audio' | 'gif' | 'remux' | 'proxy';
+export type AppLocalProcessingType = 'merge' | 'mute' | 'audio' | 'gif' | 'remux' | 'proxy';
 
-export type CobaltLocalProcessingResponse = {
-    status: CobaltResponseType.LocalProcessing,
+export type AppLocalProcessingResponse = {
+    status: AppResponseType.LocalProcessing,
 
-    type: CobaltLocalProcessingType,
+    type: AppLocalProcessingType,
     service: string,
     tunnel: string[],
 
     output: {
-        type: string, // mimetype
+        type: string,
         filename: string,
-        metadata?: CobaltFileMetadata,
+        metadata?: AppFileMetadata,
         subtitles?: boolean,
     },
 
@@ -85,41 +86,22 @@ export type CobaltLocalProcessingResponse = {
     },
 
     isHLS?: boolean,
-}
+};
 
-export type CobaltFileUrlType = "redirect" | "tunnel";
+export type AppFileUrlType = "redirect" | "tunnel";
 
-export type CobaltSession = {
+export type AppSession = {
     token: string,
     exp: number,
-}
+};
 
-export type CobaltServerInfo = {
-    cobalt: {
-        version: string,
-        url: string,
-        startTime: string,
-        turnstileSitekey?: string,
-        services: string[]
-    },
-    git: {
-        branch: string,
-        commit: string,
-        remote: string,
-    }
-}
+export type AppSaveRequestBody =
+    { url: string } & Partial<Omit<AppSettings['save'], 'savingMethod'>>;
 
-// TODO: strict partial
-// this allows for extra properties, which is not ideal,
-// but i couldn't figure out how to make a strict partial :(
-export type CobaltSaveRequestBody =
-    { url: string } & Partial<Omit<CobaltSettings['save'], 'savingMethod'>>;
+export type AppSessionResponse = AppSession | AppErrorResponse;
 
-export type CobaltSessionResponse = CobaltSession | CobaltErrorResponse;
-export type CobaltServerInfoResponse = CobaltServerInfo | CobaltErrorResponse;
-
-export type CobaltAPIResponse = CobaltErrorResponse
-                              | CobaltPickerResponse
-                              | CobaltRedirectResponse
-                              | CobaltTunnelResponse
-                              | CobaltLocalProcessingResponse;
+export type AppAPIResponse = AppErrorResponse
+                           | AppPickerResponse
+                           | AppRedirectResponse
+                           | AppTunnelResponse
+                           | AppLocalProcessingResponse;

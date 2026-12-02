@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import settings from "$lib/state/settings";
 import { get, writable } from "svelte/store";
 

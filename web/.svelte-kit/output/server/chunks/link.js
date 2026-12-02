@@ -42,4 +42,3 @@ Link.render = function() {
 export {
   Link as L
 };
-//# sourceMappingURL=link.js.map

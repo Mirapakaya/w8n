@@ -32,4 +32,3 @@ export {
   relative as r,
   set_assets as s
 };
-//# sourceMappingURL=internal.js.map

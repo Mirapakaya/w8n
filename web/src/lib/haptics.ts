@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { get } from "svelte/store";
 import { device } from "$lib/device";
 import settings from "$lib/state/settings";

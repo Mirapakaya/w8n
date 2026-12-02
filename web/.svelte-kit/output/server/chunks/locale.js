@@ -1,6 +1,7 @@
 import { d as derived } from "./index.js";
 import { l as languages } from "./i18n_languages.json.js";
-import { d as device, s as settings } from "./settings.js";
+import { s as settings } from "./settings.js";
+import { d as device } from "./device.js";
 import { I as INTERNAL_locale, d as defaultLocale } from "./translations.js";
 const isValid = (lang) => Object.keys(languages).includes(lang);
 const locale = derived(
@@ -23,4 +24,3 @@ const locale = derived(
 export {
   locale as l
 };
-//# sourceMappingURL=locale.js.map

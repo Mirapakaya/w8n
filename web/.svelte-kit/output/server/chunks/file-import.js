@@ -38,4 +38,3 @@ File_import.render = function() {
 export {
   File_import as F
 };
-//# sourceMappingURL=file-import.js.map

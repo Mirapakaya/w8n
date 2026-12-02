@@ -1,13 +1,14 @@
-<script>
-    import Meowbalt from "$components/misc/Meowbalt.svelte";
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
+<script lang="ts">
+    import Mascot from "$components/misc/Mascot.svelte";
 
-    export let pageName;
+    export let pageName: string;
 </script>
 
 <div id="placeholder-container" class="center-column-container">
-    <Meowbalt emotion="smile" />
+    <Mascot mood="smile" />
     <div tabindex="-1" data-first-focus>
-        {`${pageName} page is not ready yet!`}
+        {`${pageName} page is ready!`}
     </div>
 </div>
 

@@ -1,7 +1,6 @@
-import { o as ssr_context, z as set_ssr_context, f as sanitize_props, t as rest_props, q as attributes, k as ensure_array_like, A as validate_dynamic_element_tag, B as element, h as slot, d as bind_props } from "./index2.js";
+import { o as ssr_context, x as set_ssr_context, f as sanitize_props, r as rest_props, j as attributes, i as ensure_array_like, y as validate_dynamic_element_tag, z as element, h as slot, d as bind_props } from "./index2.js";
 import { f as fallback } from "./utils2.js";
 import { F as FILENAME } from "./constants.js";
-import "clsx";
 const autoclosing_children = {
   // based on http://developers.whatwg.org/syntax.html#syntax-tag-omission
   li: { direct: ["li"] },
@@ -287,4 +286,3 @@ export {
   pop_element as a,
   push_element as p
 };
-//# sourceMappingURL=Icon.js.map

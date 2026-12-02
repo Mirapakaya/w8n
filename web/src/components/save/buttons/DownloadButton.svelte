@@ -1,15 +1,16 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { onDestroy } from "svelte";
     import { t } from "$lib/i18n/translations";
     import { hapticSwitch } from "$lib/haptics";
-    import { savingHandler } from "$lib/api/saving-handler";
     import { downloadButtonState } from "$lib/state/omnibox";
 
-    import type { CobaltDownloadButtonState } from "$lib/types/omnibox";
+    import type { AppDownloadButtonState } from "$lib/types/omnibox";
 
     export let url: string;
     export let disabled = false;
     export let loading = false;
+    export let onSubmit: ((val: string) => void) | undefined = undefined;
 
     $: buttonText = ">>";
     $: buttonAltText = $t("a11y.save.download");
@@ -17,7 +18,7 @@
     type DownloadButtonState = "idle" | "think" | "check" | "done" | "error";
 
     const unsubscribe = downloadButtonState.subscribe(
-        (state: CobaltDownloadButtonState) => {
+        (state: AppDownloadButtonState) => {
             disabled = state !== "idle";
             loading = state === "think" || state === "check";
 
@@ -39,8 +40,6 @@
                 }[state]
             );
 
-            // states that don't wait for anything, and thus can
-            // transition back to idle after some period of time.
             const final: DownloadButtonState[] = ["done", "error"];
             if (final.includes(state)) {
                 setTimeout(() => downloadButtonState.set("idle"), 1500);
@@ -56,7 +55,7 @@
     {disabled}
     on:click={() => {
         hapticSwitch();
-        savingHandler({ url });
+        onSubmit?.(url);
     }}
     aria-label={buttonAltText}
 >
@@ -75,7 +74,6 @@
 
         border-radius: 0;
 
-        /* visually align the button, +1.5px because of inset box-shadow on parent */
         padding: 0 13.5px 0 12px;
 
         background: none;

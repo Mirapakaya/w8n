@@ -1,22 +1,47 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+import languages from "$i18n/languages.json";
 import type { RecursivePartial } from "$lib/types/generic";
-import type { CobaltSettingsV2 } from "$lib/types/settings/v2";
-import type { CobaltSettingsV3 } from "$lib/types/settings/v3";
-import type { CobaltSettingsV4 } from "$lib/types/settings/v4";
-import type { CobaltSettingsV5 } from "$lib/types/settings/v5";
-import type { CobaltSettingsV6 } from "$lib/types/settings/v6";
 
-export * from "$lib/types/settings/v2";
-export * from "$lib/types/settings/v3";
-export * from "$lib/types/settings/v4";
-export * from "$lib/types/settings/v5";
-export * from "$lib/types/settings/v6";
+export const themeOptions = ["auto", "light", "dark"] as const;
+export const expiryOptions = ["1h", "1d", "4d", "7d"] as const;
+export const savingMethodOptions = ["ask", "download", "share", "copy"] as const;
 
-export type CobaltSettings = CobaltSettingsV6;
+export type ExpiryOption = typeof expiryOptions[number];
 
-export type AnyCobaltSettings = CobaltSettingsV5 | CobaltSettingsV4 | CobaltSettingsV3 | CobaltSettingsV2 | CobaltSettings;
+export type AppSettings = {
+    schemaVersion: 6,
+    appearance: {
+        theme: typeof themeOptions[number],
+        language: keyof typeof languages,
+        autoLanguage: boolean,
+    },
+    accessibility: {
+        reduceMotion: boolean,
+        reduceTransparency: boolean,
+        disableHaptics: boolean,
+        dontAutoOpenQueue: boolean,
+    },
+    save: {
+        defaultExpiry: ExpiryOption,
+        burnAfterReading: boolean,
+        savingMethod: typeof savingMethodOptions[number],
+    },
+    privacy: {
+        disableAnalytics: boolean,
+    },
+    advanced: {
+        debug: boolean,
+        useWebCodecs: boolean,
+    },
+    processing: {
+        customInstanceURL: string,
+        customApiKey: string,
+        enableCustomInstances: boolean,
+        enableCustomApiKey: boolean,
+        seenCustomWarning: boolean,
+    }
+};
 
-export type PartialSettings = RecursivePartial<CobaltSettings>;
-
-export type AllPartialSettingsWithSchema = RecursivePartial<AnyCobaltSettings> & { schemaVersion: number };
-
-export type DownloadModeOption = CobaltSettings['save']['downloadMode'];
+export type AnyAppSettings = AppSettings;
+export type PartialSettings = RecursivePartial<AppSettings>;
+export type AllPartialSettingsWithSchema = RecursivePartial<AnyAppSettings> & { schemaVersion: number };

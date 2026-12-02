@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 export function GET() {
     const _headers = {
         "/*": {

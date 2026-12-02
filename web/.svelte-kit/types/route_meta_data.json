@@ -10,17 +10,20 @@
 		"src/routes/+layout.ts",
 		"src/routes/+layout.ts"
 	],
-	"/about/community": [
-		"src/routes/+layout.ts"
-	],
 	"/about/[page]": [
 		"src/routes/about/[page]/+page.ts",
 		"src/routes/+layout.ts"
 	],
-	"/donate": [
+	"/chat": [
 		"src/routes/+layout.ts"
 	],
-	"/remux": [
+	"/convert": [
+		"src/routes/+layout.ts"
+	],
+	"/mail": [
+		"src/routes/+layout.ts"
+	],
+	"/notes": [
 		"src/routes/+layout.ts"
 	],
 	"/settings": [
@@ -30,34 +33,32 @@
 	"/settings/accessibility": [
 		"src/routes/+layout.ts"
 	],
-	"/settings/advanced": [
-		"src/routes/+layout.ts"
-	],
 	"/settings/appearance": [
 		"src/routes/+layout.ts"
 	],
-	"/settings/audio": [
+	"/tools": [
+		"src/routes/+layout.ts",
 		"src/routes/+layout.ts"
 	],
-	"/settings/debug": [
+	"/tools/board": [
 		"src/routes/+layout.ts"
 	],
-	"/settings/instances": [
+	"/tools/keys": [
 		"src/routes/+layout.ts"
 	],
-	"/settings/local": [
+	"/tools/links": [
 		"src/routes/+layout.ts"
 	],
-	"/settings/metadata": [
+	"/tools/meet": [
 		"src/routes/+layout.ts"
 	],
-	"/settings/privacy": [
+	"/tools/qr": [
 		"src/routes/+layout.ts"
 	],
-	"/settings/video": [
+	"/tools/screen": [
 		"src/routes/+layout.ts"
 	],
-	"/updates": [
+	"/tools/voice": [
 		"src/routes/+layout.ts"
 	],
 	"/version.json": [

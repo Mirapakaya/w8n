@@ -1,5 +1,4 @@
 import { F as FILENAME } from "../../chunks/constants.js";
-import "clsx";
 import "../../chunks/client.js";
 _error[FILENAME] = "src/routes/+error.svelte";
 function _error($$renderer, $$props) {
@@ -15,4 +14,3 @@ _error.render = function() {
 export {
   _error as default
 };
-//# sourceMappingURL=_error.svelte.js.map

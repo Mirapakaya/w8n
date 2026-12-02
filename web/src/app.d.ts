@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 // needed so that changelog files are appropriately
 // typed as svelte components
 declare module '*.md' {

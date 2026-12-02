@@ -1,16 +1,16 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script
     lang="ts"
     generics="
-        Context extends Exclude<keyof CobaltSettings, 'schemaVersion'>,
-        Id extends keyof CobaltSettings[Context]
+        Context extends Exclude<keyof AppSettings, 'schemaVersion'>,
+        Id extends keyof AppSettings[Context]
     "
 >
     import { get } from "svelte/store";
     import { t } from "$lib/i18n/translations";
-    import type { CobaltSettings } from "$lib/types/settings";
+    import type { AppSettings } from "$lib/types/settings";
 
     import settings, { updateSetting } from "$lib/state/settings";
-    import { customInstanceWarning } from "$lib/api/safety-warning";
 
     import IconX from "@tabler/icons-svelte/IconX.svelte";
     import IconCheck from "@tabler/icons-svelte/IconCheck.svelte";
@@ -28,7 +28,6 @@
     export let type: "url" | "uuid" = "url";
 
     export let sensitive = false;
-    export let showInstanceWarning = false;
 
     const regex = {
         uuid: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
@@ -44,7 +43,6 @@
     $: inputType = sensitive && inputHidden ? "password" : "text";
 
     const checkInput = () => {
-        // mark input as valid if it's empty to allow wiping
         if (inputValue.length === 0) {
             validInput = true;
             return;
@@ -65,8 +63,6 @@
     };
 
     const writeToSettings = (value: string, type: SettingsInputType) => {
-        // we assume that the url is valid and error can't be thrown here
-        // since it was tested before by checkInput()
         updateSetting({
             [settingContext]: {
                 [settingId]:
@@ -77,17 +73,6 @@
     };
 
     const save = async () => {
-        if (showInstanceWarning) {
-            await customInstanceWarning();
-
-            if ($settings.processing.seenCustomWarning) {
-                // fall back to uuid to allow writing empty strings
-                return writeToSettings(inputValue, inputValue ? type : "uuid");
-            }
-
-            return;
-        }
-
         return writeToSettings(inputValue, type);
     };
 </script>
@@ -258,7 +243,6 @@
         width: 34px;
         padding: 0;
         box-shadow: none;
-        /* 3px is visual padding outside of the button */
         border-radius: calc(var(--border-radius) - 3px);
         z-index: 1;
     }

@@ -1,15 +1,16 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script
     lang="ts"
     generics="
-        Context extends Exclude<keyof CobaltSettings, 'schemaVersion'>,
-        Id extends keyof CobaltSettings[Context],
-        Value extends CobaltSettings[Context][Id]
+        Context extends Exclude<keyof AppSettings, 'schemaVersion'>,
+        Id extends keyof AppSettings[Context],
+        Value extends AppSettings[Context][Id]
     "
 >
     import { hapticSwitch } from "$lib/haptics";
 
     import settings, { updateSetting } from "$lib/state/settings";
-    import type { CobaltSettings } from "$lib/types/settings";
+    import type { AppSettings } from "$lib/types/settings";
 
     export let settingContext: Context;
     export let settingId: Id;

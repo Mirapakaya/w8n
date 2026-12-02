@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import type { AbstractStorage } from "./storage";
 import { MemoryStorage } from "./memory";
 import { OPFSStorage } from "./opfs";

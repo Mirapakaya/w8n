@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 export const prerender = true;
 export const ssr = true;
 

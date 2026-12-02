@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { browser } from "$app/environment";
 
 if (browser && 'AbortSignal' in window && !window.AbortSignal.timeout) {

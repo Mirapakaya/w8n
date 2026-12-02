@@ -1,0 +1,17 @@
+{
+    "page.links": "links",
+    "page.qr": "qr",
+    "page.keys": "keys",
+    "page.meet": "meet",
+    "page.board": "board",
+    "page.voice": "voice",
+    "page.screen": "screen",
+
+    "links.description": "shorten a long url into a clean link with an optional expiry window.",
+    "qr.description": "generate a clean qr code for any text or link locally in your browser.",
+    "keys.description": "generate high-entropy passwords, passphrases, and cryptographic key material locally.",
+    "meet.description": "start or join a direct peer-to-peer audio and video room using a room code.",
+    "board.description": "sketch on a shared or local whiteboard canvas and export your drawing.",
+    "voice.description": "record a quick voice memo locally in your browser and save or share it.",
+    "screen.description": "capture a screen recording locally in your browser and save it as a webm file."
+}

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { json } from "@sveltejs/kit";
 import { getCommit, getBranch, getRemote, getVersion } from "@imput/version-info";
 

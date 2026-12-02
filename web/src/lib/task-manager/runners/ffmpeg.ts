@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import FFmpegWorker from "$lib/task-manager/workers/ffmpeg?worker";
 
 import { killWorker } from "$lib/task-manager/run-worker";
@@ -5,7 +6,7 @@ import { updateWorkerProgress } from "$lib/state/task-manager/current-tasks";
 import { pipelineTaskDone, itemError, queue } from "$lib/state/task-manager/queue";
 
 import type { FileInfo } from "$lib/types/libav";
-import type { CobaltQueue } from "$lib/types/queue";
+import type { AppQueue } from "$lib/types/queue";
 
 let startAttempts = 0;
 
@@ -20,10 +21,6 @@ export const runFFmpegWorker = async (
     resetStartCounter = false,
 ) => {
     const worker = new FFmpegWorker();
-
-    // sometimes chrome refuses to start libav wasm,
-    // so we check if it started, try 10 more times if not, and kill self if it still doesn't work
-    // TODO: fix the underlying issue because this is ridiculous
 
     if (resetStartCounter) startAttempts = 0;
 
@@ -47,14 +44,14 @@ export const runFFmpegWorker = async (
         }
     }, 500);
 
-    const unsubscribe = queue.subscribe((queue: CobaltQueue) => {
-        if (!queue[parentId]) {
+    const unsubscribe = queue.subscribe((queueData: AppQueue) => {
+        if (!queueData[parentId]) {
             killWorker(worker, unsubscribe, startCheck);
         }
     });
 
     worker.postMessage({
-        cobaltFFmpegWorker: {
+        appFFmpegWorker: {
             variant,
             files,
             args,
@@ -73,7 +70,7 @@ export const runFFmpegWorker = async (
     let totalDuration: number | null = null;
 
     worker.onmessage = (event) => {
-        const eventData = event.data.cobaltFFmpegWorker;
+        const eventData = event.data.appFFmpegWorker;
         if (!eventData) return;
 
         clearInterval(startCheck);
@@ -86,7 +83,7 @@ export const runFFmpegWorker = async (
             updateWorkerProgress(workerId, {
                 percentage: totalDuration ? (eventData.progress.durationProcessed / totalDuration) * 100 : 0,
                 size: eventData.progress.size,
-            })
+            });
         }
 
         if (eventData.render) {
@@ -103,4 +100,4 @@ export const runFFmpegWorker = async (
             return itemError(parentId, workerId, eventData.error);
         }
     };
-}
+};

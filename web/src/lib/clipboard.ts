@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 const allowedLinkTypes = new Set(["text/plain", "text/uri-list"]);
 
 export const pasteLinkFromClipboard = async () => {

@@ -1,14 +1,13 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import "../app.css";
-    import "../fonts/noto-mono-cobalt.css";
+    import "../fonts/noto-mono-w8n.css";
 
     import "@fontsource/ibm-plex-mono/400.css";
     import "@fontsource/ibm-plex-mono/400-italic.css";
     import "@fontsource/ibm-plex-mono/500.css";
 
-    import { onMount } from "svelte";
     import { page } from "$app/stores";
-    import { updated } from "$app/stores";
     import { browser } from "$app/environment";
     import { afterNavigate } from "$app/navigation";
 
@@ -20,16 +19,12 @@
     import { t } from "$lib/i18n/translations";
 
     import { device, app } from "$lib/device";
-    import { getServerInfo } from "$lib/api/server-info";
     import currentTheme, { statusBarColors } from "$lib/state/theme";
-    import { turnstileCreated, turnstileEnabled } from "$lib/state/turnstile";
 
     import Sidebar from "$components/sidebar/Sidebar.svelte";
-    import Turnstile from "$components/misc/Turnstile.svelte";
     import NotchSticker from "$components/misc/NotchSticker.svelte";
     import DialogHolder from "$components/dialog/DialogHolder.svelte";
     import ProcessingQueue from "$components/queue/ProcessingQueue.svelte";
-    import UpdateNotification from "$components/misc/UpdateNotification.svelte";
 
     $: reduceMotion =
         $settings.accessibility.reduceMotion || device.prefers.reducedMotion;
@@ -38,21 +33,10 @@
         $settings.accessibility.reduceTransparency ||
         device.prefers.reducedTransparency;
 
-    $: preloadAssets = false;
-    $: plausibleLoaded = false;
-
     afterNavigate(async () => {
         const to_focus: HTMLElement | null =
             document.querySelector("[data-first-focus]");
         to_focus?.focus();
-
-        if ($page.url.pathname === "/") {
-            await getServerInfo();
-        }
-    });
-
-    onMount(() => {
-        preloadAssets = true;
     });
 </script>
 
@@ -78,17 +62,6 @@
             content={statusBarColors.desktop[$currentTheme]}
         />
     {/if}
-
-    {#if plausibleLoaded || (browser && env.PLAUSIBLE_ENABLED && !$settings.privacy.disableAnalytics)}
-        <script
-            defer
-            data-domain={env.HOST}
-            on:load={() => {
-                plausibleLoaded = true;
-            }}
-            src="https://{env.PLAUSIBLE_HOST}/js/script.js"
-        ></script>
-    {/if}
 </svelte:head>
 
 <div
@@ -96,11 +69,8 @@
     data-theme={browser ? $currentTheme : undefined}
     lang={$locale}
 >
-    {#if preloadAssets}
-        <div id="preload" aria-hidden="true">??</div>
-    {/if}
     <div
-        id="cobalt"
+        id="w8n-app"
         class:loaded={browser}
         data-chrome={device.browser.chrome}
         data-iphone={device.is.iPhone}
@@ -113,21 +83,15 @@
         {/if}
         <DialogHolder />
         <Sidebar />
-        {#if $updated}
-            <UpdateNotification />
-        {/if}
         <ProcessingQueue />
         <div id="content">
-            {#if ($turnstileEnabled && $page.url.pathname === "/") || $turnstileCreated}
-                <Turnstile />
-            {/if}
             <slot></slot>
         </div>
     </div>
 </div>
 
 <style>
-    #cobalt {
+    #w8n-app {
         height: 100%;
         width: 100%;
         display: grid;
@@ -140,9 +104,8 @@
         position: fixed;
     }
 
-    /* add padding for notch / dynamic island in landscape */
     @media screen and (orientation: landscape) and (min-width: 535px) {
-        #cobalt[data-iphone="true"] {
+        #w8n-app[data-iphone="true"] {
             grid-template-columns:
                 calc(
                     var(--sidebar-width) + var(--sidebar-inner-padding) * 2 +
@@ -151,7 +114,7 @@
                 1fr;
         }
 
-        #cobalt[data-iphone="true"] #content {
+        #w8n-app[data-iphone="true"] #content {
             padding-right: env(safe-area-inset-right);
         }
     }
@@ -164,7 +127,7 @@
         margin-left: var(--content-border-thickness);
     }
 
-    @media (display-mode: standalone) and (min-width: 535px)  {
+    @media (display-mode: standalone) and (min-width: 535px) {
         [data-mobile="false"] #content {
             margin-top: var(--content-border-thickness);
             border-top-left-radius: 8px;
@@ -182,13 +145,12 @@
     }
 
     @media screen and (max-width: 535px) {
-        /* dark navbar cuz it looks better on mobile */
         :global([data-theme="light"]) {
             --sidebar-bg: #000000;
             --sidebar-highlight: var(--primary);
         }
 
-        #cobalt {
+        #w8n-app {
             display: grid;
             grid-template-columns: unset;
             grid-template-rows:
@@ -209,24 +171,5 @@
             border-bottom-left-radius: calc(var(--border-radius) * 2);
             border-bottom-right-radius: calc(var(--border-radius) * 2);
         }
-    }
-
-    /* preload assets to prevent flickering when they appear on screen */
-    #preload {
-        width: 0;
-        height: 0;
-        position: absolute;
-        z-index: -10;
-        content: url(/meowbalt/smile.png) url(/meowbalt/error.png)
-            url(/meowbalt/question.png) url(/meowbalt/think.png);
-
-        font-family: "Noto Sans Mono";
-        font-size: 0;
-        opacity: 0;
-
-        pointer-events: none;
-        user-select: none;
-        -webkit-user-select: none;
-        -webkit-user-drag: none;
     }
 </style>

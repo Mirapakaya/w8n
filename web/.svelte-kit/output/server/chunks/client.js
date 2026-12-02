@@ -1,4 +1,3 @@
-import "clsx";
 import "@sveltejs/kit/internal";
 import "./exports.js";
 import "./utils3.js";
@@ -41,4 +40,3 @@ if (is_legacy) {
     console_warn(...args);
   };
 }
-//# sourceMappingURL=client.js.map

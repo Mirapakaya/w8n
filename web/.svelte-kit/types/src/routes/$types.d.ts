@@ -11,7 +11,7 @@ type EnsureDefined<T> = T extends null | undefined ? {} : T;
 type OptionalUnion<U extends Record<string, any>, A extends keyof U = U extends U ? keyof U : never> = U extends unknown ? { [P in Exclude<A, keyof U>]?: never } & U : never;
 export type Snapshot<T = any> = Kit.Snapshot<T>;
 type PageParentData = EnsureDefined<LayoutData>;
-type LayoutRouteId = RouteId | "/" | "/about" | "/about/[page]" | "/about/community" | "/donate" | "/remux" | "/settings" | "/settings/accessibility" | "/settings/advanced" | "/settings/appearance" | "/settings/audio" | "/settings/debug" | "/settings/instances" | "/settings/local" | "/settings/metadata" | "/settings/privacy" | "/settings/video" | "/updates" | null
+type LayoutRouteId = RouteId | "/" | "/about" | "/about/[page]" | "/chat" | "/convert" | "/mail" | "/notes" | "/settings" | "/settings/accessibility" | "/settings/appearance" | "/tools" | "/tools/board" | "/tools/keys" | "/tools/links" | "/tools/meet" | "/tools/qr" | "/tools/screen" | "/tools/voice" | null
 type LayoutParams = RouteParams & { page?: string | undefined }
 type LayoutParentData = EnsureDefined<{}>;
 

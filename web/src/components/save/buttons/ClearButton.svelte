@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script>
     import { t } from "$lib/i18n/translations";
     import IconX from "@tabler/icons-svelte/IconX.svelte";

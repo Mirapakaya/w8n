@@ -1,2 +1,0 @@
-import{r as s,d as o}from"./IyDXZ7il.js";import{s as n}from"./CKPEFsUT.js";let t;const r=()=>window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark",d=s(r(),e=>{t=e});{const e=window.matchMedia("(prefers-color-scheme: dark)");e.addEventListener&&e.addEventListener("change",()=>t(r()))}const i=o([n,d],([e,a])=>e.appearance.theme!=="auto"?e.appearance.theme:a,r()),h={mobile:{dark:"#000000",light:"#ffffff"},desktop:{dark:"#131313",light:"#f4f4f4"}};export{i as default,h as statusBarColors};
-//# sourceMappingURL=DdijNEUz.js.map

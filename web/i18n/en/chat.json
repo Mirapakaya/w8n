@@ -1,0 +1,8 @@
+{
+    "bullet.purpose.title": "secret chat rooms",
+    "bullet.purpose.description": "spin up an ephemeral room and share the room code or link with people you trust.",
+    "bullet.ephemeral.title": "no history on disk",
+    "bullet.ephemeral.description": "messages are relayed in memory between connected peers and disappear when the room closes.",
+    "bullet.privacy.title": "locked in your browser",
+    "bullet.privacy.description": "every message is locked locally with the room key before it leaves your device."
+}

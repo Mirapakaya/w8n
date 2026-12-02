@@ -1,12 +1,13 @@
-import type { CobaltPipelineItem, CobaltWorkerProgress } from "$lib/types/workers";
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+import type { AppPipelineItem, AppWorkerProgress } from "$lib/types/workers";
 import type { UUID } from "./queue";
 
-export type CobaltCurrentTaskItem = {
-    type: CobaltPipelineItem['worker'],
+export type AppCurrentTaskItem = {
+    type: AppPipelineItem['worker'],
     parentId: UUID,
-    progress?: CobaltWorkerProgress,
-}
+    progress?: AppWorkerProgress,
+};
 
-export type CobaltCurrentTasks = {
-    [id: UUID]: CobaltCurrentTaskItem,
-}
+export type AppCurrentTasks = {
+    [id: UUID]: AppCurrentTaskItem,
+};

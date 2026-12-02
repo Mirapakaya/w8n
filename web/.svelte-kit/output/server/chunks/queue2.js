@@ -1,5 +1,5 @@
 import { a as readonly, w as writable, g as get, r as readable } from "./index.js";
-import { d as device } from "./settings.js";
+import { d as device } from "./device.js";
 class AbstractStorage {
   static init(_expected_size) {
     throw "init() call on abstract implementation";
@@ -8,18 +8,6 @@ class AbstractStorage {
     return false;
   }
 }
-const CobaltFileMetadataKeys = [
-  "album",
-  "composer",
-  "genre",
-  "copyright",
-  "title",
-  "artist",
-  "album_artist",
-  "track",
-  "date",
-  "sublanguage"
-];
 const formatFileSize = (size) => {
   size ||= 0;
   const units = ["G", "M", "K", ""];
@@ -31,23 +19,6 @@ const formatFileSize = (size) => {
   const unit = units[units.length - 1] + "B";
   return `${roundedSize} ${unit}`;
 };
-const ffmpegMetadataArgs = (metadata) => Object.entries(metadata).flatMap(([name, value]) => {
-  if (CobaltFileMetadataKeys.includes(name) && typeof value === "string") {
-    if (name === "sublanguage") {
-      return [
-        "-metadata:s:s:0",
-        // eslint-disable-next-line no-control-regex
-        `language=${value.replace(/[\u0000-\u0009]/g, "")}`
-      ];
-    }
-    return [
-      "-metadata",
-      // eslint-disable-next-line no-control-regex
-      `${name}=${value.replace(/[\u0000-\u0009]/g, "")}`
-    ];
-  }
-  return [];
-});
 const digit = () => "0123456789abcdef"[Math.random() * 16 | 0];
 const uuid = () => {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -58,7 +29,7 @@ const uuid = () => {
   digits[16] = "89ab"[Math.random() * 4 | 0];
   return digits.join("").match(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/).slice(1).join("-");
 };
-const COBALT_PROCESSING_DIR = "cobalt-processing-data";
+const W8N_PROCESSING_DIR = "w8n-processing-data";
 class OPFSStorage extends AbstractStorage {
   #root;
   #handle;
@@ -72,10 +43,10 @@ class OPFSStorage extends AbstractStorage {
   }
   static async init() {
     const root = await navigator.storage.getDirectory();
-    const cobaltDir = await root.getDirectoryHandle(COBALT_PROCESSING_DIR, { create: true });
-    const handle = await cobaltDir.getFileHandle(uuid(), { create: true });
+    const appDir = await root.getDirectoryHandle(W8N_PROCESSING_DIR, { create: true });
+    const handle = await appDir.getFileHandle(uuid(), { create: true });
     const reader = await handle.createSyncAccessHandle();
-    return new this(cobaltDir, handle, reader);
+    return new this(appDir, handle, reader);
   }
   async res() {
     await this.#io.flush();
@@ -122,8 +93,8 @@ const removeFromFileStorage = async (filename) => {
   if (await OPFSStorage.isAvailable()) {
     const root = await navigator.storage.getDirectory();
     try {
-      const cobaltDir = await root.getDirectoryHandle(COBALT_PROCESSING_DIR);
-      await cobaltDir.removeEntry(filename);
+      const appDir = await root.getDirectoryHandle(W8N_PROCESSING_DIR);
+      await appDir.removeEntry(filename);
     } catch {
     }
   }
@@ -132,14 +103,14 @@ const clearFileStorage = async () => {
   if (await OPFSStorage.isAvailable()) {
     const root = await navigator.storage.getDirectory();
     try {
-      await root.removeEntry(COBALT_PROCESSING_DIR, { recursive: true });
+      await root.removeEntry(W8N_PROCESSING_DIR, { recursive: true });
     } catch {
     }
   }
 };
 function WorkerWrapper$1(options) {
   return new Worker(
-    "/_app/immutable/workers/ffmpeg-D21VEkNK.js",
+    "/_app/immutable/workers/ffmpeg-SPCMlo0j.js",
     {
       name: options?.name
     }
@@ -194,13 +165,13 @@ const runFFmpegWorker = async (workerId, parentId, files, args, output, variant,
       }
     }
   }, 500);
-  const unsubscribe = queue.subscribe((queue2) => {
-    if (!queue2[parentId]) {
+  const unsubscribe = queue.subscribe((queueData) => {
+    if (!queueData[parentId]) {
       killWorker(worker, unsubscribe, startCheck);
     }
   });
   worker.postMessage({
-    cobaltFFmpegWorker: {
+    appFFmpegWorker: {
       variant,
       files,
       args,
@@ -215,7 +186,7 @@ const runFFmpegWorker = async (workerId, parentId, files, args, output, variant,
   };
   let totalDuration = null;
   worker.onmessage = (event) => {
-    const eventData = event.data.cobaltFFmpegWorker;
+    const eventData = event.data.appFFmpegWorker;
     if (!eventData) return;
     clearInterval(startCheck);
     if (eventData.progress) {
@@ -243,7 +214,7 @@ const runFFmpegWorker = async (workerId, parentId, files, args, output, variant,
 };
 function WorkerWrapper(options) {
   return new Worker(
-    "/_app/immutable/workers/fetch-D4-X_jaW.js",
+    "/_app/immutable/workers/fetch-ntG-jjQ4.js",
     {
       name: options?.name
     }
@@ -251,18 +222,18 @@ function WorkerWrapper(options) {
 }
 const runFetchWorker = async (workerId, parentId, url) => {
   const worker = new WorkerWrapper();
-  const unsubscribe = queue.subscribe((queue2) => {
-    if (!queue2[parentId]) {
+  const unsubscribe = queue.subscribe((queueData) => {
+    if (!queueData[parentId]) {
       killWorker(worker, unsubscribe);
     }
   });
   worker.postMessage({
-    cobaltFetchWorker: {
+    appFetchWorker: {
       url
     }
   });
   worker.onmessage = (event) => {
-    const eventData = event.data.cobaltFetchWorker;
+    const eventData = event.data.appFetchWorker;
     if (!eventData) return;
     if (eventData.progress) {
       updateWorkerProgress(workerId, {
@@ -299,10 +270,10 @@ const startWorker = async ({ worker, workerId, dependsOn, parentId, workerArgs }
       }
       const parent = get(queue)[parentId];
       if (parent?.state === "running" && dependsOn) {
-        for (const workerId2 of dependsOn) {
-          const file = parent.pipelineResults[workerId2];
+        for (const depId of dependsOn) {
+          const file = parent.pipelineResults[depId];
           if (!file) {
-            return itemError(parentId, workerId2, "queue.ffmpeg.no_args");
+            return itemError(parentId, depId, "queue.ffmpeg.no_args");
           }
           files.push(file);
         }
@@ -316,7 +287,6 @@ const startWorker = async ({ worker, workerId, dependsOn, parentId, workerArgs }
           workerArgs.output,
           worker,
           device.supports.multithreading,
-          /*resetStartCounter=*/
           true
         );
       } else {
@@ -365,8 +335,8 @@ const schedule = () => {
       }
       break;
     } else if (task.state === "waiting" && task.pipeline.length > 0 && Object.keys(ongoingTasks).length === 0) {
-      for (const task2 of Object.values(queueItems)) {
-        if (task2.state === "running") return;
+      for (const otherTask of Object.values(queueItems)) {
+        if (otherTask.state === "running") return;
       }
       startPipeline(task.pipeline[0]);
       break;
@@ -456,12 +426,10 @@ function clearQueue() {
 }
 export {
   addItem as a,
-  ffmpegMetadataArgs as b,
+  clearQueue as b,
   currentTasks as c,
-  clearQueue as d,
-  clearFileStorage as e,
+  clearFileStorage as d,
   formatFileSize as f,
   queue as q,
   uuid as u
 };
-//# sourceMappingURL=queue2.js.map

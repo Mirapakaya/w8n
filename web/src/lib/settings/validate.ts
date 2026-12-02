@@ -1,15 +1,12 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import type { Optional } from '$lib/types/generic';
 import defaultSettings from '$lib/settings/defaults';
 import {
-    downloadModeOptions,
-    filenameStyleOptions,
+    expiryOptions,
     savingMethodOptions,
     themeOptions,
-    videoQualityOptions,
-    youtubeVideoCodecOptions,
     type PartialSettings,
 } from '$lib/types/settings';
-import { youtubeDubLanguages } from '$lib/settings/audio-sub-language';
 
 function validateTypes(input: unknown, reference = defaultSettings as unknown) {
     if (typeof input === 'undefined')
@@ -25,14 +22,9 @@ function validateTypes(input: unknown, reference = defaultSettings as unknown) {
         return input === reference;
 
     if (Array.isArray(reference)) {
-        // TODO: we dont expect the reference array to hold any
-        //       elements, but we should at maybe check whether
-        //       the input array types are all matching.
         return true;
     }
 
-    // we know that `input` is an `object` based on the first
-    // two `if`s, but for some reason typescript doesn't.  :)
     if (typeof input !== 'object')
         return false;
 
@@ -58,7 +50,7 @@ function validateLiteral(value: Optional<string>, allowed: readonly string[]) {
 }
 
 function validateLiterals(literals: [Optional<string>, readonly string[]][]) {
-    for (const [ value, allowed ] of literals) {
+    for (const [value, allowed] of literals) {
         if (!validateLiteral(value, allowed))
             return false;
     }
@@ -66,7 +58,6 @@ function validateLiterals(literals: [Optional<string>, readonly string[]][]) {
     return true;
 }
 
-// performs a basic check on an "untrusted" settings object.
 export function validateSettings(settings: PartialSettings) {
     if (!settings?.schemaVersion) {
         return false;
@@ -75,13 +66,9 @@ export function validateSettings(settings: PartialSettings) {
     return (
         validateTypes(settings)
         && validateLiterals([
-            [ settings?.appearance?.theme      , themeOptions ],
-            [ settings?.save?.downloadMode     , downloadModeOptions ],
-            [ settings?.save?.filenameStyle    , filenameStyleOptions ],
-            [ settings?.save?.videoQuality     , videoQualityOptions ],
-            [ settings?.save?.youtubeVideoCodec, youtubeVideoCodecOptions ],
-            [ settings?.save?.savingMethod     , savingMethodOptions ],
-            [ settings?.save?.youtubeDubLang   , youtubeDubLanguages ]
+            [settings?.appearance?.theme, themeOptions],
+            [settings?.save?.defaultExpiry, expiryOptions],
+            [settings?.save?.savingMethod, savingMethodOptions],
         ])
     );
 }

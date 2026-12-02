@@ -1,6 +1,5 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
-    import env, { officialApiURL } from "$lib/env";
-
     import { tick } from "svelte";
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
@@ -11,13 +10,11 @@
     import dialogs from "$lib/state/dialogs";
     import { link } from "$lib/state/omnibox";
     import { hapticSwitch } from "$lib/haptics";
-    import { updateSetting } from "$lib/state/settings";
-    import { savingHandler } from "$lib/api/saving-handler";
+    import settings, { updateSetting } from "$lib/state/settings";
     import { pasteLinkFromClipboard } from "$lib/clipboard";
-    import { turnstileEnabled, turnstileSolved } from "$lib/state/turnstile";
 
     import type { Optional } from "$lib/types/generic";
-    import type { DownloadModeOption } from "$lib/types/settings";
+    import type { ExpiryOption } from "$lib/types/settings";
 
     import ClearButton from "$components/save/buttons/ClearButton.svelte";
     import DownloadButton from "$components/save/buttons/DownloadButton.svelte";
@@ -25,29 +22,25 @@
     import Switcher from "$components/buttons/Switcher.svelte";
     import OmniboxIcon from "$components/save/OmniboxIcon.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";
-    import CaptchaTooltip from "$components/save/CaptchaTooltip.svelte";
     import SettingsButton from "$components/buttons/SettingsButton.svelte";
 
-    import IconMute from "$components/icons/Mute.svelte";
-    import IconMusic from "$components/icons/Music.svelte";
-    import IconSparkles from "$components/icons/Sparkles.svelte";
+    import IconFlame from "@tabler/icons-svelte/IconFlame.svelte";
+    import IconUpload from "@tabler/icons-svelte/IconUpload.svelte";
     import IconClipboard from "$components/icons/Clipboard.svelte";
 
-    let linkInput: Optional<HTMLInputElement>;
+    let {
+        onSubmit = (_input: string) => {},
+        onPickFile = () => {},
+    }: {
+        onSubmit?: (input: string) => void;
+        onPickFile?: () => void;
+    } = $props();
 
-    const validLink = (url: string) => {
-        try {
-            return /^https?\:/i.test(new URL(url).protocol);
-        } catch {}
-    };
+    let linkInput: Optional<HTMLInputElement>;
 
     let isFocused = $state(false);
     let isDisabled = $state(false);
     let isLoading = $state(false);
-
-    let isHovered = $state(false);
-
-    let isBotCheckOngoing = $derived($turnstileEnabled && !$turnstileSolved);
 
     let linkPrefill = $derived(
         page.url.hash.replace("#", "")
@@ -55,25 +48,18 @@
         || ""
     );
 
-    let downloadable = $derived(validLink($link));
-    let clearVisible = $derived($link && !isLoading);
+    let downloadable = $derived(($link || "").trim().length > 0);
+    let clearVisible = $derived(Boolean($link && !isLoading));
 
-    $effect (() => {
+    $effect(() => {
         if (linkPrefill) {
-            // prefilled link may be uri encoded
             linkPrefill = decodeURIComponent(linkPrefill);
-
-            if (validLink(linkPrefill)) {
-                $link = linkPrefill;
+            if (linkPrefill.trim()) {
+                $link = linkPrefill.trim();
             }
-
-            // clear hash and query to prevent bookmarking unwanted links
             if (browser) goto("/", { replaceState: true });
-
-            // clear link prefill to avoid extra effects
             linkPrefill = "";
-
-            savingHandler({ url: $link });
+            onSubmit($link);
         }
     });
 
@@ -87,18 +73,22 @@
         const pastedData = await pasteLinkFromClipboard();
         if (!pastedData) return;
 
-        const linkMatch = pastedData.match(/https?\:\/\/[^\s]+/g);
-
-        if (linkMatch) {
-            $link = linkMatch[0].split('，')[0];
-
-            await tick(); // wait for button to render
-            savingHandler({ url: $link });
-        }
+        $link = pastedData.trim();
+        await tick();
+        onSubmit($link);
     };
 
-    const changeDownloadMode = (mode: DownloadModeOption) => {
-        updateSetting({ save: { downloadMode: mode } });
+    const changeExpiry = (expiry: ExpiryOption) => {
+        updateSetting({ save: { defaultExpiry: expiry } });
+    };
+
+    const toggleBurn = () => {
+        hapticSwitch();
+        updateSetting({
+            save: {
+                burnAfterReading: !$settings.save.burnAfterReading,
+            },
+        });
     };
 
     const handleKeydown = (e: KeyboardEvent) => {
@@ -110,8 +100,8 @@
             linkInput.focus();
         }
 
-        if (e.key === "Enter" && validLink($link) && isFocused) {
-            savingHandler({ url: $link });
+        if (e.key === "Enter" && downloadable && isFocused) {
+            onSubmit($link);
         }
 
         if (["Escape", "Clear"].includes(e.key) && isFocused) {
@@ -126,14 +116,17 @@
             case "D":
                 pasteClipboard();
                 break;
-            case "J":
-                changeDownloadMode("auto");
+            case "1":
+                changeExpiry("1h");
                 break;
-            case "K":
-                changeDownloadMode("audio");
+            case "2":
+                changeExpiry("1d");
                 break;
-            case "L":
-                changeDownloadMode("mute");
+            case "3":
+                changeExpiry("4d");
+                break;
+            case "4":
+                changeExpiry("7d");
                 break;
             default:
                 break;
@@ -143,30 +136,14 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<!--
-    if you want to remove the community instance label,
-    refer to the license first https://github.com/imputnet/cobalt/tree/main/web#license
--->
-{#if env.DEFAULT_API !== officialApiURL}
-    <div id="instance-label">
-        {$t("save.label.community_instance")}
-    </div>
-{/if}
-
 <div id="omnibox">
-    {#if $turnstileEnabled}
-        <CaptchaTooltip
-            visible={isBotCheckOngoing && (isHovered || isFocused)}
-        />
-    {/if}
-
     <div
         id="input-container"
         class:focused={isFocused}
         class:downloadable
         class:clear-visible={clearVisible}
     >
-        <OmniboxIcon loading={isLoading || isBotCheckOngoing} />
+        <OmniboxIcon loading={isLoading} />
 
         <input
             id="link-area"
@@ -175,16 +152,12 @@
             oninput={() => (isFocused = true)}
             onfocus={() => (isFocused = true)}
             onblur={() => (isFocused = false)}
-            onmouseover={() => (isHovered = true)}
-            onmouseleave={() => (isHovered = false)}
             spellcheck="false"
             autocomplete="off"
             autocapitalize="off"
-            maxlength="512"
+            maxlength="4096"
             placeholder={$t("save.input.placeholder")}
-            aria-label={isBotCheckOngoing
-                ? $t("a11y.save.link_area.turnstile")
-                : $t("a11y.save.link_area")}
+            aria-label={$t("a11y.save.link_area")}
             data-form-type="other"
             disabled={isDisabled}
         />
@@ -194,6 +167,7 @@
             url={$link}
             bind:disabled={isDisabled}
             bind:loading={isLoading}
+            {onSubmit}
         />
     </div>
 
@@ -201,35 +175,59 @@
         <Switcher>
             <SettingsButton
                 settingContext="save"
-                settingId="downloadMode"
-                settingValue="auto"
+                settingId="defaultExpiry"
+                settingValue="1h"
             >
-                <IconSparkles />
-                {$t("save.auto")}
+                {$t("save.expiry.1h")}
             </SettingsButton>
             <SettingsButton
                 settingContext="save"
-                settingId="downloadMode"
-                settingValue="audio"
+                settingId="defaultExpiry"
+                settingValue="1d"
             >
-                <IconMusic />
-                {$t("save.audio")}
+                {$t("save.expiry.1d")}
             </SettingsButton>
             <SettingsButton
                 settingContext="save"
-                settingId="downloadMode"
-                settingValue="mute"
+                settingId="defaultExpiry"
+                settingValue="4d"
             >
-                <IconMute />
-                {$t("save.mute")}
+                {$t("save.expiry.4d")}
+            </SettingsButton>
+            <SettingsButton
+                settingContext="save"
+                settingId="defaultExpiry"
+                settingValue="7d"
+            >
+                {$t("save.expiry.7d")}
             </SettingsButton>
         </Switcher>
 
-        <ActionButton id="paste" click={pasteClipboard}>
-            <IconClipboard />
-            <span id="paste-desktop-text">{$t("save.paste")}</span>
-            <span id="paste-mobile-text">{$t("save.paste.long")}</span>
-        </ActionButton>
+        <div class="right-actions">
+            <Switcher>
+                <button
+                    id="burn-button"
+                    class="button"
+                    class:active={$settings.save.burnAfterReading}
+                    aria-pressed={$settings.save.burnAfterReading}
+                    onclick={toggleBurn}
+                >
+                    <IconFlame />
+                    {$t("save.burn")}
+                </button>
+            </Switcher>
+
+            <ActionButton id="pick-file" click={onPickFile}>
+                <IconUpload />
+                <span>{$t("save.file")}</span>
+            </ActionButton>
+
+            <ActionButton id="paste" click={pasteClipboard}>
+                <IconClipboard />
+                <span id="paste-desktop-text">{$t("save.paste")}</span>
+                <span id="paste-mobile-text">{$t("save.paste.long")}</span>
+            </ActionButton>
+        </div>
     </div>
 </div>
 
@@ -247,8 +245,6 @@
         --input-padding: 10px;
         display: flex;
         box-shadow: 0 0 0 1.5px var(--input-border) inset;
-        /* webkit can't render the 1.5px box shadow properly,
-           so we duplicate the border as outline to fix it visually */
         outline: 1.5px solid var(--input-border);
         outline-offset: -1.5px;
         border-radius: var(--border-radius);
@@ -316,11 +312,7 @@
         flex: 1;
 
         font-weight: 500;
-
-        /* workaround for safari */
         font-size: inherit;
-
-        /* prevents input from poking outside of rounded corners */
         border-radius: var(--border-radius);
     }
 
@@ -331,11 +323,9 @@
 
     #link-area::placeholder {
         color: var(--gray);
-        /* fix for firefox */
         opacity: 1;
     }
 
-    /* fix for safari */
     input:disabled {
         opacity: 1;
     }
@@ -343,26 +333,30 @@
     #action-container {
         display: flex;
         flex-direction: row;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
     }
 
-    #action-container {
-        justify-content: space-between;
+    .right-actions {
+        display: flex;
+        flex-direction: row;
+        gap: 6px;
+        align-items: center;
     }
 
     #paste-mobile-text {
         display: none;
     }
 
-    #instance-label {
-        font-size: 13px;
-        color: var(--gray);
-        font-weight: 500;
-    }
-
-    @media screen and (max-width: 440px) {
+    @media screen and (max-width: 535px) {
         #action-container {
             flex-direction: column;
             gap: 5px;
+        }
+
+        .right-actions {
+            width: 100%;
         }
 
         #action-container :global(.button) {

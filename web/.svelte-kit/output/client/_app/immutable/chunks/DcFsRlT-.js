@@ -1,2 +1,0 @@
-import{c as l,l as c}from"./DD9B79y7.js";import"./Dzl7jdOR.js";import"./D0-0lbGd.js";import{p as n,a5 as m,F as s,a6 as d,c as u,a as v,h as f}from"./DwWKOiHk.js";import{s as g,a as h}from"./CYW-MOMC.js";t[s]="src/components/misc/AboutPageWrapper.svelte";var r=h(f('<div class="long-text about"><!></div>'),t[s],[[6,0]]);function t(e,o){l(new.target),n(o,!1,t);var p={...c()},a=r(),i=m(a);return g(i,o,"default",{},null,[t[s],7,4]),d(a),r.hydrate_assign_locations(a),u(e,a),v(p)}export{t as A};
-//# sourceMappingURL=DcFsRlT-.js.map

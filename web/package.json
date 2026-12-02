@@ -1,6 +1,6 @@
 {
-    "name": "@imput/cobalt-web",
-    "version": "11.7",
+    "name": "@w8n/web",
+    "version": "1.0.0",
     "type": "module",
     "private": true,
     "scripts": {
@@ -8,21 +8,15 @@
         "build": "vite build",
         "preview": "vite preview",
         "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-        "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
+        "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+        "check:branding": "node ../scripts/check-branding.mjs"
     },
     "license": "CC-BY-NC-SA-4.0",
     "engines": {
         "node": ">=20",
         "pnpm": ">=9"
     },
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/imputnet/cobalt.git"
-    },
-    "bugs": {
-        "url": "https://github.com/imputnet/cobalt/issues"
-    },
-    "homepage": "https://cobalt.tools/",
+    "homepage": "https://w8n.pw/",
     "devDependencies": {
         "@eslint/js": "^9.39.4",
         "@fontsource/ibm-plex-mono": "^5.2.7",
@@ -50,7 +44,6 @@
         "sveltekit-i18n": "^2.4.2",
         "ts-deepmerge": "^7.0.3",
         "tslib": "^2.8.1",
-        "turnstile-types": "^1.2.3",
         "typescript": "^5.9.3",
         "typescript-eslint": "^8.58.0",
         "vite": "^7.3.1"

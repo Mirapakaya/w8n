@@ -1,18 +1,19 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { hapticError } from "$lib/haptics";
     import type { Optional } from "$lib/types/generic";
-    import type { MeowbaltEmotions } from "$lib/types/meowbalt";
+    import type { MascotMood } from "$lib/types/mascot";
     import type { DialogButton, SmallDialogIcons } from "$lib/types/dialog";
 
     import DialogContainer from "$components/dialog/DialogContainer.svelte";
 
-    import Meowbalt from "$components/misc/Meowbalt.svelte";
+    import Mascot from "$components/misc/Mascot.svelte";
     import DialogButtons from "$components/dialog/DialogButtons.svelte";
 
     import IconAlertTriangle from "@tabler/icons-svelte/IconAlertTriangle.svelte";
 
     export let id: string;
-    export let meowbalt: Optional<MeowbaltEmotions> = undefined;
+    export let mascot: Optional<MascotMood> = undefined;
     export let icon: Optional<SmallDialogIcons> = undefined;
     export let title = "";
     export let bodyText = "";
@@ -23,24 +24,23 @@
 
     let close: () => void;
 
-    // error meowbalt art is not used in dialogs unless it's an error
-    if (meowbalt === "error") {
+    if (mascot === "error") {
         setTimeout(() => {
             hapticError();
-        }, 150)
+        }, 150);
     }
 </script>
 
 <DialogContainer {id} {dismissable} bind:close>
     <div
         class="dialog-body small-dialog"
-        class:meowbalt-visible={meowbalt}
+        class:mascot-visible={mascot}
         class:align-left={leftAligned}
     >
-        {#if meowbalt}
-            <div class="meowbalt-container">
-                <Meowbalt
-                    emotion={meowbalt}
+        {#if mascot}
+            <div class="mascot-container">
+                <Mascot
+                    mood={mascot}
                     forceLoaded={id === 'nojs-dialog'}
                 />
             </div>
@@ -92,11 +92,11 @@
         margin: calc(var(--padding) / 2);
     }
 
-    .small-dialog.meowbalt-visible {
+    .small-dialog.mascot-visible {
         padding-top: calc(var(--padding) * 4);
     }
 
-    .meowbalt-container {
+    .mascot-container {
         position: absolute;
         top: -120px;
     }

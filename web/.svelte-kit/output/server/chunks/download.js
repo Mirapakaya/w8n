@@ -1,5 +1,6 @@
 import { g as get } from "./index.js";
-import { s as settings, d as device } from "./settings.js";
+import { s as settings } from "./settings.js";
+import { d as device } from "./device.js";
 import { t } from "./translations.js";
 import { c as createDialog } from "./dialogs.js";
 const openSavingDialog = ({ url, file, body, urlType }) => {
@@ -28,7 +29,7 @@ const shareFile = async (file) => {
 };
 const openURL = (url, hasDialog = false) => {
   if (!["http:", "https:"].includes(new URL(url).protocol)) {
-    return alert("error: invalid url!");
+    return;
   }
   const open = window.open(url, "_blank", "noopener,noreferrer");
   if (!open && !hasDialog) {
@@ -61,25 +62,16 @@ const downloadFile = ({ url, file, urlType }) => {
   try {
     if (file) {
       const iosFileShareSizeLimit = 1024 * 1024 * 256;
-      if (device.is.iOS) {
-        if (file.size < iosFileShareSizeLimit) {
-          return shareFile(file);
-        } else {
-          return openFile(file);
-        }
-      }
-      if (pref === "share" && device.supports.share) {
-        return shareFile(file);
-      } else if (pref === "download") {
+      if (device.is.iOS) ;
+      if (pref === "share" && device.supports.share) ;
+      else if (pref === "download") {
         return openFile(file);
       }
     }
     if (url) {
-      if (pref === "share" && device.supports.share) {
-        return shareURL(url);
-      } else if (pref === "download" && device.supports.directDownload && !(device.is.iOS && urlType === "redirect")) {
-        return openURL(url);
-      } else if (pref === "copy" && !file) {
+      if (pref === "share" && device.supports.share) ;
+      else if (pref === "download" && device.supports.directDownload && !(device.is.iOS && urlType === "redirect")) ;
+      else if (pref === "copy" && !file) {
         return copyURL(url);
       }
     }
@@ -88,11 +80,6 @@ const downloadFile = ({ url, file, urlType }) => {
   return openSavingDialog({ url, file, urlType });
 };
 export {
-  openURL as a,
-  shareURL as b,
   copyURL as c,
-  downloadFile as d,
-  openFile as o,
-  shareFile as s
+  downloadFile as d
 };
-//# sourceMappingURL=download.js.map

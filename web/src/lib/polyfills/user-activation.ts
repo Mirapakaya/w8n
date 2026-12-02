@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { browser } from "$app/environment";
 import type { Writeable } from "$lib/types/generic";
 

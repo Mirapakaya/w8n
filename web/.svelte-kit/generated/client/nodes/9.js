@@ -1,1 +1,1 @@
-export { default as component } from "../../../../src/routes/remux/+page.svelte";
+export { default as component } from "../../../../src/routes/convert/+page.svelte";

@@ -7,14 +7,6 @@ const dialog$3 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProp
   __proto__: null,
   default: dialog$2
 }, Symbol.toStringTag, { value: "Module" }));
-const donate$3 = {
-  "share.qr.expand": "qr code. press to expand.",
-  "share.qr.collapse": "expanded qr code. press to collapse."
-};
-const donate$4 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
-  __proto__: null,
-  default: donate$3
-}, Symbol.toStringTag, { value: "Module" }));
 const back = "go back";
 const general$2 = {
   back
@@ -33,66 +25,49 @@ const queue$5 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.definePrope
   __proto__: null,
   default: queue$4
 }, Symbol.toStringTag, { value: "Module" }));
-const link_area = "link input area";
+const link_area = "share input area";
 const clear_input$1 = "clear input";
-const download$1 = "download";
-const save$4 = {
+const download$1 = "submit";
+const save$3 = {
   link_area,
-  "link_area.turnstile": "link input area. checking if you're not a robot.",
   clear_input: clear_input$1,
   download: download$1,
-  "download.think": "processing the link...",
-  "download.check": "verifying download...",
-  "download.done": "downloading done",
-  "download.error": "downloading error",
-  "tutorial.shortcut.photos": "add photos shortcut",
-  "tutorial.shortcut.files": "add files shortcut"
+  "download.think": "processing...",
+  "download.check": "verifying...",
+  "download.done": "done",
+  "download.error": "error"
 };
-const save$5 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const save$4 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   clear_input: clear_input$1,
-  default: save$4,
+  default: save$3,
   download: download$1,
   link_area
 }, Symbol.toStringTag, { value: "Module" }));
 const tab_panel = "tabs panel";
-const tabs$3 = {
+const tabs$2 = {
   tab_panel
 };
-const tabs$4 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const tabs$3 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: tabs$3,
+  default: tabs$2,
   tab_panel
 }, Symbol.toStringTag, { value: "Module" }));
 const about$1 = {
-  "page.general": "what's cobalt?",
-  "page.community": "community & support",
+  "page.general": "what's w8n?",
   "page.privacy": "privacy policy",
   "page.terms": "terms and ethics",
   "page.credits": "thanks & licenses",
   "heading.general": "general terms",
   "heading.licenses": "licenses",
-  "heading.summary": "best way to save what you love",
-  "heading.privacy_efficiency": "leading privacy & efficiency",
-  "heading.community": "open community",
+  "heading.summary": "private tools without the noise",
+  "heading.privacy_efficiency": "local cryptography & fast tools",
   "heading.local": "local processing",
-  "heading.saving": "saving",
-  "heading.encryption": "encryption",
-  "heading.plausible": "anonymous traffic analytics",
-  "heading.cloudflare": "web privacy & security",
+  "heading.saving": "sharing & notes",
+  "heading.encryption": "browser cryptography",
+  "heading.security": "web privacy & security",
   "heading.responsibility": "user responsibilities",
-  "heading.abuse": "reporting abuse",
-  "heading.motivation": "motivation",
-  "heading.testers": "beta testers",
-  "heading.partners": "partners",
-  "support.github": "check out cobalt's source code, contribute changes, or report issues",
-  "support.discord": "chat with the community and developers about cobalt or ask for help",
-  "support.twitter": "follow cobalt's updates and development on your twitter timeline",
-  "support.telegram": "stay up to date with latest cobalt updates via a telegram channel",
-  "support.bluesky": "follow cobalt's updates and development on your bluesky feed",
-  "support.description.issue": "if you want to report a bug or some other recurring issue, please do it on github.",
-  "support.description.help": "use discord for any other questions. describe the issue properly in #cobalt-support or else no one will be able help you.",
-  "support.description.best-effort": "all support is best effort and not guaranteed, a reply might take some time."
+  "heading.abuse": "reporting abuse & grievance officer"
 };
 const about$2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
@@ -103,12 +78,12 @@ const cancel = "cancel";
 const reset = "reset";
 const done = "done";
 const download = "download";
-const share = "share";
+const share$1 = "share";
 const copy = "copy";
 const copied = "copied";
 const star = "star";
 const follow = "follow";
-const save$3 = "save";
+const save$2 = "save";
 const yes = "yes";
 const no = "no";
 const clear = "clear";
@@ -116,7 +91,7 @@ const show_input = "show input";
 const hide_input = "hide input";
 const restore_input = "restore input";
 const clear_input = "clear input";
-const clear_cache = "clear cache";
+const clear_cache = "wipe everything on this device";
 const remove = "remove";
 const retry = "retry";
 const button = {
@@ -126,7 +101,7 @@ const button = {
   done,
   "download.audio": "download audio",
   download,
-  share,
+  share: share$1,
   copy,
   "copy.section": "copy the section link",
   copied,
@@ -134,7 +109,7 @@ const button = {
   "continue": "continue",
   star,
   follow,
-  save: save$3,
+  save: save$2,
   "export": "export",
   yes,
   no,
@@ -167,11 +142,23 @@ const button$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProp
   reset,
   restore_input,
   retry,
-  save: save$3,
-  share,
+  save: save$2,
+  share: share$1,
   show_input,
   star,
   yes
+}, Symbol.toStringTag, { value: "Module" }));
+const chat$1 = {
+  "bullet.purpose.title": "secret chat rooms",
+  "bullet.purpose.description": "spin up an ephemeral room and share the room code or link with people you trust.",
+  "bullet.ephemeral.title": "no history on disk",
+  "bullet.ephemeral.description": "messages are relayed in memory between connected peers and disappear when the room closes.",
+  "bullet.privacy.title": "locked in your browser",
+  "bullet.privacy.description": "every message is locked locally with the room key before it leaves your device."
+};
+const chat$2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  default: chat$1
 }, Symbol.toStringTag, { value: "Module" }));
 const dialog = {
   "reset_settings.title": "reset all settings?",
@@ -179,86 +166,39 @@ const dialog = {
   "picker.title": "select what to save",
   "picker.description.desktop": "click an item to save it. images can also be saved via the right click menu.",
   "picker.description.phone": "press an item to save it. images can also be saved with a long press.",
-  "picker.description.ios": "press an item to save it with a shortcut. images can also be saved with a long press.",
+  "picker.description.ios": "press an item to save it. images can also be saved with a long press.",
   "saving.title": "choose how to save",
-  "saving.blocked": "cobalt tried opening the file in a new tab, but your browser blocked it. you can allow pop-ups for cobalt to prevent this from happening next time.",
-  "saving.timeout": "cobalt tried saving the file automatically, but your browser stopped it. you have to select a preferred method manually.",
+  "saving.blocked": "w8n tried opening the file in a new tab, but your browser blocked it. you can allow pop-ups for w8n to prevent this from happening next time.",
+  "saving.timeout": "w8n tried saving the file automatically, but your browser stopped it. you have to select a preferred method manually.",
   "safety.title": "important safety notice",
-  "import.body": "importing unknown or corrupted files may unexpectedly alter or break cobalt functionality. only import files that you've personally exported and haven't modified. if you were asked to import this file by someone - don't do it.\n\nwe are not responsible for any harm caused by importing unknown setting files.",
-  "safety.custom_instance.body": "custom instances can potentially pose privacy & safety risks.\n\nbad instances can:\n1. redirect you away from cobalt and try to scam you.\n2. log all information about your requests, store it forever, and use it to track you.\n3. serve you malicious files (such as malware).\n4. force you to watch ads, or make you pay for downloading.\n\nafter this point, we can't protect you. please be mindful of what instances to use and always trust your gut. if anything feels off, come back to this page, reset the custom instance, and report it to us on github.",
-  "clear_cache.title": "clear all cache?",
-  "clear_cache.body": "all files from the processing queue will be removed and on-device features will take longer to load. this action is immediate and irreversible."
+  "import.body": "importing unknown or corrupted files may unexpectedly alter or break w8n functionality. only import files that you've personally exported and haven't modified. if you were asked to import this file by someone - don't do it.\n\nwe are not responsible for any harm caused by importing unknown setting files.",
+  "clear_cache.title": "wipe everything on this device?",
+  "clear_cache.body": "all local settings, queued files, temporary browser storage, and cached data on this device will be removed. this action is immediate and irreversible."
 };
 const dialog$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: dialog
 }, Symbol.toStringTag, { value: "Module" }));
-const donate$1 = {
-  "banner.title": "Support a safe\nand open Internet",
-  "banner.subtitle": "donate to imput or share the\njoy of cobalt with a friend",
-  "body.motivation": "cobalt helps producers, educators, video makers, and many others to do what they love. it's a different kind of service that is made with love, not for profit.",
-  "body.no_bullshit": "we believe that the internet doesn't have to be scary, which is why cobalt will never have ads or other kinds of malicious content. it's a promise that we firmly stand by. everything we do is built with privacy, accessibility, and ease of use in mind, making cobalt available for everyone.",
-  "body.keep_going": "if you found cobalt useful, please consider supporting our work! you can help us by making a donation or sharing cobalt with a friend. every donation is highly appreciated and helps us keep working on cobalt and other projects.",
-  "card.once": "one-time donation",
-  "card.recurring": "recurring donation",
-  "card.custom": "custom amount (from $2)",
-  "card.processor": "via {{value}}",
-  "card.option.5": "cup of coffee",
-  "card.option.10": "full size pizza",
-  "card.option.15": "full lunch",
-  "card.option.30": "lunch for two",
-  "card.option.50": "10kg of cat food",
-  "card.option.100": "one year of domains",
-  "card.option.200": "air fryer",
-  "card.option.500": "fancy office chair",
-  "card.option.1599": "base macbook pro",
-  "card.option.4900": "10,000 apples",
-  "card.option.7398": "maxed out macbook pro",
-  "card.option.8629": "a small plot of land",
-  "card.option.9433": "luxury hot tub",
-  "card.custom.submit": "donate custom amount",
-  "share.title": "share cobalt with a friend",
-  "alternative.title": "alternative ways to donate",
-  "alt.copy": "{{ value }}. crypto wallet address. press to copy.",
-  "alt.open": "{{ value }}. press to open."
-};
-const donate$2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
-  __proto__: null,
-  default: donate$1
-}, Symbol.toStringTag, { value: "Module" }));
-const captcha_too_long = "cloudflare turnstile is taking too long to check if you're not a bot. try again, but if it takes way too long again, you can try: disabling weird browser extensions, changing networks, using a different browser, or checking your device for malware.";
 const error = {
   "import.no_data": "there are no settings to load from this file. are you sure it's the right one?",
-  "import.invalid": "this file doesn't have valid cobalt settings to import. are you sure it's the right one?",
+  "import.invalid": "this file doesn't have valid w8n settings to import. are you sure it's the right one?",
   "import.unknown": "couldn't load data from the file. it may be corrupted or of wrong format. here's the error i got:\n\n{{ value }}",
-  "tunnel.probe": "couldn't test this tunnel. your browser or network configuration may be blocking access to one of cobalt servers. are you sure you don't have any weird browser extensions?",
-  captcha_too_long,
-  "pipeline.missing_response_data": "the processing instance didn't return required file info, so i can't create a local processing pipeline for you. try again in a few seconds and report the issue if it sticks!"
+  "tunnel.probe": "couldn't test this tunnel. your browser or network configuration may be blocking access to our servers. are you sure you don't have any weird browser extensions?",
+  "pipeline.missing_response_data": "the server didn't return required file info, so i can't create a local processing pipeline for you. try again in a few seconds!"
 };
 const error$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  captcha_too_long,
   default: error
 }, Symbol.toStringTag, { value: "Module" }));
-const unreachable = "couldn't connect to the processing instance. check your internet connection and try again!";
-const timed_out = "the processing instance took too long to respond. it may be overwhelmed at the moment, try again in a few seconds!";
+const unreachable = "couldn't connect to the w8n server. check your internet connection and try again!";
+const timed_out = "the server took too long to respond. it may be busy at the moment, try again in a few seconds!";
 const rate_exceeded = "you're making too many requests. try again in {{ limit }} seconds.";
-const capacity = "cobalt is at capacity and can't process your request at the moment. try again in a few seconds!";
-const generic = "something went wrong and i couldn't get anything for you, try again in a few seconds. if the issue sticks, please report it!";
-const unknown_response = "couldn't read the response from the processing instance. this is probably caused by the web app being out of date. reload the app and try again!";
-const invalid_body = "couldn't send the request to the processing instance. this is probably caused by the web app being out of date. reload the app and try again!";
+const capacity = "w8n is at capacity and can't process your request at the moment. try again in a few seconds!";
+const generic = "something went wrong and i couldn't finish that request, try again in a few seconds.";
+const unknown_response = "couldn't read the response from the server. reload the app and try again!";
+const invalid_body = "couldn't send the request to the server. reload the app and try again!";
+const not_found = "this item doesn't exist anymore or has already expired.";
 const api = {
-  "auth.jwt.missing": "couldn't authenticate with the processing instance because the access token is missing. try again in a few seconds or reload the page!",
-  "auth.jwt.invalid": "couldn't authenticate with the processing instance because the access token is invalid. try again in a few seconds or reload the page!",
-  "auth.turnstile.missing": "couldn't authenticate with the processing instance because the captcha solution is missing. try again in a few seconds or reload the page!",
-  "auth.turnstile.invalid": "couldn't authenticate with the processing instance because the captcha solution is invalid. try again in a few seconds or reload the page!",
-  "auth.key.missing": "an access key is required to use this processing instance but it's missing. add it in instance settings!",
-  "auth.key.not_api_key": "an access key is required to use this processing instance but it's missing. add it in instance settings!",
-  "auth.key.invalid": "the access key is invalid. reset it in instance settings and use a proper one!",
-  "auth.key.not_found": "the access key you used couldn't be found. are you sure this instance has your key?",
-  "auth.key.invalid_ip": "your ip address couldn't be parsed. something went very wrong. report this issue!",
-  "auth.key.ip_not_allowed": "your ip address is not allowed to use this access key. use a different instance or network!",
-  "auth.key.ua_not_allowed": "your user agent is not allowed to use this access key. use a different client or device!",
   unreachable,
   timed_out,
   rate_exceeded,
@@ -266,37 +206,7 @@ const api = {
   generic,
   unknown_response,
   invalid_body,
-  "service.unsupported": "this service is not supported yet. have you pasted the right link?",
-  "service.disabled": "this service is generally supported by cobalt, but it's disabled on this processing instance. try a link from another service!",
-  "service.audio_not_supported": "this service doesn't support audio extraction. try a link from another service!",
-  "link.invalid": "your link is invalid or this service is not supported yet. have you pasted the right link?",
-  "link.unsupported": "{{ service }} is supported, but i couldn't recognize your link. have you pasted the right one?",
-  "fetch.fail": "something went wrong when fetching info from {{ service }} and i couldn't get anything for you. if this issue sticks, please report it!",
-  "fetch.critical": "the {{ service }} module returned an error that i don't recognize. try again in a few seconds, but if this issue sticks, please report it!",
-  "fetch.critical.core": "one of the core modules returned an error that i don't recognize. try again in a few seconds, but if this issue sticks, please report it!",
-  "fetch.empty": "couldn't find any media that i could download for you. are you sure you pasted the right link?",
-  "fetch.rate": "the processing instance got rate limited by {{ service }}. try again in a few seconds!",
-  "fetch.short_link": "couldn't get info from the short link. are you sure it works? if it does and you still get this error, please report this issue!",
-  "content.too_long": "media you requested is too long. the duration limit on this instance is {{ limit }} minutes. try something shorter instead!",
-  "content.video.unavailable": "i can't access this video. it may be restricted on {{ service }}'s side. try a different link!",
-  "content.video.live": "this video is currently live, so i can't download it yet. wait for the live stream to finish and try again!",
-  "content.video.private": "this video is private, so i can't access it. change its visibility or try another one!",
-  "content.video.age": "this video is age-restricted, so i can't access it anonymously. try again or try a different link!",
-  "content.video.region": "this video is region locked, and the processing instance is in a different location. try a different link!",
-  "content.region": "this content is region locked, and the processing instance is in a different location. try a different link!",
-  "content.paid": "this content requires purchase. cobalt can't download paid content. try a different link!",
-  "content.post.unavailable": "couldn't find anything about this post. its visibility may be limited or it may not exist. make sure your link works and try again in a few seconds!",
-  "content.post.private": "couldn't get anything about this post because it's from a private account. try a different link!",
-  "content.post.age": "this post is age-restricted, so i can't access it anonymously. try again or try a different link!",
-  "youtube.no_matching_format": "youtube didn't return any acceptable formats. cobalt may not support them or they're re-encoding on youtube's side. try again a bit later, but if this issue sticks, please report it!",
-  "youtube.decipher": "youtube updated its decipher algorithm and i couldn't extract the info about the video. try again in a few seconds, but if this issue sticks, please report it!",
-  "youtube.login": "couldn't get this video because youtube asked the processing instance to prove that it's not a bot. try again in a few seconds, but if it still doesn't work, please report this issue!",
-  "youtube.token_expired": "couldn't get this video because the youtube token expired and wasn't refreshed. try again in a few seconds, but if it still doesn't work, please report this issue!",
-  "youtube.no_hls_streams": "couldn't find any matching HLS streams for this video. try downloading it without HLS!",
-  "youtube.api_error": "youtube updated something about its api and i couldn't get any info about this video. try again in a few seconds, but if this issue sticks, please report it!",
-  "youtube.disabled_main_instance": "youtube downloading is disabled on the main instance due to restrictions from youtube's side and infinite maintenance cost at scale.\n\nwe apologize for the inconvenience and encourage you to host your own API instance for this.",
-  "youtube.drm": "this youtube video is protected by widevine DRM, so i can't download it. try a different link!",
-  "youtube.no_session_tokens": "couldn't get required session tokens for youtube. this may be caused by a restriction on youtube's side. try again in a few seconds, but if this issue sticks, please report it!"
+  not_found
 };
 const api$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
@@ -304,6 +214,7 @@ const api$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.definePropert
   default: api,
   generic,
   invalid_body,
+  not_found,
   rate_exceeded,
   timed_out,
   unknown_response,
@@ -338,21 +249,45 @@ const queue$3 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.definePrope
   no_final_file,
   worker_didnt_start
 }, Symbol.toStringTag, { value: "Module" }));
-const cobalt = "cobalt";
-const meowbalt = "meowbalt";
+const w8n = "w8n";
+const mascot = "watermelon";
 const beta = "beta";
 const general = {
-  cobalt,
-  meowbalt,
+  w8n,
+  mascot,
   beta,
-  "embed.description": "cobalt lets you save what you love without ads, tracking, paywalls or other nonsense. just paste the link and you're ready to rock!"
+  "embed.description": "w8n lets you share files, drop notes, open secret rooms, and convert media locally without ads, tracking, paywalls or other nonsense."
 };
 const general$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   beta,
-  cobalt,
   default: general,
-  meowbalt
+  mascot,
+  w8n
+}, Symbol.toStringTag, { value: "Module" }));
+const mail$1 = {
+  "bullet.purpose.title": "disposable inbox",
+  "bullet.purpose.description": "generate a fresh temporary address on w8n.pw to receive verification codes or one-off messages.",
+  "bullet.timer.title": "auto-expiring messages",
+  "bullet.timer.description": "inboxes and incoming mail automatically expire after their timer runs out.",
+  "bullet.wipe.title": "instant wipe",
+  "bullet.wipe.description": "destroy the address and all received messages at any time with a single press."
+};
+const mail$2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  default: mail$1
+}, Symbol.toStringTag, { value: "Module" }));
+const notes$1 = {
+  "bullet.purpose.title": "ghost notes & text drops",
+  "bullet.purpose.description": "write a secret note or paste a snippet. your browser locks it with a random key before uploading the ciphertext.",
+  "bullet.burn.title": "burn after reading",
+  "bullet.burn.description": "set an expiry timer or burn on first read so the note vanishes from storage once opened.",
+  "bullet.privacy.title": "key stays in the hash",
+  "bullet.privacy.description": "the unlock key lives in the url fragment after # and is never sent to the server."
+};
+const notes$2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  default: notes$1
 }, Symbol.toStringTag, { value: "Module" }));
 const notification = {
   "update.title": "update is available!",
@@ -363,7 +298,7 @@ const notification$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defi
   default: notification
 }, Symbol.toStringTag, { value: "Module" }));
 const title$1 = "processing queue";
-const stub = "nothing here yet, just the two of us.\ntry downloading something!";
+const stub = "nothing here yet, just the two of us.\ntry converting or sharing something!";
 const queue = {
   title: title$1,
   stub,
@@ -398,141 +333,62 @@ const receiver$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.definePr
   default: receiver,
   title
 }, Symbol.toStringTag, { value: "Module" }));
-const remux$1 = {
-  "bullet.purpose.title": "what does remux do?",
-  "bullet.purpose.description": "remux fixes any issues with the file container, such as missing time info. it helps increase compatibility with old software, such as vegas pro and windows media player.",
+const remux = {
+  "bullet.purpose.title": "what does convert do?",
+  "bullet.purpose.description": "convert remuxes video and audio containers or converts images between png, jpg, and webp right in your browser.",
   "bullet.explainer.title": "how does it work?",
-  "bullet.explainer.description": "remuxing takes existing codec data and copies it over to a new media container. it's lossless; media data doesn't get re-encoded.",
+  "bullet.explainer.description": "media remuxing copies existing streams into a clean container without quality loss, while image conversion runs on a local canvas.",
   "bullet.privacy.title": "on-device processing",
-  "bullet.privacy.description": "cobalt remuxes files locally. files never leave your device, so processing is nearly instant."
+  "bullet.privacy.description": "w8n converts files locally in your browser. files never leave your device, so processing is private and fast."
 };
-const remux$2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const remux$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: remux$1
+  default: remux
 }, Symbol.toStringTag, { value: "Module" }));
 const paste = "paste";
-const auto = "auto";
-const audio = "audio";
-const mute = "mute";
-const save$1 = {
+const file = "file";
+const burn = "burn after reading";
+const save = {
   paste,
-  "paste.long": "paste and download",
-  auto,
-  audio,
-  mute,
-  "input.placeholder": "paste the link here",
+  "paste.long": "paste and share",
+  file,
+  burn,
+  "expiry.1h": "1 hour",
+  "expiry.1d": "1 day",
+  "expiry.4d": "4 days",
+  "expiry.7d": "7 days",
+  "input.placeholder": "drop a file, paste text, a link, or a share code",
   "terms.note.agreement": "by continuing, you agree to",
-  "terms.note.link": "terms and ethics of use",
-  "services.title": "supported services",
-  "services.title_show": "show supported services",
-  "services.title_hide": "hide supported services",
-  "services.disclaimer": "support for a service does not imply affiliation, endorsement, or any form of support other than technical compatibility.",
-  "tutorial.title": "how to save on ios?",
-  "tutorial.intro": "to save media conveniently on ios, you'll need to use a companion siri shortcut from the share sheet.",
-  "tutorial.step.1": "add companion siri shortcuts:",
-  "tutorial.step.2": `press the "share" button in cobalt's saving dialog.`,
-  "tutorial.step.3": "select the respective shortcut in the share sheet.",
-  "tutorial.outro": "these shortcuts will work only from the cobalt app, sharing links from other apps will not work.",
-  "tutorial.shortcut.photos": "to photos",
-  "tutorial.shortcut.files": "to files",
-  "label.community_instance": "community instance",
-  "tooltip.captcha": "cloudflare turnstile is checking if you're not a bot, please wait!"
+  "terms.note.link": "terms and ethics of use"
 };
-const save$2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const save$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  audio,
-  auto,
-  default: save$1,
-  mute,
+  burn,
+  default: save,
+  file,
   paste
 }, Symbol.toStringTag, { value: "Module" }));
 const theme = "theme";
-const subtitles = "subtitles";
+const defaults = "share defaults";
 const language = "language";
-const tabs$2 = "navigation";
 const settings$1 = {
   "page.appearance": "appearance",
-  "page.privacy": "privacy",
-  "page.video": "video",
-  "page.audio": "audio",
-  "page.metadata": "metadata",
-  "page.advanced": "advanced",
-  "page.debug": "info for nerds",
-  "page.instances": "instances",
-  "page.local": "local processing",
   "page.accessibility": "accessibility",
   theme,
   "theme.auto": "auto",
   "theme.light": "light",
   "theme.dark": "dark",
   "theme.description": "auto theme switches between light and dark themes depending on your device's display mode.",
-  "video.quality": "video quality",
-  "video.quality.max": "8k+",
-  "video.quality.2160": "4k",
-  "video.quality.1440": "1440p",
-  "video.quality.1080": "1080p",
-  "video.quality.720": "720p",
-  "video.quality.480": "480p",
-  "video.quality.360": "360p",
-  "video.quality.240": "240p",
-  "video.quality.144": "144p",
-  "video.quality.description": "if preferred video quality isn't available, next best is picked instead.",
-  "video.youtube.codec": "preferred youtube video codec",
-  "video.youtube.codec.description": "h264: best compatibility, average quality. max quality is 1080p. \nav1: best quality and efficiency. supports 8k & HDR. \nvp9: same quality as av1, but file is ~2x bigger. supports 4k & HDR.\n\nav1 and vp9 aren't widely supported, you might have to use additional software to play/edit them. cobalt picks next best codec if preferred one isn't available.",
-  "video.youtube.container": "youtube file container",
-  "video.youtube.container.description": 'when "auto" is selected, cobalt will pick the best container automatically depending on selected codec: mp4 for h264; webm for vp9/av1.',
-  "video.youtube.hls": "youtube hls formats",
-  "video.youtube.hls.title": "prefer hls for video & audio",
-  "video.youtube.hls.description": "only h264 and vp9 codecs are available in this mode. original audio codec is aac, it's re-encoded for compatibility, audio quality may be slightly worse than the non-HLS counterpart.\n\nthis option is experimental, it may go away or change in the future.",
-  "video.twitter.gif": "twitter/x",
-  "video.twitter.gif.title": "convert looping videos to GIF",
-  "video.twitter.gif.description": "GIF conversion is inefficient, converted file may be obnoxiously big and low quality.",
-  "video.h265": "high efficiency video codec",
-  "video.h265.title": "allow h265 for videos",
-  "video.h265.description": "allows downloading videos from platforms like tiktok in higher quality at cost of compatibility.",
-  "audio.format": "audio format",
-  "audio.format.best": "best",
-  "audio.format.mp3": "mp3",
-  "audio.format.ogg": "ogg",
-  "audio.format.wav": "wav",
-  "audio.format.opus": "opus",
-  "audio.format.description": 'all formats but "best" are converted from the source format, there will be some quality loss. when "best" format is selected, the audio is kept in its original format whenever possible.',
-  "audio.bitrate": "audio bitrate",
-  "audio.bitrate.kbps": "kb/s",
-  "audio.bitrate.description": "bitrate is applied only when converting audio to a lossy format. cobalt can't improve the source audio quality, so choosing a bitrate over 128kbps may inflate the file size with no audible difference. perceived quality may vary by format.",
-  "audio.youtube.dub": "youtube audio track",
-  "audio.youtube.dub.title": "preferred dub language",
-  "audio.youtube.dub.description": "cobalt will use a dubbed audio track for selected language if it's available. if not, original will be used instead.",
-  "youtube.dub.original": "original",
-  subtitles,
-  "subtitles.title": "preferred subtitle language",
-  "subtitles.description": "cobalt will add subtitles to the downloaded file in the preferred language if they're available.\n\nsome services don't have a language selection, and if that's the case, cobalt will add the only available subtitle track if you have any language selected.",
-  "subtitles.none": "none",
-  "audio.youtube.better_audio": "youtube audio quality",
-  "audio.youtube.better_audio.title": "prefer better quality",
-  "audio.youtube.better_audio.description": "cobalt will try to pick highest quality audio in audio mode. it may not be available depending on youtube's response, current traffic, and server status. custom instances may not support this option.",
-  "audio.tiktok.original": "tiktok",
-  "audio.tiktok.original.title": "download original sound",
-  "audio.tiktok.original.description": "cobalt will download the sound from the video without any changes by the post's author.",
-  "metadata.filename": "filename style",
-  "metadata.filename.classic": "classic",
-  "metadata.filename.basic": "basic",
-  "metadata.filename.pretty": "pretty",
-  "metadata.filename.nerdy": "nerdy",
-  "metadata.filename.description": "filename style will only be used for files tunneled by cobalt. some services don't support filename styles other than classic.",
-  "metadata.filename.preview.video": "Video Title - Video Author",
-  "metadata.filename.preview.audio": "Audio Title - Audio Author",
-  "filename.preview_desc.video": "video file preview",
-  "filename.preview_desc.audio": "audio file preview",
-  "metadata.file": "file metadata",
-  "metadata.disable.title": "disable file metadata",
-  "metadata.disable.description": "title, artist, and other info will not be added to the file.",
+  defaults,
+  "defaults.expiry.description": "default expiry window for new file shares, notes, and text drops.",
+  "defaults.burn.title": "burn after reading by default",
+  "defaults.burn.description": "when enabled, newly created shares and notes are wiped right after the first open.",
   "saving.title": "saving method",
   "saving.ask": "ask",
   "saving.download": "download",
   "saving.share": "share",
   "saving.copy": "copy",
-  "saving.description": "preferred way of saving the file or link from cobalt. if preferred method is unavailable or something goes wrong, cobalt will ask you what to do next.",
+  "saving.description": "preferred way of saving files or links from w8n. if preferred method is unavailable or something goes wrong, w8n will ask you what to do next.",
   "accessibility.visual": "visual",
   "accessibility.haptics": "haptics",
   "accessibility.behavior": "behavior",
@@ -546,103 +402,91 @@ const settings$1 = {
   "accessibility.auto_queue.description": "the processing queue will not be opened automatically whenever a new item is added to it. progress will still be displayed and you will still be able to open it manually.",
   language,
   "language.auto.title": "automatic selection",
-  "language.auto.description": "cobalt will use your browser's default language if translation is available. if not, english will be used instead.",
+  "language.auto.description": "w8n will use your browser's default language if translation is available. if not, english will be used instead.",
   "language.preferred.title": "preferred language",
-  "language.preferred.description": "this language will be used when automatic selection is disabled. any text that isn't translated will be displayed in english.\n\nsome languages use community-sourced translations, they may be inaccurate or incomplete.",
-  "privacy.analytics": "anonymous traffic analytics",
-  "privacy.analytics.title": "don't contribute to analytics",
-  "privacy.analytics.description": "anonymous traffic analytics are needed to get an approximate number of active cobalt users. no identifiable information about you is ever stored. all processed data is anonymized and aggregated.\n\nwe use a self-hosted plausible instance that doesn't use cookies and is fully compliant with GDPR, CCPA, and PECR.",
-  "privacy.analytics.learnmore": "learn more about plausible's dedication to privacy.",
-  "privacy.tunnel": "tunneling",
-  "privacy.tunnel.title": "always tunnel files",
-  "privacy.tunnel.description": "cobalt will hide your ip address, browser info, and bypass local network restrictions. when enabled, files will also have readable filenames that otherwise would be gibberish.",
-  "advanced.debug": "debug",
-  "advanced.debug.title": "enable features for nerds",
-  "advanced.debug.description": "gives you easy access to app info that can be useful for debugging. enabling this does not affect functionality of cobalt in any way.",
-  "processing.community": "community instances",
-  "processing.enable_custom.title": "use a custom processing server",
-  "processing.enable_custom.description": "cobalt will use a custom processing instance if you choose to. even though cobalt has some security measures in place, we are not responsible for any damages done via a community instance, as we have no control over them.\n\nplease be mindful of what instances you use and make sure they're hosted by people you trust.",
-  "processing.access_key": "instance access key",
-  "processing.access_key.title": "use an instance access key",
-  "processing.access_key.description": "cobalt will use this key to make requests to the processing instance instead of other authentication methods. make sure the instance supports api keys!",
-  "processing.custom_instance.input.alt_text": "custom instance domain",
-  "processing.access_key.input.alt_text": "u-u-i-d access key",
+  "language.preferred.description": "this language will be used when automatic selection is disabled. any text that isn't translated will be displayed in english.",
   "advanced.settings_data": "settings data",
-  "advanced.local_storage": "local storage",
-  "local.saving": "local media processing",
-  "local.saving.description": "when downloading media, remuxing and transcoding will be done on-device instead of the cloud. you'll see detailed progress in the processing queue.\n\ndisabled: local processing will not be used. processing instances can enforce local processing, so this option may not have effect.\npreferred: media that requires extra processing will be downloaded through the processing queue, but the rest of media will be downloaded by your browser's download manager.\nforced: all media will always be proxied and downloaded through the processing queue.\n\nexclusive on-device features are not affected by this setting, they always run locally.",
-  "local.saving.disabled": "disabled",
-  "local.saving.preferred": "preferred",
-  "local.saving.forced": "forced",
-  "local.webcodecs": "webcodecs",
-  "local.webcodecs.title": "use webcodecs for on-device processing",
-  "local.webcodecs.description": "when decoding or encoding files, cobalt will try to use webcodecs. this feature allows for GPU-accelerated processing of media files, meaning that all decoding & encoding will be way faster.\n\navailability and stability of this feature depends on your device's and browser's capabilities. stuff might break or not work properly.",
-  tabs: tabs$2,
-  "tabs.hide_remux": "hide the remux tab",
-  "tabs.hide_remux.description": "if you don't use the remux tool, you can hide it from the navigation bar."
+  "advanced.local_storage": "wipe everything on this device"
 };
 const settings$2 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: settings$1,
+  defaults,
   language,
-  subtitles,
-  tabs: tabs$2,
   theme
 }, Symbol.toStringTag, { value: "Module" }));
-const save = "save";
+const share = "share";
+const notes = "notes";
+const chat = "chat";
+const mail = "mail";
+const convert = "convert";
+const tools$2 = "tools";
 const settings = "settings";
-const updates$2 = "updates";
-const donate = "donate";
 const about = "about";
-const remux = "remux";
 const tabs = {
-  save,
+  share,
+  notes,
+  chat,
+  mail,
+  convert,
+  tools: tools$2,
   settings,
-  updates: updates$2,
-  donate,
-  about,
-  remux
+  about
 };
 const tabs$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   about,
+  chat,
+  convert,
   default: tabs,
-  donate,
-  remux,
-  save,
+  mail,
+  notes,
   settings,
-  updates: updates$2
+  share,
+  tools: tools$2
 }, Symbol.toStringTag, { value: "Module" }));
-const updates = {
-  "button.next": "go to older changelog ({{ value }})",
-  "button.previous": "go to newer changelog ({{ value }})"
+const tools = {
+  "page.links": "links",
+  "page.qr": "qr",
+  "page.keys": "keys",
+  "page.meet": "meet",
+  "page.board": "board",
+  "page.voice": "voice",
+  "page.screen": "screen",
+  "links.description": "shorten a long url into a clean link with an optional expiry window.",
+  "qr.description": "generate a clean qr code for any text or link locally in your browser.",
+  "keys.description": "generate high-entropy passwords, passphrases, and cryptographic key material locally.",
+  "meet.description": "start or join a direct peer-to-peer audio and video room using a room code.",
+  "board.description": "sketch on a shared or local whiteboard canvas and export your drawing.",
+  "voice.description": "record a quick voice memo locally in your browser and save or share it.",
+  "screen.description": "capture a screen recording locally in your browser and save it as a webm file."
 };
-const updates$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const tools$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: updates
+  default: tools
 }, Symbol.toStringTag, { value: "Module" }));
 export {
-  donate$4 as a,
-  about$2 as b,
-  button$1 as c,
+  about$2 as a,
+  button$1 as b,
+  chat$2 as c,
   dialog$3 as d,
   dialog$1 as e,
-  donate$2 as f,
+  error$1 as f,
   general$3 as g,
-  error$1 as h,
-  api$1 as i,
-  queue$3 as j,
-  general$1 as k,
+  api$1 as h,
+  queue$3 as i,
+  general$1 as j,
+  notification$1 as k,
   queue$1 as l,
-  remux$2 as m,
-  notification$1 as n,
-  save$2 as o,
-  settings$2 as p,
+  mail$2 as m,
+  notes$2 as n,
+  remux$1 as o,
+  save$1 as p,
   queue$5 as q,
   receiver$1 as r,
-  save$5 as s,
-  tabs$4 as t,
-  tabs$1 as u,
-  updates$1 as v
+  save$4 as s,
+  tabs$3 as t,
+  settings$2 as u,
+  tabs$1 as v,
+  tools$1 as w
 };
-//# sourceMappingURL=i18n_en.js.map

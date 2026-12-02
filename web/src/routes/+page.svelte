@@ -1,24 +1,23 @@
-<script>
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
+<script lang="ts">
     import { t } from "$lib/i18n/translations";
 
     import Omnibox from "$components/save/Omnibox.svelte";
-    import Meowbalt from "$components/misc/Meowbalt.svelte";
-    import SupportedServices from "$components/save/SupportedServices.svelte";
+    import Mascot from "$components/misc/Mascot.svelte";
 </script>
 
 <svelte:head>
-    <title>{$t("general.cobalt")}</title>
-    <meta property="og:title" content={$t("general.cobalt")} />
+    <title>{$t("general.w8n")}</title>
+    <meta property="og:title" content={$t("general.w8n")} />
 </svelte:head>
 
-<div id="cobalt-save-container" class="center-column-container">
-    <SupportedServices />
+<div id="w8n-share-container" class="center-column-container">
     <main
-        id="cobalt-save"
+        id="w8n-share"
         tabindex="-1"
         data-first-focus
     >
-        <Meowbalt emotion="smile" />
+        <Mascot mood="smile" />
         <Omnibox />
     </main>
     <div id="terms-note">
@@ -28,12 +27,12 @@
 </div>
 
 <style>
-    #cobalt-save-container {
+    #w8n-share-container {
         padding: var(--padding);
         overflow: hidden;
     }
 
-    #cobalt-save {
+    #w8n-share {
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -53,7 +52,7 @@
     }
 
     @media screen and (max-width: 535px) {
-        #cobalt-save-container {
+        #w8n-share-container {
             padding-top: calc(var(--padding) / 2);
         }
 

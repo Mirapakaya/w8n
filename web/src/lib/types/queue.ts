@@ -1,42 +1,43 @@
-import type { CobaltSaveRequestBody } from "$lib/types/api";
-import type { CobaltPipelineItem, CobaltPipelineResultFileType } from "$lib/types/workers";
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+import type { AppSaveRequestBody } from "$lib/types/api";
+import type { AppPipelineItem, AppPipelineResultFileType } from "$lib/types/workers";
 
 export type UUID = string;
 
-type CobaltQueueBaseItem = {
+type AppQueueBaseItem = {
     id: UUID,
-    pipeline: CobaltPipelineItem[],
+    pipeline: AppPipelineItem[],
     canRetry?: boolean,
-    originalRequest?: CobaltSaveRequestBody,
+    originalRequest?: AppSaveRequestBody,
     filename: string,
     mimeType?: string,
-    mediaType: CobaltPipelineResultFileType,
+    mediaType: AppPipelineResultFileType,
 };
 
-type CobaltQueueItemWaiting = CobaltQueueBaseItem & {
+type AppQueueItemWaiting = AppQueueBaseItem & {
     state: "waiting",
 };
 
-export type CobaltQueueItemRunning = CobaltQueueBaseItem & {
+export type AppQueueItemRunning = AppQueueBaseItem & {
     state: "running",
     pipelineResults: Record<UUID, File>,
 };
 
-type CobaltQueueItemDone = CobaltQueueBaseItem & {
+type AppQueueItemDone = AppQueueBaseItem & {
     state: "done",
     resultFile: File,
 };
 
-type CobaltQueueItemError = CobaltQueueBaseItem & {
+type AppQueueItemError = AppQueueBaseItem & {
     state: "error",
     errorCode: string,
 };
 
-export type CobaltQueueItem = CobaltQueueItemWaiting
-                            | CobaltQueueItemRunning
-                            | CobaltQueueItemDone
-                            | CobaltQueueItemError;
+export type AppQueueItem = AppQueueItemWaiting
+                         | AppQueueItemRunning
+                         | AppQueueItemDone
+                         | AppQueueItemError;
 
-export type CobaltQueue = {
-    [id: UUID]: CobaltQueueItem,
+export type AppQueue = {
+    [id: UUID]: AppQueueItem,
 };

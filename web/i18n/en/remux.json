@@ -1,8 +1,8 @@
 {
-    "bullet.purpose.title": "what does remux do?",
-    "bullet.purpose.description": "remux fixes any issues with the file container, such as missing time info. it helps increase compatibility with old software, such as vegas pro and windows media player.",
+    "bullet.purpose.title": "what does convert do?",
+    "bullet.purpose.description": "convert remuxes video and audio containers or converts images between png, jpg, and webp right in your browser.",
     "bullet.explainer.title": "how does it work?",
-    "bullet.explainer.description": "remuxing takes existing codec data and copies it over to a new media container. it's lossless; media data doesn't get re-encoded.",
+    "bullet.explainer.description": "media remuxing copies existing streams into a clean container without quality loss, while image conversion runs on a local canvas.",
     "bullet.privacy.title": "on-device processing",
-    "bullet.privacy.description": "cobalt remuxes files locally. files never leave your device, so processing is nearly instant."
+    "bullet.privacy.description": "w8n converts files locally in your browser. files never leave your device, so processing is private and fast."
 }

@@ -1,1 +1,1 @@
-export { default as component } from "../../../../src/routes/settings/local/+page.svelte";
+export { default as component } from "../../../../src/routes/tools/keys/+page.svelte";

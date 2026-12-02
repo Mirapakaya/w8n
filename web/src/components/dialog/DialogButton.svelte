@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { onDestroy } from "svelte";
     import type { DialogButton } from "$lib/types/dialog";

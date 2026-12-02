@@ -1,8 +1,8 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import settings from "$lib/state/settings";
 
-    import { device } from "$lib/device";
-    import { themeOptions } from "$lib/types/settings";
+    import { themeOptions, expiryOptions } from "$lib/types/settings";
     import { t, locales } from "$lib/i18n/translations";
 
     import Switcher from "$components/buttons/Switcher.svelte";
@@ -35,6 +35,27 @@
     </Switcher>
 </SettingsCategory>
 
+<SettingsCategory sectionId="defaults" title={$t("settings.defaults")}>
+    <Switcher big={true} description={$t("settings.defaults.expiry.description")}>
+        {#each expiryOptions as value}
+            <SettingsButton
+                settingContext="save"
+                settingId="defaultExpiry"
+                settingValue={value}
+            >
+                {$t(`save.expiry.${value}`)}
+            </SettingsButton>
+        {/each}
+    </Switcher>
+
+    <SettingsToggle
+        settingContext="save"
+        settingId="burnAfterReading"
+        title={$t("settings.defaults.burn.title")}
+        description={$t("settings.defaults.burn.description")}
+    />
+</SettingsCategory>
+
 <SettingsCategory sectionId="language" title={$t("settings.language")}>
     <SettingsToggle
         settingContext="appearance"
@@ -54,14 +75,3 @@
         disabled={$settings.appearance.autoLanguage}
     />
 </SettingsCategory>
-
-{#if device.is.mobile}
-    <SettingsCategory sectionId="tabs" title={$t("settings.tabs")}>
-        <SettingsToggle
-            settingContext="appearance"
-            settingId="hideRemuxTab"
-            title={$t("settings.tabs.hide_remux")}
-            description={$t("settings.tabs.hide_remux.description")}
-        />
-    </SettingsCategory>
-{/if}

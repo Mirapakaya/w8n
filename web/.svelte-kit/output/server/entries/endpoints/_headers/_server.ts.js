@@ -21,4 +21,3 @@ export {
   GET,
   prerender
 };
-//# sourceMappingURL=_server.ts.js.map

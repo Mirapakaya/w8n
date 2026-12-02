@@ -1,2 +1,0 @@
-import{d as o}from"./IyDXZ7il.js";import{l as s}from"./ByzPXlo7.js";import{d as r,s as c}from"./CKPEFsUT.js";import{INTERNAL_locale as n,defaultLocale as p}from"./CD1AqSie.js";const l=e=>Object.keys(s).includes(e),i=o(c,e=>{let a=p;return e.appearance.autoLanguage?l(r.prefers.language)&&(a=r.prefers.language):l(e.appearance.language)&&(a=e.appearance.language),n.set(a),a});export{i as default};
-//# sourceMappingURL=CJPFSCUD.js.map

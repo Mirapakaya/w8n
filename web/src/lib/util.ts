@@ -1,9 +1,9 @@
-import { CobaltFileMetadataKeys, type CobaltFileMetadata } from "$lib/types/api";
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
+import { AppFileMetadataKeys, type AppFileMetadata } from "$lib/types/api";
 
 export const formatFileSize = (size: number | undefined) => {
     size ||= 0;
 
-    // gigabyte, megabyte, kilobyte, byte
     const units = ['G', 'M', 'K', ''];
     while (size >= 1024 && units.length > 1) {
         size /= 1024;
@@ -13,23 +13,23 @@ export const formatFileSize = (size: number | undefined) => {
     const roundedSize = size.toFixed(2);
     const unit = units[units.length - 1] + "B";
     return `${roundedSize} ${unit}`;
-}
+};
 
-export const ffmpegMetadataArgs = (metadata: CobaltFileMetadata) =>
+export const ffmpegMetadataArgs = (metadata: AppFileMetadata) =>
     Object.entries(metadata).flatMap(([name, value]) => {
-        if (CobaltFileMetadataKeys.includes(name) && typeof value === "string") {
+        if (AppFileMetadataKeys.includes(name) && typeof value === "string") {
             if (name === "sublanguage") {
                 return [
                     '-metadata:s:s:0',
                     // eslint-disable-next-line no-control-regex
                     `language=${value.replace(/[\u0000-\u0009]/g, "")}`
-                ]
+                ];
             }
             return [
                 '-metadata',
                 // eslint-disable-next-line no-control-regex
                 `${name}=${value.replace(/[\u0000-\u0009]/g, "")}`
-            ]
+            ];
         }
         return [];
     });
@@ -40,7 +40,7 @@ export const uuid = () => {
         return crypto.randomUUID();
     }
 
-    const digits = Array.from({length: 32}, digit);
+    const digits = Array.from({ length: 32 }, digit);
     digits[12] = '4';
     digits[16] = '89ab'[Math.random() * 4 | 0];
 
@@ -49,4 +49,4 @@ export const uuid = () => {
             .match(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/)!
             .slice(1)
             .join('-');
-}
+};

@@ -1,0 +1,8 @@
+{
+    "bullet.purpose.title": "ghost notes & text drops",
+    "bullet.purpose.description": "write a secret note or paste a snippet. your browser locks it with a random key before uploading the ciphertext.",
+    "bullet.burn.title": "burn after reading",
+    "bullet.burn.description": "set an expiry timer or burn on first read so the note vanishes from storage once opened.",
+    "bullet.privacy.title": "key stays in the hash",
+    "bullet.privacy.description": "the unlock key lives in the url fragment after # and is never sent to the server."
+}

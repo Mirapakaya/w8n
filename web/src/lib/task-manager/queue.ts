@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { get } from "svelte/store";
 import { t } from "$lib/i18n/translations";
 import { ffmpegMetadataArgs } from "$lib/util";
@@ -6,24 +7,24 @@ import { addItem } from "$lib/state/task-manager/queue";
 import { openQueuePopover } from "$lib/state/queue-visibility";
 import { uuid } from "$lib/util";
 
-import type { CobaltQueueItem } from "$lib/types/queue";
-import type { CobaltCurrentTasks } from "$lib/types/task-manager";
-import { resultFileTypes, type CobaltPipelineItem, type CobaltPipelineResultFileType } from "$lib/types/workers";
-import type { CobaltLocalProcessingResponse, CobaltSaveRequestBody } from "$lib/types/api";
+import type { AppQueueItem } from "$lib/types/queue";
+import type { AppCurrentTasks } from "$lib/types/task-manager";
+import { resultFileTypes, type AppPipelineItem, type AppPipelineResultFileType } from "$lib/types/workers";
+import type { AppLocalProcessingResponse, AppSaveRequestBody } from "$lib/types/api";
 
 export const getMediaType = (type: string) => {
-    const kind = type.split('/')[0] as CobaltPipelineResultFileType;
+    const kind = type.split('/')[0] as AppPipelineResultFileType;
 
     if (resultFileTypes.includes(kind)) {
         return kind;
     }
-}
+};
 
 export const createRemuxPipeline = (file: File) => {
     const parentId = uuid();
     const mediaType = getMediaType(file.type);
 
-    const pipeline: CobaltPipelineItem[] = [{
+    const pipeline: AppPipelineItem[] = [{
         worker: "remux",
         workerId: uuid(),
         parentId,
@@ -52,9 +53,9 @@ export const createRemuxPipeline = (file: File) => {
 
         openQueuePopover();
     }
-}
+};
 
-const makeRemuxArgs = (info: CobaltLocalProcessingResponse) => {
+const makeRemuxArgs = (info: AppLocalProcessingResponse) => {
     const ffargs = ["-c:v", "copy"];
 
     if (["merge", "remux"].includes(info.type)) {
@@ -75,9 +76,9 @@ const makeRemuxArgs = (info: CobaltLocalProcessingResponse) => {
     );
 
     return ffargs;
-}
+};
 
-const makeAudioArgs = (info: CobaltLocalProcessingResponse) => {
+const makeAudioArgs = (info: AppLocalProcessingResponse) => {
     if (!info.audio) {
         return;
     }
@@ -109,14 +110,14 @@ const makeAudioArgs = (info: CobaltLocalProcessingResponse) => {
     }
 
     if (info.audio.format === "opus") {
-        ffargs.push("-vbr", "off")
+        ffargs.push("-vbr", "off");
     }
 
     const outFormat = info.audio.format === "m4a" ? "ipod" : info.audio.format;
 
     ffargs.push('-f', outFormat);
     return ffargs;
-}
+};
 
 const makeGifArgs = () => {
     return [
@@ -125,13 +126,13 @@ const makeGifArgs = () => {
         "-loop", "0",
         "-f", "gif"
     ];
-}
+};
 
 const showError = (errorCode: string) => {
     return createDialog({
         id: "pipeline-error",
         type: "small",
-        meowbalt: "error",
+        mascot: "error",
         buttons: [
             {
                 text: get(t)("button.gotit"),
@@ -141,24 +142,20 @@ const showError = (errorCode: string) => {
         ],
         bodyText: get(t)(`error.${errorCode}`),
     });
-}
+};
 
 export const createSavePipeline = (
-    info: CobaltLocalProcessingResponse,
-    request: CobaltSaveRequestBody,
+    info: AppLocalProcessingResponse,
+    request: AppSaveRequestBody,
     oldTaskId?: string
 ) => {
-    // this is a pre-queue part of processing,
-    // so errors have to be returned via a regular dialog
-
     if (!info.output?.filename || !info.output?.type) {
         return showError("pipeline.missing_response_data");
     }
 
     const parentId = oldTaskId || uuid();
-    const pipeline: CobaltPipelineItem[] = [];
+    const pipeline: AppPipelineItem[] = [];
 
-    // reverse is needed for audio (second item) to be downloaded first
     const tunnels = info.tunnel.reverse();
 
     for (const tunnel of tunnels) {
@@ -192,7 +189,6 @@ export const createSavePipeline = (
             workerType = "encode";
             ffargs = makeGifArgs();
         } else {
-            console.error("unknown work type: " + info.type);
             return showError("pipeline.missing_response_data");
         }
 
@@ -224,9 +220,9 @@ export const createSavePipeline = (
     });
 
     openQueuePopover();
-}
+};
 
-export const getProgress = (item: CobaltQueueItem, currentTasks: CobaltCurrentTasks): number => {
+export const getProgress = (item: AppQueueItem, currentTasks: AppCurrentTasks): number => {
     if (item.state === 'done' || item.state === 'error') {
         return 1;
     } else if (item.state === 'waiting') {
@@ -244,4 +240,4 @@ export const getProgress = (item: CobaltQueueItem, currentTasks: CobaltCurrentTa
     }
 
     return sum / item.pipeline.length;
-}
+};

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { readable } from "svelte/store";
 import type { Optional } from "./types/generic";
 import { browser } from "$app/environment";

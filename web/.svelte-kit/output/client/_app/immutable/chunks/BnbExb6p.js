@@ -1,0 +1,1 @@
+import{aQ as a,F as e,k as i,aR as c,aS as s}from"./Dst4_Puj.js";function r(n){n&&a(n[e]??"a component",n.name)}function d(){const n=i?.function;function o(t){c(t,n[e])}return{$destroy:()=>o("$destroy()"),$on:()=>o("$on(...)"),$set:()=>o("$set(...)")}}s();const p="5";typeof window<"u"&&((globalThis.__svelte??={}).v??=new Set).add(p);export{r as c,d as l};

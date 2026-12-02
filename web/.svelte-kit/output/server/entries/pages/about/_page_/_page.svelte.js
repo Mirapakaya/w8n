@@ -24,4 +24,3 @@ _page.render = function() {
 export {
   _page as default
 };
-//# sourceMappingURL=_page.svelte.js.map

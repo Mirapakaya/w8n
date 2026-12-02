@@ -1,45 +1,46 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
-    import settings from "$lib/state/settings";
-
     import { t } from "$lib/i18n/translations";
     import { defaultNavPage } from "$lib/subnav";
 
-    import CobaltLogo from "$components/sidebar/CobaltLogo.svelte";
+    import AppLogo from "$components/sidebar/AppLogo.svelte";
     import SidebarTab from "$components/sidebar/SidebarTab.svelte";
 
-    import IconDownload from "@tabler/icons-svelte/IconDownload.svelte";
-    import IconSettings from "@tabler/icons-svelte/IconSettings.svelte";
-
+    import IconShare2 from "@tabler/icons-svelte/IconShare2.svelte";
+    import IconNotes from "@tabler/icons-svelte/IconNotes.svelte";
+    import IconMessages from "@tabler/icons-svelte/IconMessages.svelte";
+    import IconMail from "@tabler/icons-svelte/IconMail.svelte";
     import IconRepeat from "@tabler/icons-svelte/IconRepeat.svelte";
-
-    import IconComet from "@tabler/icons-svelte/IconComet.svelte";
-    import IconHeart from "@tabler/icons-svelte/IconHeart.svelte";
+    import IconTools from "@tabler/icons-svelte/IconTools.svelte";
+    import IconSettings from "@tabler/icons-svelte/IconSettings.svelte";
     import IconInfoCircle from "@tabler/icons-svelte/IconInfoCircle.svelte";
 
     let screenWidth: number;
     let settingsLink = defaultNavPage("settings");
     let aboutLink = defaultNavPage("about");
+    let toolsLink = defaultNavPage("tools");
 
     $: screenWidth,
         (settingsLink = defaultNavPage("settings")),
-        (aboutLink = defaultNavPage("about"));
+        (aboutLink = defaultNavPage("about")),
+        (toolsLink = defaultNavPage("tools"));
 </script>
 
 <svelte:window bind:innerWidth={screenWidth} />
 
 <nav id="sidebar" aria-label={$t("a11y.tabs.tab_panel")}>
-    <CobaltLogo />
+    <AppLogo />
     <div id="sidebar-tabs" role="tablist">
         <div id="sidebar-actions" class="sidebar-inner-container">
-            <SidebarTab name="save" path="/" icon={IconDownload} />
-            {#if !$settings.appearance.hideRemuxTab}
-                <SidebarTab name="remux" path="/remux" icon={IconRepeat} beta />
-            {/if}
+            <SidebarTab name="share" path="/" icon={IconShare2} />
+            <SidebarTab name="notes" path="/notes" icon={IconNotes} />
+            <SidebarTab name="chat" path="/chat" icon={IconMessages} />
+            <SidebarTab name="mail" path="/mail" icon={IconMail} />
+            <SidebarTab name="convert" path="/convert" icon={IconRepeat} />
+            <SidebarTab name="tools" path={toolsLink} icon={IconTools} />
         </div>
         <div id="sidebar-info" class="sidebar-inner-container">
             <SidebarTab name="settings" path={settingsLink} icon={IconSettings} />
-            <SidebarTab name="donate" path="/donate" icon={IconHeart} />
-            <SidebarTab name="updates" path="/updates" icon={IconComet} />
             <SidebarTab name="about" path={aboutLink} icon={IconInfoCircle} />
         </div>
     </div>
@@ -123,7 +124,6 @@
         }
     }
 
-    /* add padding for notch / dynamic island in landscape */
     @media screen and (orientation: landscape) {
         :global([data-iphone="true"]) #sidebar {
             padding-left: env(safe-area-inset-left);

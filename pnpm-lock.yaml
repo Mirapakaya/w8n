@@ -163,9 +163,6 @@ importers:
       tslib:
         specifier: ^2.8.1
         version: 2.9.1
-      turnstile-types:
-        specifier: ^1.2.3
-        version: 1.2.3
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -2027,9 +2024,6 @@ packages:
     resolution: {integrity: sha512-Yiex1Ovn8z2xPpOWckIiysV1SSyRMY9BkLF++q0yKiDxCqRhosKfMg3janKkiLBwZ5c/YryloKwGZcrEmtwxKw==}
     engines: {node: '>=18.0.0'}
     hasBin: true
-
-  turnstile-types@1.2.3:
-    resolution: {integrity: sha512-EDjhDB9TDwda2JRbhzO/kButPio3JgrC3gXMVAMotxldybTCJQVMvPNJ89rcAiN9vIrCb2i1E+VNBCqB8wue0A==}
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -4058,8 +4052,6 @@ snapshots:
       esbuild: 0.28.2
     optionalDependencies:
       fsevents: 2.3.3
-
-  turnstile-types@1.2.3: {}
 
   type-check@0.4.0:
     dependencies:

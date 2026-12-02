@@ -1,14 +1,15 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { readable, type Updater } from "svelte/store";
 
 import { schedule } from "$lib/task-manager/scheduler";
 import { clearFileStorage, removeFromFileStorage } from "$lib/storage/opfs";
 import { clearCurrentTasks, removeWorkerFromQueue } from "$lib/state/task-manager/current-tasks";
 
-import type { CobaltQueue, CobaltQueueItem, CobaltQueueItemRunning, UUID } from "$lib/types/queue";
+import type { AppQueue, AppQueueItem, AppQueueItemRunning, UUID } from "$lib/types/queue";
 
-const clearPipelineCache = (queueItem: CobaltQueueItem) => {
+const clearPipelineCache = (queueItem: AppQueueItem) => {
     if (queueItem.state === "running") {
-        for (const [ workerId, item ] of Object.entries(queueItem.pipelineResults)) {
+        for (const [workerId, item] of Object.entries(queueItem.pipelineResults)) {
             removeFromFileStorage(item.name);
             delete queueItem.pipelineResults[workerId];
         }
@@ -17,16 +18,16 @@ const clearPipelineCache = (queueItem: CobaltQueueItem) => {
     }
 
     return queueItem;
-}
+};
 
-let update: (_: Updater<CobaltQueue>) => void;
+let update: (_: Updater<AppQueue>) => void;
 
-export const queue = readable<CobaltQueue>(
+export const queue = readable<AppQueue>(
     {},
-    (_, _update) => { update = _update }
+    (_, _update) => { update = _update; }
 );
 
-export function addItem(item: CobaltQueueItem) {
+export function addItem(item: AppQueueItem) {
     update(queueData => {
         queueData[item.id] = item;
         return queueData;
@@ -44,7 +45,7 @@ export function itemError(id: UUID, workerId: UUID, error: string) {
                 ...queueData[id],
                 state: "error",
                 errorCode: error,
-            }
+            };
         }
         return queueData;
     });
@@ -62,7 +63,7 @@ export function itemDone(id: UUID, file: File) {
                 ...queueData[id],
                 state: "done",
                 resultFile: file,
-            }
+            };
         }
         return queueData;
     });
@@ -87,7 +88,7 @@ export function pipelineTaskDone(id: UUID, workerId: UUID, file: File) {
 
 export function itemRunning(id: UUID) {
     update(queueData => {
-        const data = queueData[id] as CobaltQueueItemRunning;
+        const data = queueData[id] as AppQueueItemRunning;
 
         if (data) {
             data.state = 'running';

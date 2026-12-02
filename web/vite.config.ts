@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import mime from "mime";
 import basicSSL from "@vitejs/plugin-basic-ssl";
 
@@ -48,7 +49,7 @@ const exposeLibAV: PluginOption = (() => {
                 await cp(distFolder, assets, { recursive: true });
             }
         }
-    }
+    };
 })();
 
 const enableCOEP: PluginOption = {
@@ -58,7 +59,7 @@ const enableCOEP: PluginOption = {
             res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
             res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
             next();
-        })
+        });
     }
 };
 
@@ -75,7 +76,7 @@ const generateSitemap: PluginOption = {
             resetTime: true
         });
     }
-}
+};
 
 const checkDefaultApiEnv = (): PluginOption => ({
     name: "check-default-api",
@@ -98,7 +99,7 @@ export default defineConfig({
         generateSitemap
     ],
     build: {
-        sourcemap: true,
+        sourcemap: false,
         rollupOptions: {
             output: {
                 manualChunks: (id) => {

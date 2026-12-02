@@ -1,43 +1,44 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import type { FileInfo } from "$lib/types/libav";
 import type { UUID } from "./queue";
 
 export const resultFileTypes = ["video", "audio", "image", "file"] as const;
 
-export type CobaltPipelineResultFileType = typeof resultFileTypes[number];
+export type AppPipelineResultFileType = typeof resultFileTypes[number];
 
-export type CobaltWorkerProgress = {
+export type AppWorkerProgress = {
     percentage?: number,
     speed?: number,
     size: number,
 };
 
-type CobaltFFmpegWorkerArgs = {
+type AppFFmpegWorkerArgs = {
     files: File[],
     ffargs: string[],
     output: FileInfo,
 };
 
-type CobaltPipelineItemBase = {
+type AppPipelineItemBase = {
     workerId: UUID,
     parentId: UUID,
     dependsOn?: UUID[],
 };
 
-type CobaltRemuxPipelineItem = CobaltPipelineItemBase & {
+type AppRemuxPipelineItem = AppPipelineItemBase & {
     worker: "remux",
-    workerArgs: CobaltFFmpegWorkerArgs,
-}
+    workerArgs: AppFFmpegWorkerArgs,
+};
 
-type CobaltEncodePipelineItem = CobaltPipelineItemBase & {
+type AppEncodePipelineItem = AppPipelineItemBase & {
     worker: "encode",
-    workerArgs: CobaltFFmpegWorkerArgs,
-}
+    workerArgs: AppFFmpegWorkerArgs,
+};
 
-type CobaltFetchPipelineItem = CobaltPipelineItemBase & {
+type AppFetchPipelineItem = AppPipelineItemBase & {
     worker: "fetch",
     workerArgs: { url: string },
-}
+};
 
-export type CobaltPipelineItem = CobaltEncodePipelineItem
-                               | CobaltRemuxPipelineItem
-                               | CobaltFetchPipelineItem;
+export type AppPipelineItem = AppEncodePipelineItem
+                            | AppRemuxPipelineItem
+                            | AppFetchPipelineItem;

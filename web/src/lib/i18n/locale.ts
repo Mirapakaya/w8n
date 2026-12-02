@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { derived } from 'svelte/store';
 
 import languages from '$i18n/languages.json';

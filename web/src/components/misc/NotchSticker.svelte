@@ -1,22 +1,20 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { onMount } from "svelte";
 
-    import CobaltSticker from "$components/icons/CobaltSticker.svelte";
-
-    // please add a source link (https://github.com/imputnet/cobalt) if you use this implementation
-    // i spent 4 hours switching between simulators and devices to get the best way to do this
+    import Watermelon from "$components/icons/Watermelon.svelte";
 
     $: safeAreaTop = 0;
     $: safeAreaBottom = 0;
-    $: state = "hidden"; // "notch", "island", "notch x"
+    $: state = "hidden";
 
     const islandValues = [
-        53, // 16 pro max: larger text
-        59, // regular & plus: default
-        48, // regular: larger text
-        49, // 16: larger text
-        51, // plus only: larger text
-        62, // 16: regular
+        53,
+        59,
+        48,
+        49,
+        51,
+        62,
     ];
 
     const xNotch = [44];
@@ -48,12 +46,9 @@
         if (xNotch.includes(safeAreaTop)) {
             state = "notch x";
         }
-        // exception for XR and 11 at regular screen zoom
         if (safeAreaTop === 48 && safeAreaBottom === 34) {
             state = "notch";
         }
-
-        // exception for iPhone 16 Pro Max
         if (safeAreaTop === 53 && safeAreaBottom === 29) {
             state = "notch sixteen-pro-max";
         }
@@ -61,13 +56,13 @@
 </script>
 
 {#if state !== "hidden"}
-    <div id="cobalt-notch-sticker" aria-hidden="true" class={state}>
-        <CobaltSticker />
+    <div id="w8n-notch-sticker" aria-hidden="true" class={state}>
+        <Watermelon />
     </div>
 {/if}
 
 <style>
-    #cobalt-notch-sticker {
+    #w8n-notch-sticker {
         display: flex;
         justify-content: center;
         align-items: center;
@@ -77,51 +72,49 @@
         z-index: 999;
     }
 
-    #cobalt-notch-sticker.island {
+    #w8n-notch-sticker.island {
         padding-top: 15px;
     }
 
-    #cobalt-notch-sticker.notch {
+    #w8n-notch-sticker.notch {
         padding-top: 2px;
     }
 
-    #cobalt-notch-sticker.sixteen-pro-max {
+    #w8n-notch-sticker.sixteen-pro-max {
         padding-top: 12px;
     }
 
-    #cobalt-notch-sticker.notch.x :global(svg) {
+    #w8n-notch-sticker.notch.x :global(svg) {
         height: 28px;
     }
 
-    #cobalt-notch-sticker :global(svg) {
+    #w8n-notch-sticker :global(svg) {
         width: 100px;
         height: 30px;
     }
 
-    /* regular iphone size, larger text display mode */
     @media screen and (max-width: 350px) {
-        #cobalt-notch-sticker.notch :global(svg) {
+        #w8n-notch-sticker.notch :global(svg) {
             height: 24px;
         }
 
-        #cobalt-notch-sticker.island {
+        #w8n-notch-sticker.island {
             padding-top: 9px;
         }
     }
 
-    /* regular & plus iphone size, dynamic island, larger text display mode */
     @media screen and (max-width: 375px) {
-        #cobalt-notch-sticker.island :global(svg) {
+        #w8n-notch-sticker.island :global(svg) {
             height: 26px;
         }
 
-        #cobalt-notch-sticker.island {
+        #w8n-notch-sticker.island {
             padding-top: 11px;
         }
     }
 
     @media screen and (orientation: landscape) {
-        #cobalt-notch-sticker {
+        #w8n-notch-sticker {
             display: none;
         }
     }

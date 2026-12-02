@@ -16,4 +16,3 @@ export {
   createDialog as c,
   dialogs as d
 };
-//# sourceMappingURL=dialogs.js.map

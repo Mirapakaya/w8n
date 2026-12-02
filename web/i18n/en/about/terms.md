@@ -1,4 +1,6 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
+    import env from "$lib/env";
     import { t } from "$lib/i18n/translations";
     import SectionHeading from "$components/misc/SectionHeading.svelte";
 </script>
@@ -9,8 +11,7 @@
     sectionId="general"
 />
 
-these terms are applicable only when using the official cobalt instance.
-in other cases, you may need to contact the instance hoster for accurate info.
+these terms govern your use of w8n (w8n.pw), operated by {env.COMPANY_NAME}. by using w8n, you agree to use the service lawfully and responsibly.
 </section>
 
 <section id="saving">
@@ -19,14 +20,7 @@ in other cases, you may need to contact the instance hoster for accurate info.
     sectionId="saving"
 />
 
-saving functionality simplifies downloading content from the internet
-and we take zero liability for what the saved content is used for.
-
-processing servers operate like advanced proxies and don't ever write any requested content to disk.
-everything is handled in RAM and permanently purged once the tunnel is completed.
-we have no downloading logs and cannot identify anyone.
-
-you can learn more about how tunnels work in [privacy policy](/about/privacy).
+w8n provides temporary file sharing, notes, ephemeral chat rooms, disposable mail, short links, and local browser utilities on an "as-is" basis. temporary items expire automatically according to the selected timer or burn setting, and {env.COMPANY_NAME} is not liable for data loss or expired shares.
 </section>
 
 <section id="responsibility">
@@ -35,13 +29,7 @@ you can learn more about how tunnels work in [privacy policy](/about/privacy).
     sectionId="responsibility"
 />
 
-you (end user) are responsible for what you do with our tools, how you use and distribute resulting content.
-please be mindful when using content of others and always credit original creators.
-make sure you don't violate any terms or licenses.
-
-when used in educational purposes, always cite sources and credit original creators.
-
-fair use and credits benefit everyone.
+you are solely responsible for the files, text, and links you share or process through w8n. you must not use w8n to distribute malware, unlawful material, or content that infringes the rights of others.
 </section>
 
 <section id="abuse">
@@ -50,10 +38,9 @@ fair use and credits benefit everyone.
     sectionId="abuse"
 />
 
-we have no way of detecting abusive behavior automatically because cobalt is fully anonymous.
-however, you can report such activities to us via email and we'll do our best to comply manually: abuse[at]imput.net
+to report abuse or legal concerns, contact {env.COMPANY_NAME}:
+- support & abuse contact: {env.COMPANY_EMAIL}
+- grievance officer: {env.COMPANY_GRIEVANCE}
+- address: {env.COMPANY_ADDRESS}
 
-**this email is not intended for user support, you will not get a response if your concern is not related to abuse.**
-
-if you're experiencing issues, you can reach out for support via any preferred method on [the community page](/about/community).
 </section>

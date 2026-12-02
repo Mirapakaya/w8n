@@ -1,13 +1,14 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script
     lang="ts"
     generics="
-        Context extends Exclude<keyof CobaltSettings, 'schemaVersion'>,
-        Id extends keyof CobaltSettings[Context]
+        Context extends Exclude<keyof AppSettings, 'schemaVersion'>,
+        Id extends keyof AppSettings[Context]
     "
 >
     import { hapticSwitch } from "$lib/haptics";
     import settings, { updateSetting } from "$lib/state/settings";
-    import type { CobaltSettings } from "$lib/types/settings";
+    import type { AppSettings } from "$lib/types/settings";
 
     import Toggle from "$components/misc/Toggle.svelte";
 

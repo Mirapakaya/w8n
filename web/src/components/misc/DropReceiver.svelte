@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import type { Snippet } from "svelte";
 
@@ -5,7 +6,7 @@
         id: string;
         draggedOver?: boolean;
         files: FileList | undefined;
-        onDrop: () => {};
+        onDrop: () => void;
         children?: Snippet;
     };
 

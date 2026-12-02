@@ -30,30 +30,31 @@ export const nodes = [
 	() => import('./nodes/18'),
 	() => import('./nodes/19'),
 	() => import('./nodes/20'),
-	() => import('./nodes/21')
+	() => import('./nodes/21'),
+	() => import('./nodes/22')
 ];
 
 export const server_loads = [];
 
 export const dictionary = {
-		"/": [4],
-		"/about": [5,[2]],
-		"/about/community": [7,[2]],
-		"/about/[page]": [6,[2]],
-		"/donate": [8],
-		"/remux": [9],
-		"/settings": [10,[3]],
-		"/settings/accessibility": [11,[3]],
-		"/settings/advanced": [12,[3]],
-		"/settings/appearance": [13,[3]],
-		"/settings/audio": [14,[3]],
-		"/settings/debug": [15,[3]],
-		"/settings/instances": [16,[3]],
-		"/settings/local": [17,[3]],
-		"/settings/metadata": [18,[3]],
-		"/settings/privacy": [19,[3]],
-		"/settings/video": [20,[3]],
-		"/updates": [21]
+		"/": [5],
+		"/about": [6,[2]],
+		"/about/[page]": [7,[2]],
+		"/chat": [8],
+		"/convert": [9],
+		"/mail": [10],
+		"/notes": [11],
+		"/settings": [12,[3]],
+		"/settings/accessibility": [13,[3]],
+		"/settings/appearance": [14,[3]],
+		"/tools": [15,[4]],
+		"/tools/board": [16,[4]],
+		"/tools/keys": [17,[4]],
+		"/tools/links": [18,[4]],
+		"/tools/meet": [19,[4]],
+		"/tools/qr": [20,[4]],
+		"/tools/screen": [21,[4]],
+		"/tools/voice": [22,[4]]
 	};
 
 export const hooks = {

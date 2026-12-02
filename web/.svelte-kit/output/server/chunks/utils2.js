@@ -12,9 +12,6 @@ var get_prototype_of = Object.getPrototypeOf;
 var has_own_property = Object.prototype.hasOwnProperty;
 const noop = () => {
 };
-function is_promise(value) {
-  return typeof value?.then === "function";
-}
 function run_all(arr) {
   for (var i = 0; i < arr.length; i++) {
     arr[i]();
@@ -3412,7 +3409,6 @@ export {
   is_array as aj,
   push_array as ak,
   STALE_REACTION as al,
-  is_promise as am,
   node_type as b,
   remove_node as c,
   get_next_sibling as d,
@@ -3439,4 +3435,3 @@ export {
   block as y,
   branch as z
 };
-//# sourceMappingURL=utils2.js.map

@@ -1,12 +1,13 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script
     lang="ts"
     generics="
-        Context extends Exclude<keyof CobaltSettings, 'schemaVersion'>,
-        Id extends keyof CobaltSettings[Context]
+        Context extends Exclude<keyof AppSettings, 'schemaVersion'>,
+        Id extends keyof AppSettings[Context]
     "
 >
     import { updateSetting } from "$lib/state/settings";
-    import type { CobaltSettings } from "$lib/types/settings";
+    import type { AppSettings } from "$lib/types/settings";
 
     import { hapticConfirm, hapticSwitch } from "$lib/haptics";
     import IconSelector from "@tabler/icons-svelte/IconSelector.svelte";
@@ -149,12 +150,10 @@
         color: transparent;
         text-align: right;
 
-        /* safari fix */
         appearance: initial;
         text-align-last: right;
     }
 
-    /* fix for chrome on windows */
     option {
         color: initial;
         text-align: initial;

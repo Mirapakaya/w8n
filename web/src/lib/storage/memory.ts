@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { AbstractStorage } from "./storage";
 import { uuid } from "$lib/util";
 

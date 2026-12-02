@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { tick } from "svelte";
     import { killDialog } from "$lib/state/dialogs";

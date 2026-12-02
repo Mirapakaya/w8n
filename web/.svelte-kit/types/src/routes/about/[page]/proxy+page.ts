@@ -1,4 +1,5 @@
 // @ts-nocheck
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import locale from "$lib/i18n/locale";
 import { get } from "svelte/store";
 import { error } from "@sveltejs/kit";
@@ -11,17 +12,23 @@ import type { DefaultImport } from "$lib/types/generic";
 const pages = import.meta.glob("$i18n/*/about/*.md");
 
 export const load = async ({ params }: Parameters<PageLoad>[0]) => {
-    const getPage = (locale: string) => Object.keys(pages).find(
-        file => file.endsWith(`${locale}/about/${params.page}.md`)
+    const getPage = (loc: string) => Object.keys(pages).find(
+        file => file.endsWith(`${loc}/about/${params.page}.md`)
     );
 
     const componentPath = getPage(get(locale)) || getPage(defaultLocale);
     if (componentPath) {
         const componentImport = pages[componentPath] as DefaultImport<Component>;
-        return { component: (await componentImport()).default }
+        return { component: (await componentImport()).default };
     }
 
     error(404, 'Not found');
 };
 
 export const prerender = true;
+export const entries = () => [
+    { page: "general" },
+    { page: "privacy" },
+    { page: "terms" },
+    { page: "credits" },
+];

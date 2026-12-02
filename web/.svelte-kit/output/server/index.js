@@ -1,16 +1,14 @@
-import { E as ENDPOINT_METHODS, P as PAGE_METHODS, i as negotiate, m as method_not_allowed, h as handle_error_and_jsonify, j as get_status, k as is_form_content_type, l as normalize_error, o as create_replacer, b as noop, q as get_global_name, r as serialize_uses, u as clarify_devalue_error, v as get_node_type, w as validate_depends, x as validate_load_response, y as escape_html, g as create_remote_key, p as parse_remote_arg, z as deserialize_binary_form, e as stringify, A as split_remote_key, B as count_non_ssi_comments, C as static_error_page, D as redirect_response, F as once, G as has_prerendered_path, H as get_set_cookies, T as TRAILING_SLASH_PARAM, I as INVALIDATED_PARAM, J as handle_fatal_error, K as format_server_error } from "./chunks/utils.js";
+import { E as ENDPOINT_METHODS, P as PAGE_METHODS, j as negotiate, m as method_not_allowed, k as create_replacer, h as handle_error_and_jsonify, l as get_status, o as is_form_content_type, q as stringify, r as normalize_error, u as uneval, b as noop, v as get_global_name, w as serialize_uses, x as clarify_devalue_error, y as get_node_type, z as validate_depends, A as validate_load_response, B as escape_html, g as create_remote_key, i as parse_remote_arg, C as deserialize_binary_form, e as stringify$1, D as split_remote_key, F as count_non_ssi_comments, G as static_error_page, H as redirect_response, I as once, J as has_prerendered_path, K as get_set_cookies, L as parseString, T as TRAILING_SLASH_PARAM, N as INVALIDATED_PARAM, O as handle_fatal_error, Q as format_server_error } from "./chunks/utils.js";
 import { D as DEV } from "./chunks/utils2.js";
 import { json, text, error, isRedirect } from "@sveltejs/kit";
 import { Redirect, SvelteKitError, ActionFailure, HttpError } from "@sveltejs/kit/internal";
 import { with_request_store, merge_tracing, try_get_request_store } from "@sveltejs/kit/internal/server";
 import { c as assets, b as base, a as app_dir, r as relative, o as override, d as reset } from "./chunks/internal.js";
-import * as devalue from "devalue";
 import { m as make_trackable, d as disable_search, a as decode_params, S as SCHEME, v as validate_layout_server_exports, b as validate_layout_exports, c as validate_page_server_exports, e as validate_page_exports, n as normalize_path, r as resolve, f as decode_pathname, g as validate_server_exports } from "./chunks/exports.js";
 import { b as base64_encode, t as text_encoder } from "./chunks/utils3.js";
 import { r as readable, w as writable } from "./chunks/index.js";
 import { p as public_env, r as read_implementation, o as options, s as set_private_env, a as set_public_env, g as get_hooks, b as set_read_implementation } from "./chunks/internal2.js";
 import { parse, serialize } from "cookie";
-import * as set_cookie_parser from "set-cookie-parser";
 const s = JSON.stringify;
 function with_resolvers() {
   let resolve2;
@@ -390,13 +388,13 @@ function validate_action_return(data) {
 }
 function uneval_action_response(data, route_id, transport) {
   const replacer = create_replacer(transport);
-  return try_serialize(data, (value) => devalue.uneval(value, replacer), route_id);
+  return try_serialize(data, (value) => uneval(value, replacer), route_id);
 }
 function stringify_action_response(data, route_id, transport) {
   const encoders = Object.fromEntries(
     Object.entries(transport).map(([key2, value]) => [key2, value.encode])
   );
-  return try_serialize(data, (value) => devalue.stringify(value, encoders), route_id);
+  return try_serialize(data, (value) => stringify(value, encoders), route_id);
 }
 function try_serialize(data, fn, route_id) {
   try {
@@ -478,7 +476,7 @@ function server_data_serializer(event, event_state, options2) {
           async ({ data, error: error2 }) => {
             let str;
             try {
-              str = devalue.uneval(error2 ? [, error2] : [data], replacer);
+              str = uneval(error2 ? [, error2] : [data], replacer);
             } catch {
               error2 = await handle_error_and_jsonify(
                 event,
@@ -486,7 +484,7 @@ function server_data_serializer(event, event_state, options2) {
                 options2,
                 new Error(`Failed to serialize promise while rendering ${event.route.id}`)
               );
-              str = devalue.uneval([, error2], replacer);
+              str = uneval([, error2], replacer);
             }
             return {
               index,
@@ -500,7 +498,7 @@ function server_data_serializer(event, event_state, options2) {
         for (const key2 in options2.hooks.transport) {
           const encoded = options2.hooks.transport[key2].encode(thing);
           if (encoded) {
-            return `app.decode('${key2}', ${devalue.uneval(encoded, replacer)})`;
+            return `app.decode('${key2}', ${uneval(encoded, replacer)})`;
           }
         }
       }
@@ -522,7 +520,7 @@ function server_data_serializer(event, event_state, options2) {
         }
         const payload2 = { type: "data", data: node.data, uses: serialize_uses(node) };
         if (node.slash) payload2.slash = node.slash;
-        strings[i] = devalue.uneval(payload2, get_replacer(i));
+        strings[i] = uneval(payload2, get_replacer(i));
       } catch (e) {
         e.path = e.path.slice(1);
         throw new Error(clarify_devalue_error(
@@ -579,7 +577,7 @@ function server_data_serializer_json(event, event_state, options2) {
         async (value) => {
           let str;
           try {
-            str = devalue.stringify(value, reducers);
+            str = stringify(value, reducers);
           } catch {
             const error2 = await handle_error_and_jsonify(
               event,
@@ -588,7 +586,7 @@ function server_data_serializer_json(event, event_state, options2) {
               new Error(`Failed to serialize promise while rendering ${event.route.id}`)
             );
             key2 = "error";
-            str = devalue.stringify(error2, reducers);
+            str = stringify(error2, reducers);
           }
           return `{"type":"chunk","id":${id},"${key2}":${str}}
 `;
@@ -613,7 +611,7 @@ function server_data_serializer_json(event, event_state, options2) {
           strings[i] = JSON.stringify(node);
           return;
         }
-        strings[i] = `{"type":"data","data":${devalue.stringify(node.data, reducers)},"uses":${JSON.stringify(
+        strings[i] = `{"type":"data","data":${stringify(node.data, reducers)},"uses":${JSON.stringify(
           serialize_uses(node)
         )}${node.slash ? `,"slash":${JSON.stringify(node.slash)}` : ""}}`;
       } catch (e) {
@@ -1618,7 +1616,7 @@ async function handle_remote_call_internal(event, state, options2, manifest, id)
                     controller.close();
                     return;
                   }
-                  if (result !== (result = stringify(value, transport))) {
+                  if (result !== (result = stringify$1(value, transport))) {
                     send(controller, {
                       type: "result",
                       result
@@ -1703,7 +1701,7 @@ async function handle_remote_call_internal(event, state, options2, manifest, id)
             /** @type {RemoteFunctionResponse} */
             {
               type: "result",
-              data: stringify(data, transport)
+              data: stringify$1(data, transport)
             },
             { headers: headers2 }
           );
@@ -1745,7 +1743,7 @@ async function handle_remote_call_internal(event, state, options2, manifest, id)
       /** @type {RemoteFunctionResponse} */
       {
         type: "result",
-        data: stringify(data, transport)
+        data: stringify$1(data, transport)
       },
       { headers: headers2 }
     );
@@ -1756,7 +1754,7 @@ async function handle_remote_call_internal(event, state, options2, manifest, id)
         /** @type {RemoteFunctionResponse} */
         {
           type: "result",
-          data: stringify(data, transport)
+          data: stringify$1(data, transport)
         },
         { headers: headers2 }
       );
@@ -2233,7 +2231,7 @@ async function render_response({
         );
       }
       if (error2) {
-        serialized.error = devalue.uneval(error2);
+        serialized.error = uneval(error2);
       }
       const hydrate = [
         `node_ids: [${branch.map(({ node }) => node.index).join(", ")}]`,
@@ -2250,10 +2248,10 @@ async function render_response({
             "\n",
             "\n							"
           );
-          hydrate.push(`params: ${devalue.uneval(event.params)}`, `server_route: ${stringified}`);
+          hydrate.push(`params: ${uneval(event.params)}`, `server_route: ${stringified}`);
         }
       } else if (options2.embedded) {
-        hydrate.push(`params: ${devalue.uneval(event.params)}`, `route: ${s(event.route)}`);
+        hydrate.push(`params: ${uneval(event.params)}`, `route: ${s(event.route)}`);
       }
       const indent = "	".repeat(load_env_eagerly ? 7 : 6);
       args.push(`{
@@ -2262,7 +2260,7 @@ ${indent}	`)}
 ${indent}}`);
     }
     const remote_data = await collect_remote_data({}, event, event_state, options2);
-    const serialized_data = Object.keys(remote_data).length > 0 ? `${global}.data = ${devalue.uneval(remote_data, create_replacer(options2.hooks.transport))};
+    const serialized_data = Object.keys(remote_data).length > 0 ? `${global}.data = ${uneval(remote_data, create_replacer(options2.hooks.transport))};
 
 						` : "";
     const boot = client.inline ? `${client.inline.script}
@@ -3342,7 +3340,7 @@ function create_fetch({ event, options: options2, manifest, state, get_cookie_he
         }
         const response = await internal_fetch(request, options2, manifest, state);
         for (const str of get_set_cookies(response.headers)) {
-          const { name, value, ...options3 } = set_cookie_parser.parseString(str, {
+          const { name, value, ...options3 } = parseString(str, {
             decodeValues: false
           });
           const path = options3.path ?? (url.pathname.split("/").slice(0, -1).join("/") || "/");
@@ -3404,7 +3402,7 @@ let headers;
 function get_public_env(request) {
   const script = request.url.endsWith(".script.js");
   const env = public_env;
-  payload ??= devalue.uneval(env);
+  payload ??= uneval(env);
   etag ??= `W/${Date.now()}`;
   headers ??= new Headers({
     "content-type": "application/javascript; charset=utf-8",
@@ -4147,4 +4145,3 @@ class Server {
 export {
   Server
 };
-//# sourceMappingURL=index.js.map

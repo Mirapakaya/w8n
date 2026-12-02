@@ -1,22 +1,21 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
     import { t } from "$lib/i18n/translations";
     import { formatFileSize } from "$lib/util";
     import { downloadFile } from "$lib/download";
     import { getProgress } from "$lib/task-manager/queue";
-    import { savingHandler } from "$lib/api/saving-handler";
 
     import { removeItem } from "$lib/state/task-manager/queue";
     import { queueVisible } from "$lib/state/queue-visibility";
     import { currentTasks } from "$lib/state/task-manager/current-tasks";
 
-    import type { CobaltQueueItem, UUID } from "$lib/types/queue";
-    import type { CobaltCurrentTasks } from "$lib/types/task-manager";
+    import type { AppQueueItem, UUID } from "$lib/types/queue";
+    import type { AppCurrentTasks } from "$lib/types/task-manager";
 
     import ProgressBar from "$components/queue/ProgressBar.svelte";
 
     import IconX from "@tabler/icons-svelte/IconX.svelte";
     import IconCheck from "@tabler/icons-svelte/IconCheck.svelte";
-    import IconReload from "@tabler/icons-svelte/IconReload.svelte";
     import IconLoader2 from "@tabler/icons-svelte/IconLoader2.svelte";
     import IconDownload from "@tabler/icons-svelte/IconDownload.svelte";
     import IconExclamationCircle from "@tabler/icons-svelte/IconExclamationCircle.svelte";
@@ -35,24 +34,13 @@
 
     type Props = {
         id: UUID;
-        info: CobaltQueueItem;
-    }
+        info: AppQueueItem;
+    };
 
     let { id, info }: Props = $props();
 
     let retrying = $state(false);
     let downloading = $state(false);
-
-    const retry = async (info: CobaltQueueItem) => {
-        if (info.canRetry && info.originalRequest) {
-            retrying = true;
-            await savingHandler({
-                request: info.originalRequest,
-                oldTaskId: id,
-            });
-            retrying = false;
-        }
-    };
 
     const download = (file: File) => {
         downloading = true;
@@ -64,27 +52,19 @@
         });
 
         setTimeout(() => {
-            /*
-                fake timeout to prevent download button spam,
-                because there's no real way to await the real
-                saving process via object url (blob), which
-                takes some time on some devices depending on file size.
-                if you know of a way to do it in
-                lib/download.ts -> openFile(), please make a PR!
-            */
             downloading = false;
-        }, 3000)
+        }, 3000);
     };
 
     type StatusText = {
-        info: CobaltQueueItem;
-        currentTasks: CobaltCurrentTasks;
+        info: AppQueueItem;
+        currentTasks: AppCurrentTasks;
         retrying: boolean;
     };
 
     const generateStatusText = ({ info, retrying, currentTasks }: StatusText) => {
         switch (info.state) {
-        case "running":
+        case "running": {
             const progress = getProgress(info, currentTasks);
 
             const runningWorkers = info.pipeline.filter(w => w.workerId in currentTasks);
@@ -95,8 +75,6 @@
 
             let totalSize = progresses.reduce((s, p) => s + (p?.size ?? 0), 0);
 
-            // if only fetch workers are running, then we should
-            // show the sum of all running & completed fetch workers
             if (running.size === 1 && running.has("fetch")) {
                 totalSize += Object.values(info.pipelineResults)
                                    .reduce((s, p) => s + (p?.size ?? 0), 0);
@@ -124,6 +102,7 @@
             }
 
             return runningText;
+        }
 
         case "done":
             return formatFileSize(info.resultFile?.size);
@@ -136,7 +115,7 @@
         }
     };
 
-    const getWorkerProgress = (item: CobaltQueueItem, workerId: UUID): number | undefined => {
+    const getWorkerProgress = (item: AppQueueItem, workerId: UUID): number | undefined => {
         if (item.state === 'running' && item.pipelineResults[workerId]) {
             return 100;
         }
@@ -151,13 +130,8 @@
         if (task?.progress?.percentage) {
             return Math.max(0, Math.min(100, task.progress.percentage));
         }
-    }
+    };
 
-    /*
-        params are passed here because svelte will re-run
-        the function every time either of them is changed,
-        which is what we want in this case :3
-    */
     let statusText = $derived(generateStatusText({
         info,
         retrying,
@@ -235,15 +209,6 @@
         {/if}
 
         {#if !retrying}
-            {#if info.state === "error" && info?.canRetry}
-                <button
-                    class="button action-button"
-                    aria-label={$t("button.retry")}
-                    onclick={() => retry(info)}
-                >
-                    <IconReload />
-                </button>
-            {/if}
             <button
                 class="button action-button"
                 aria-label={$t(`button.${info.state === "done" ? "delete" : "remove"}`)}
@@ -339,10 +304,6 @@
         line-break: normal;
     }
 
-    /*
-        margin is used instead of gap cuz queued state doesn't have an icon.
-        margin is applied only to the visible icon, so there's no awkward gap.
-    */
     .status-icon :global(svg) {
         margin-right: 6px;
     }
