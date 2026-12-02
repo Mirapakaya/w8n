@@ -146,7 +146,7 @@ const options = {
             ` + body + "\n        </div>\n    </body>\n</html>\n",
     error
   },
-  version_hash: "15b03p1"
+  version_hash: "88t7z1"
 };
 async function get_hooks() {
   let handle;

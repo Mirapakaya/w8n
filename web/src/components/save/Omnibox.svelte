@@ -357,18 +357,13 @@
 
         .right-actions {
             width: 100%;
+            display: flex;
+            flex-wrap: wrap;
         }
 
-        #action-container :global(.button) {
-            width: 100%;
-        }
-
-        #paste-mobile-text {
-            display: block;
-        }
-
-        #paste-desktop-text {
-            display: none;
+        .right-actions :global(.switcher-parent),
+        .right-actions :global(.button) {
+            flex: 1;
         }
     }
 </style>

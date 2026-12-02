@@ -6,7 +6,6 @@ import { randomId, randomCode } from '../utils/http.js';
 
 const router = express.Router();
 
-// 5-10% OCI Free-Tier inbox memory/SQLite cap: max 25 messages per disposable mailbox
 const MAX_MESSAGES_PER_INBOX = 25;
 
 interface MailItem {
@@ -22,7 +21,6 @@ interface MailboxSession {
   sessionRef: string;
   address: string;
   mode: string;
-  e2ee: false;
   messages: MailItem[];
   createdAt: number;
   expiresAt: number;
@@ -46,10 +44,9 @@ const handleGenerate = (_req: Request, res: Response): void => {
   const welcomeMessage: MailItem = {
     id: `welcome-${randomCode(6)}`,
     from: { address: 'privacy@w8n.local', name: 'w8n Ephemeral Mail' },
-    subject: 'Burner Mail Active — Plaintext Inbound Notice (Not E2EE)',
-    intro:
-      'Standard internet email (SMTP) arrives in plaintext and is not end-to-end encrypted.',
-    text: 'Welcome to w8n Burner Mail.\n\nIMPORTANT DISCLOSURE: Standard internet email (SMTP) is NOT end-to-end encrypted. Use Burner Mail for low-trust verification codes and one-time signups—never for sensitive secrets (use Ghost Note for E2EE secrets).\n\nClick "Simulate OTP Email" above to test incoming verification code delivery.',
+    subject: 'burner mail active — inbound notice',
+    intro: 'standard internet email (smtp) arrives unencrypted on the mail relay.',
+    text: 'welcome to w8n burner mail.\n\nstandard internet email (smtp) arrives unencrypted. use burner mail for low-trust verification codes and one-time signups — use ghost notes for confidential secrets.\n\nclick "test code" above to simulate an incoming verification code.',
     createdAt: new Date(now).toISOString(),
   };
 
@@ -60,7 +57,6 @@ const handleGenerate = (_req: Request, res: Response): void => {
       sessionRef,
       address,
       mode: 'w8n-ephemeral-ingest',
-      e2ee: false,
       messages: [welcomeMessage],
       createdAt: now,
       expiresAt,
@@ -74,9 +70,8 @@ const handleGenerate = (_req: Request, res: Response): void => {
     token: sessionRef,
     sessionRef,
     mode: 'w8n-ephemeral-ingest',
-    e2ee: false,
     securityDisclosure:
-      'Not E2EE: Standard SMTP email arrives in plaintext on the server.',
+      'standard smtp email arrives unencrypted on the server.',
     maxMessages: MAX_MESSAGES_PER_INBOX,
     expiresAt,
   });
@@ -99,17 +94,17 @@ const handleSimulate = (req: Request, res: Response): void => {
 
   const customSubject = req.body?.subject
     ? xss(String(req.body.subject)).slice(0, 180)
-    : `Your verification code is ${otp}`;
+    : `your verification code is ${otp}`;
   const customText = req.body?.text
     ? xss(String(req.body.text)).slice(0, 4000)
-    : `Your one-time verification code for ${session.address} is: ${otp}`;
+    : `your one-time verification code for ${session.address} is: ${otp}`;
   const customFrom = req.body?.from
     ? xss(String(req.body.from)).slice(0, 120)
     : 'verify@auth-relay.w8n.local';
 
   const newMsg: MailItem = {
     id: `msg-${randomCode(8)}`,
-    from: { address: customFrom, name: 'Verification Relay' },
+    from: { address: customFrom, name: 'verification relay' },
     subject: customSubject,
     intro: customText.slice(0, 120),
     text: customText,
@@ -126,7 +121,6 @@ const handleSimulate = (req: Request, res: Response): void => {
 
   res.json({
     success: true,
-    e2ee: false,
     message: newMsg,
   });
 };
@@ -142,14 +136,13 @@ const handleInbox = (req: Request, res: Response): void => {
   const sessionRef = extractSessionRef(req);
   const session = store.get<MailboxSession>('burner_mail', sessionRef);
   if (!session) {
-    res.status(404).json({ messages: [], e2ee: false, error: 'Session not found' });
+    res.status(404).json({ messages: [], error: 'Session not found' });
     return;
   }
   res.setHeader('Cache-Control', 'no-store');
   res.json({
-    e2ee: false,
     securityDisclosure:
-      'Not E2EE: Standard SMTP email arrives in plaintext on the server.',
+      'standard smtp email arrives unencrypted on the server.',
     messages: session.messages,
   });
 };

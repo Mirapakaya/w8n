@@ -1,6 +1,6 @@
-import { f as sanitize_props, g as spread_props, p as prevent_snippet_stringification, s as store_get, e as escape_html, u as unsubscribe_stores } from "./index2.js";
+import { f as sanitize_props, g as spread_props, p as prevent_snippet_stringification, s as store_get, u as unsubscribe_stores } from "./index2.js";
 import { A as AboutPageWrapper } from "./AboutPageWrapper.js";
-import { v as variables } from "./env.js";
+import "./env.js";
 import { t } from "./translations.js";
 import { S as SectionHeading } from "./SectionHeading.js";
 import { p as push_element, a as pop_element } from "./Icon.js";
@@ -23,7 +23,7 @@ function General_md($$renderer, $$props) {
             });
             $$renderer3.push(`<!----> <p>`);
             push_element($$renderer3, "p", 13, 0);
-            $$renderer3.push(`w8n (say “watermelon”) is a suite of fast, ephemeral utility tools operated by ${escape_html(variables.COMPANY_NAME)} at w8n.pw. share files, drop burn-after-reading notes, open temporary chat rooms, generate disposable mail addresses, or convert media locally in your browser.</p>`);
+            $$renderer3.push(`w8n (say “watermelon”) is a suite of fast, ephemeral utility tools operated by Phireox Technologies Pvt Ltd at w8n.pw. share files, drop burn-after-reading notes, open temporary chat rooms, generate disposable mail addresses, or convert media locally in your browser.</p>`);
             pop_element();
             $$renderer3.push(` <p>`);
             push_element($$renderer3, "p", 14, 0);

@@ -326,7 +326,7 @@ function Omnibox($$renderer, $$props) {
           click: pasteClipboard,
           children: prevent_snippet_stringification(($$renderer4) => {
             Clipboard($$renderer4);
-            $$renderer4.push(`<!----> <span id="paste-desktop-text" class="svelte-1xipo2g">`);
+            $$renderer4.push(`<!----> <span id="paste-desktop-text">`);
             push_element($$renderer4, "span", 194, 16);
             $$renderer4.push(`${escape_html(store_get($$store_subs ??= {}, "$t", t)("save.paste"))}</span>`);
             pop_element();

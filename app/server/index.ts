@@ -40,13 +40,8 @@ export const server = http.createServer(app);
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
-// 1. Single authoritative security middleware (per-request CSP nonce, HSTS, COOP, CORP, Permissions-Policy)
-// Same-origin only: cors() is intentionally removed.
 app.use(securityMiddleware);
 
-// CPU-saving compression filter for 5-10% OCI Free-Tier Ampere A1 budget:
-// Skip server-side zlib on AES-256-GCM ciphertext & media blobs because plaintext is already
-// Gzip-compressed in the browser BEFORE encryption (ciphertext is high-entropy & incompressible).
 app.use(
   compression({
     level: 4,
@@ -68,17 +63,11 @@ app.use(
 );
 app.use(hpp());
 
-// 2. Default 100kb body limit
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
-// 3. Privacy-first Pino request logger (method, route pattern, status, durationMs only)
 app.use(requestLogger);
 
-// 4. Same-origin Socket.IO with 5-10% OCI Free-Tier CPU/RAM governor:
-// - 256KB max payload
-// - Max 16 concurrent participants per room
-// - Max 25 events per 5-second window per socket
 const MAX_ROOM_PARTICIPANTS = 16;
 const SOCKET_WINDOW_MS = 5000;
 const SOCKET_MAX_EVENTS = 25;
@@ -163,7 +152,7 @@ io.on('connection', (socket: Socket) => {
       y0: Number(stroke.y0) || 0,
       x1: Number(stroke.x1) || 0,
       y1: Number(stroke.y1) || 0,
-      color: String(stroke.color || '#FF3D5A').slice(0, 16),
+      color: String(stroke.color || '#e1394b').slice(0, 16),
       size: Math.min(Math.max(Number(stroke.size) || 2, 1), 32),
     });
   });
@@ -176,7 +165,6 @@ io.on('connection', (socket: Socket) => {
   });
 });
 
-// 5. Health, OCI 5-10% Free-Tier Budget & Security Endpoints
 const healthHandler = (_req: Request, res: Response): void => {
   const mem = process.memoryUsage();
   res.json({
@@ -184,8 +172,6 @@ const healthHandler = (_req: Request, res: Response): void => {
     service: 'w8n',
     version: '2.0.0',
     storage: 'sqlite-wal+filesystem-blobs',
-    ociBudgetTarget:
-      '5-10% Always Free Ampere A1 (0.4 OCPU / 1.5GB RAM / 10GB Disk)',
     memoryRssMb: Math.round((mem.rss / (1024 * 1024)) * 10) / 10,
     heapUsedMb: Math.round((mem.heapUsed / (1024 * 1024)) * 10) / 10,
     blobBytesUsed: blobStore.totalBytesUsed(),
@@ -207,7 +193,7 @@ const configHandler = (_req: Request, res: Response): void => {
     maxUploadBytes: env.MAX_UPLOAD_BYTES,
     maxStorageBytes: env.MAX_STORAGE_BYTES,
     defaultExpiryHours: env.DEFAULT_EXPIRY_HOURS,
-    clientPreE2eeCompression: 'gzip-w8nz-envelope',
+    clientCompression: 'gzip-w8nz-envelope',
   });
 };
 
@@ -217,10 +203,10 @@ app.get('/api/config', configHandler);
 app.get('/.well-known/security.txt', (_req: Request, res: Response) => {
   res.type('text/plain').send(
     [
-      'Contact: https://w8n.pw/contact',
+      'Contact: https://w8n.pw/about/general',
       'Preferred-Languages: en',
       'Canonical: https://w8n.pw/.well-known/security.txt',
-      'Policy: https://w8n.pw/security',
+      'Policy: https://w8n.pw/about/privacy',
       'Expires: 2027-12-31T23:59:59.000Z',
     ].join('\n')
   );
@@ -237,7 +223,7 @@ const openApiHandler = (_req: Request, res: Response): void => {
         'Same-origin REST & WebSocket API for w8n (https://w8n.pw), operated by Phireox Technologies Pvt Ltd.',
       contact: {
         name: 'Phireox Technologies Pvt Ltd',
-        url: 'https://w8n.pw/contact',
+        url: 'https://w8n.pw/about/general',
       },
     },
     servers: [{ url: 'https://w8n.pw', description: 'Primary Production Domain' }],
@@ -291,7 +277,6 @@ const openApiHandler = (_req: Request, res: Response): void => {
 app.get('/api/openapi.json', openApiHandler);
 app.get('/api/v1/openapi.json', openApiHandler);
 
-// 6. API Router with Zero-IP-Persistence HMAC Rate Limiting & Optional Turnstile Gate
 const apiRouter = express.Router();
 
 apiRouter.use((req: Request, res: Response, next: NextFunction) => {
@@ -322,7 +307,6 @@ apiRouter.use('/chat', secretChatRouter);
 app.use('/api/v1', apiRouter);
 app.use('/api', apiRouter);
 
-// Short link canonical redirect routes
 app.get('/l/:slug', (req: Request, res: Response) => {
   res.redirect(
     302,
@@ -337,7 +321,6 @@ app.get('/s/:slug', (req: Request, res: Response) => {
   );
 });
 
-// 7. Periodic 60-second SQLite WAL + Filesystem Blob Store + Ephemeral RateBucket Sweeper
 const sweepInterval = setInterval(() => {
   const purged = store.sweep();
   createActionLimiter.sweep();
@@ -352,19 +335,53 @@ const injectNonceIntoHtml = (html: string, nonce: string): string => {
   return html.replace(/<script\b(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`);
 };
 
-// 8. Frontend Serving (Static SvelteKit build in web/build)
+const resolveHtmlTarget = (buildPath: string, reqPath: string): string => {
+  const cleanRel = reqPath.replace(/^\/+|\/+$/g, '');
+  if (cleanRel && !cleanRel.includes('..')) {
+    const directHtml = path.join(buildPath, `${cleanRel}.html`);
+    if (fs.existsSync(directHtml) && fs.statSync(directHtml).isFile()) {
+      return directHtml;
+    }
+    const nestedIndex = path.join(buildPath, cleanRel, 'index.html');
+    if (fs.existsSync(nestedIndex) && fs.statSync(nestedIndex).isFile()) {
+      return nestedIndex;
+    }
+  }
+  const rootIndex = path.join(buildPath, 'index.html');
+  if (fs.existsSync(rootIndex)) {
+    return rootIndex;
+  }
+  return path.join(buildPath, '404.html');
+};
+
 async function bootstrap(): Promise<void> {
   if (env.NODE_ENV !== 'test') {
     const buildPath = path.resolve(__dirname, '../../web/build');
-    app.use(express.static(buildPath, { extensions: ['html'] }));
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.path.endsWith('.html')) {
+        const htmlFile = resolveHtmlTarget(
+          buildPath,
+          req.path.replace(/\.html$/, '')
+        );
+        if (fs.existsSync(htmlFile)) {
+          const rawHtml = fs.readFileSync(htmlFile, 'utf8');
+          const nonce = String(res.locals.cspNonce || '');
+          res
+            .status(200)
+            .set({ 'Content-Type': 'text/html; charset=utf-8' })
+            .end(injectNonceIntoHtml(rawHtml, nonce));
+          return;
+        }
+      }
+      next();
+    });
+    app.use(express.static(buildPath, { index: false }));
     app.get('*', (req: Request, res: Response) => {
       if (req.originalUrl.startsWith('/api')) {
         res.status(404).json({ error: 'API route not found' });
         return;
       }
-      const indexFile = path.join(buildPath, 'index.html');
-      const fallbackFile = path.join(buildPath, '404.html');
-      const target = fs.existsSync(indexFile) ? indexFile : fallbackFile;
+      const target = resolveHtmlTarget(buildPath, req.path);
       if (fs.existsSync(target)) {
         const rawHtml = fs.readFileSync(target, 'utf8');
         const nonce = String(res.locals.cspNonce || '');

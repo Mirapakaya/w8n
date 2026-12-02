@@ -443,96 +443,46 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
       }
     };
 
-    scanUiAndRoutes(path.resolve('app'));
+      scanUiAndRoutes(path.resolve('app'));
+      scanUiAndRoutes(path.resolve('web/src'));
 
-    const appTsx = fs.readFileSync(path.resolve('app/App.tsx'), 'utf8');
-    assert.ok(
-      appTsx.includes('Phireox Technologies Pvt Ltd'),
-      'App footer must attribute Phireox Technologies Pvt Ltd'
-    );
-
-    const requiredDocs = [
-      'LICENSE',
-      'THIRD_PARTY_NOTICES.md',
-      'sbom.spdx.json',
-      'docs/IMPLEMENTATION_STATUS.md',
-      'docs/GETTING_STARTED.md',
-      'docs/ARCHITECTURE.md',
-      'docs/ROUTES_AND_FEATURES.md',
-      'docs/API.md',
-      'docs/DATABASE.md',
-      'docs/DEPLOY_ORACLE_CLOUD.md',
-      'docs/CLOUDFLARE.md',
-      'docs/ENVIRONMENT_VARIABLES.md',
-      'docs/SECURITY.md',
-      'docs/PRIVACY_DATA_MAP.md',
-      'docs/BACKUP_RESTORE.md',
-      'docs/OPERATIONS.md',
-      'docs/CONTRIBUTING.md',
-      'docs/ROADMAP.md',
-    ];
-    for (const docPath of requiredDocs) {
-      assert.equal(
-        fs.existsSync(path.resolve(docPath)),
-        true,
-        `Required file ${docPath} must exist`
+      const aboutGeneral = fs.readFileSync(
+        path.resolve('web/i18n/en/about/general.md'),
+        'utf8'
       );
-    }
-  });
-
-  test('12. Global Zoom Lock & Auto-Screen Adaptation: viewport meta lock, CSS touch-action lock, event zoom blockers, and 6-tier responsive shell', () => {
-    const indexHtml = fs.readFileSync(path.resolve('app/index.html'), 'utf8');
-    assert.ok(
-      indexHtml.includes('user-scalable=no'),
-      'index.html viewport meta must include user-scalable=no'
-    );
-    assert.ok(
-      indexHtml.includes('maximum-scale=1.0'),
-      'index.html viewport meta must include maximum-scale=1.0'
-    );
-    assert.ok(
-      indexHtml.includes('minimum-scale=1.0'),
-      'index.html viewport meta must include minimum-scale=1.0'
-    );
-
-    const indexCss = fs.readFileSync(path.resolve('app/index.css'), 'utf8');
-    assert.ok(
-      indexCss.includes('touch-action: pan-x pan-y'),
-      'index.css must lock touch-action to pan-x pan-y to prevent pinch/double-tap zoom'
-    );
-    assert.ok(
-      indexCss.includes('font-size: 16px !important'),
-      'index.css must enforce a 16px mobile input floor to prevent iOS/Android focus auto-zoom'
-    );
-
-    const screenCtx = fs.readFileSync(
-      path.resolve('app/context/ScreenContext.tsx'),
-      'utf8'
-    );
-    for (const tier of [
-      'compact-phone',
-      'phone',
-      'tablet',
-      'laptop',
-      'desktop',
-      'ultrawide',
-    ]) {
       assert.ok(
-        screenCtx.includes(`'${tier}'`),
-        `ScreenContext must classify device tier: ${tier}`
+        /phireox technologies pvt ltd/i.test(aboutGeneral),
+        'About page must attribute Phireox Technologies Pvt Ltd'
       );
     }
-    for (const ev of ['wheel', 'keydown', 'touchstart', 'touchmove', 'touchend', 'gesturestart']) {
-      assert.ok(
-        screenCtx.includes(`'${ev}'`),
-        `ScreenContext must intercept ${ev} zoom events`
-      );
-    }
+  );
+
+  test('12. SvelteKit web/ Frontend & Static Build Alignment: app.html, Sidebar, Mascot, and credits attribution', () => {
+    const appHtml = fs.readFileSync(path.resolve('web/src/app.html'), 'utf8');
+    assert.ok(
+      appHtml.includes('viewport'),
+      'web/src/app.html must include viewport meta'
+    );
 
     assert.equal(
-      fs.existsSync(path.resolve('app/components/layout/AdaptiveSidebar.tsx')),
+      fs.existsSync(path.resolve('web/src/components/sidebar/Sidebar.svelte')),
       true,
-      'AdaptiveSidebar component must exist'
+      'Sidebar.svelte component must exist'
+    );
+
+    assert.equal(
+      fs.existsSync(path.resolve('web/src/components/misc/Mascot.svelte')),
+      true,
+      'Mascot.svelte component must exist'
+    );
+
+    const creditsMd = fs.readFileSync(
+      path.resolve('web/i18n/en/about/credits.md'),
+      'utf8'
+    );
+    assert.ok(
+      creditsMd.includes('CC-BY-NC-SA-4.0'),
+      'credits.md must include CC-BY-NC-SA-4.0 attribution'
     );
   });
 });

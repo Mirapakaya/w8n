@@ -1,13 +1,16 @@
 # Multi-stage production Dockerfile for w8n (watermelon)
-# Target: Oracle Cloud Always Free Ampere A1 (linux/arm64 & linux/amd64)
-# Resource Budget: 5-10% of OCI Free Tier (0.35 OCPU, 512MB Container RAM, 384MB V8 Heap, 10GB Disk Quota)
+# Resource Budget: 0.35 OCPU, 512MB Container RAM, 384MB V8 Heap, 10GB Disk Quota
 
 FROM node:24-alpine AS builder
 
 WORKDIR /build
 
-COPY package*.json ./
-RUN npm install --no-audit --no-fund
+RUN corepack enable
+
+COPY package*.json pnpm-workspace.yaml ./
+COPY packages ./packages
+COPY web/package.json ./web/package.json
+RUN pnpm install
 
 COPY . .
 RUN npm run typecheck && npm run build
@@ -30,7 +33,7 @@ RUN addgroup -S w8n && adduser -S w8n -G w8n && \
 
 COPY --from=builder --chown=w8n:w8n /build/package*.json ./
 COPY --from=builder --chown=w8n:w8n /build/node_modules ./node_modules
-COPY --from=builder --chown=w8n:w8n /build/dist ./dist
+COPY --from=builder --chown=w8n:w8n /build/web/build ./web/build
 COPY --from=builder --chown=w8n:w8n /build/app/server ./app/server
 COPY --from=builder --chown=w8n:w8n /build/app/src ./app/src
 COPY --from=builder --chown=w8n:w8n /build/app/tsconfig.json ./app/tsconfig.json

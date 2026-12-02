@@ -367,7 +367,7 @@
 
         #terms-note {
             font-size: 11px;
-            padding-bottom: 0;
+            padding-bottom: 6px;
         }
     }
 </style>

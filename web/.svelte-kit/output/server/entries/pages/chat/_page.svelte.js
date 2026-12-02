@@ -75,42 +75,42 @@ function _page($$renderer, $$props) {
       };
       head("23dtxz", $$renderer2, ($$renderer3) => {
         $$renderer3.push(`<meta property="og:title"${attr("content", `${stringify(store_get($$store_subs ??= {}, "$t", t)("tabs.chat"))} ~ ${stringify(store_get($$store_subs ??= {}, "$t", t)("general.w8n"))}`)}/>`);
-        push_element($$renderer3, "meta", 160, 4);
+        push_element($$renderer3, "meta", 165, 4);
         pop_element();
         $$renderer3.title(($$renderer4) => {
           $$renderer4.push(`<title>${escape_html(store_get($$store_subs ??= {}, "$t", t)("tabs.chat"))} ~ ${escape_html(store_get($$store_subs ??= {}, "$t", t)("general.w8n"))}</title>`);
         });
       });
       $$renderer2.push(`<div id="chat-page-container" class="center-column-container svelte-23dtxz">`);
-      push_element($$renderer2, "div", 166, 0);
+      push_element($$renderer2, "div", 171, 0);
       $$renderer2.push(`<main id="chat-main-content" tabindex="-1" data-first-focus="" class="svelte-23dtxz">`);
-      push_element($$renderer2, "main", 167, 4);
+      push_element($$renderer2, "main", 172, 4);
       Mascot($$renderer2, { mood });
       $$renderer2.push(`<!----> <div class="chat-shell svelte-23dtxz">`);
-      push_element($$renderer2, "div", 170, 8);
+      push_element($$renderer2, "div", 175, 8);
       $$renderer2.push(`<div class="room-bar svelte-23dtxz">`);
-      push_element($$renderer2, "div", 171, 12);
+      push_element($$renderer2, "div", 176, 12);
       $$renderer2.push(`<div class="room-badge svelte-23dtxz">`);
-      push_element($$renderer2, "div", 172, 16);
+      push_element($$renderer2, "div", 177, 16);
       $$renderer2.push(`<span${attr_class("dot svelte-23dtxz", void 0, { "online": connected })}>`);
-      push_element($$renderer2, "span", 173, 20);
+      push_element($$renderer2, "span", 178, 20);
       $$renderer2.push(`</span>`);
       pop_element();
       $$renderer2.push(` <span>`);
-      push_element($$renderer2, "span", 174, 20);
+      push_element($$renderer2, "span", 179, 20);
       $$renderer2.push(`room: ${escape_html(roomCode || "---")}</span>`);
       pop_element();
       $$renderer2.push(`</div>`);
       pop_element();
       $$renderer2.push(` <div class="room-actions svelte-23dtxz">`);
-      push_element($$renderer2, "div", 176, 16);
+      push_element($$renderer2, "div", 181, 16);
       ActionButton($$renderer2, {
         id: "copy-room",
         click: copyInviteLink,
         children: prevent_snippet_stringification(($$renderer3) => {
           Copy($$renderer3, {});
           $$renderer3.push(`<!----> <span>`);
-          push_element($$renderer3, "span", 179, 24);
+          push_element($$renderer3, "span", 184, 24);
           $$renderer3.push(`invite link</span>`);
           pop_element();
         }),
@@ -123,7 +123,7 @@ function _page($$renderer, $$props) {
         children: prevent_snippet_stringification(($$renderer3) => {
           Refresh($$renderer3, {});
           $$renderer3.push(`<!----> <span>`);
-          push_element($$renderer3, "span", 183, 24);
+          push_element($$renderer3, "span", 188, 24);
           $$renderer3.push(`new room</span>`);
           pop_element();
         }),
@@ -136,7 +136,7 @@ function _page($$renderer, $$props) {
         children: prevent_snippet_stringification(($$renderer3) => {
           Flame($$renderer3, {});
           $$renderer3.push(`<!----> <span>`);
-          push_element($$renderer3, "span", 187, 24);
+          push_element($$renderer3, "span", 192, 24);
           $$renderer3.push(`wipe</span>`);
           pop_element();
         }),
@@ -147,10 +147,10 @@ function _page($$renderer, $$props) {
       $$renderer2.push(`</div>`);
       pop_element();
       $$renderer2.push(` <div class="message-list svelte-23dtxz" aria-live="polite">`);
-      push_element($$renderer2, "div", 192, 12);
+      push_element($$renderer2, "div", 197, 12);
       if (messages.length === 0) {
         $$renderer2.push(`<!--[0--><div class="empty-hint subtext">`);
-        push_element($$renderer2, "div", 194, 20);
+        push_element($$renderer2, "div", 199, 20);
         $$renderer2.push(`share the invite link to start chatting. messages are
                         encrypted in your browser with the room key in the url
                         hash.</div>`);
@@ -163,13 +163,13 @@ function _page($$renderer, $$props) {
       for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
         let msg = each_array[$$index];
         $$renderer2.push(`<div${attr_class("message-row svelte-23dtxz", void 0, { "self": msg.self })}>`);
-        push_element($$renderer2, "div", 201, 20);
+        push_element($$renderer2, "div", 206, 20);
         $$renderer2.push(`<span class="sender svelte-23dtxz">`);
-        push_element($$renderer2, "span", 202, 24);
+        push_element($$renderer2, "span", 207, 24);
         $$renderer2.push(`${escape_html(msg.sender)}:</span>`);
         pop_element();
         $$renderer2.push(` <span class="body svelte-23dtxz">`);
-        push_element($$renderer2, "span", 203, 24);
+        push_element($$renderer2, "span", 208, 24);
         $$renderer2.push(`${escape_html(msg.text)}</span>`);
         pop_element();
         $$renderer2.push(`</div>`);
@@ -178,9 +178,9 @@ function _page($$renderer, $$props) {
       $$renderer2.push(`<!--]--></div>`);
       pop_element();
       $$renderer2.push(` <div class="composer-row svelte-23dtxz">`);
-      push_element($$renderer2, "div", 208, 12);
+      push_element($$renderer2, "div", 213, 12);
       $$renderer2.push(`<input class="chat-input svelte-23dtxz"${attr("value", draft)} placeholder="write a message..." maxlength="2000"/>`);
-      push_element($$renderer2, "input", 209, 16);
+      push_element($$renderer2, "input", 214, 16);
       pop_element();
       $$renderer2.push(` `);
       ActionButton($$renderer2, {
@@ -189,7 +189,7 @@ function _page($$renderer, $$props) {
         children: prevent_snippet_stringification(($$renderer3) => {
           Send($$renderer3, {});
           $$renderer3.push(`<!----> <span>`);
-          push_element($$renderer3, "span", 220, 20);
+          push_element($$renderer3, "span", 225, 20);
           $$renderer3.push(`send</span>`);
           pop_element();
         }),
@@ -200,7 +200,7 @@ function _page($$renderer, $$props) {
       $$renderer2.push(`</div>`);
       pop_element();
       $$renderer2.push(` <div class="explainer svelte-23dtxz">`);
-      push_element($$renderer2, "div", 225, 8);
+      push_element($$renderer2, "div", 230, 8);
       BulletExplain($$renderer2, {
         title: store_get($$store_subs ??= {}, "$t", t)("chat.bullet.purpose.title"),
         description: store_get($$store_subs ??= {}, "$t", t)("chat.bullet.purpose.description"),

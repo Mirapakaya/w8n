@@ -28,6 +28,7 @@ export function buildPermissionsPolicy(pathname: string): string {
     pathname.startsWith('/meet') ||
     pathname.startsWith('/voice') ||
     pathname.startsWith('/screen') ||
+    pathname.startsWith('/tools') ||
     pathname.startsWith('/app/meet') ||
     pathname.startsWith('/app/voice') ||
     pathname.startsWith('/app/screen');
@@ -44,16 +45,14 @@ export function buildCspHeader(nonce: string, hostHeader?: string): string {
   const bareHost = cleanHost.split(':')[0];
   const isDev = process.env.NODE_ENV !== 'production';
 
-  // In Vite dev mode, Vite injects inline <style> tags during module evaluation;
-  // in production builds, CSS is emitted as self-hosted static stylesheets.
-  const styleSrc = isDev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'";
+  const styleSrc = "style-src 'self' 'unsafe-inline'";
   const connectSrc = isDev
     ? `connect-src 'self' ws://${cleanHost} wss://${cleanHost} ws://localhost:* http://localhost:* https://dl.${bareHost}`
     : `connect-src 'self' wss://${cleanHost} https://dl.${bareHost}`;
 
   return [
     "default-src 'none'",
-    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval' https://challenges.cloudflare.com`,
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'`,
     styleSrc,
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob:",
@@ -61,7 +60,6 @@ export function buildCspHeader(nonce: string, hostHeader?: string): string {
     connectSrc,
     `media-src 'self' blob: https://dl.${bareHost}`,
     "worker-src 'self' blob:",
-    'frame-src https://challenges.cloudflare.com',
     "manifest-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'none'",

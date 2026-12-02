@@ -12,7 +12,7 @@
     sectionId="summary"
 />
 
-w8n (say "watermelon") is a suite of fast, ephemeral utility tools operated by {env.COMPANY_NAME} at w8n.pw. share files, drop burn-after-reading notes, open temporary chat rooms, generate disposable mail addresses, or convert media locally in your browser.
+w8n (say "watermelon") is a suite of fast, ephemeral utility tools operated by Phireox Technologies Pvt Ltd at w8n.pw. share files, drop burn-after-reading notes, open temporary chat rooms, generate disposable mail addresses, or convert media locally in your browser.
 
 no accounts, ads, trackers, paywalls, or other nonsense. just a clean web app that works anywhere, whenever you need it.
 </section>
