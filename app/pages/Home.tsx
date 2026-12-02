@@ -1,946 +1,314 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Lock,
-  Share2,
-  ShieldCheck,
-  Search,
-  Check,
-  FileCode,
-  MessageSquare,
-  ChevronDown,
-  Layers,
-  Cpu,
-  Flame,
-  EyeOff,
-  ServerCrash,
-  Zap,
-  Globe,
-} from 'lucide-react';
+import { Plus, Link2, X } from 'lucide-react';
+import { MelonMascot, type MascotEmotion } from '../components/ui/MelonMascot';
 import { W8N_TOOLS } from '../App';
 
-interface WorkflowStep {
-  id: number;
-  stepLabel: string;
-  badge: string;
-  title: string;
-  desc: string;
-  deviceScreen: {
-    headerTitle: string;
-    headerSub: string;
-    metricLabel: string;
-    metricValue: string;
-    codeSnippet: string;
-    statusText: string;
-    bullets: string[];
-  };
-}
+type OmniboxMode = 'auto' | 'note' | 'warp';
 
-const WORKFLOW_STEPS: WorkflowStep[] = [
-  {
-    id: 1,
-    stepLabel: 'Step 1 • Browser Memory Compression',
-    badge: '01',
-    title: 'Pre-Encryption W8NZ Gzip Stream',
-    desc: 'Before encryption begins, w8n runs native CompressionStream("gzip") in your browser memory so text, code, and files shrink before touching the cipher.',
-    deviceScreen: {
-      headerTitle: 'Stage 01 · W8NZ Compressor',
-      headerSub: 'In-Browser RAM Pipeline',
-      metricLabel: 'Typical Text Reduction',
-      metricValue: '70–80% Smaller Payload',
-      codeSnippet: 'W8NZ_MAGIC [0x57, 0x38, 0x4E, 0x5A, 0x01] -> GzipStream',
-      statusText: 'Compressed inside client RAM before encryption',
-      bullets: [
-        'Automatic magic-byte envelope detection',
-        'No server CPU overhead during compression',
-        'Fits bounded micro-VM memory budgets',
-      ],
-    },
-  },
-  {
-    id: 2,
-    stepLabel: 'Step 2 • Client-Side WebCrypto Seal',
-    badge: '02',
-    title: '256-Bit AES-GCM Authenticated Encryption',
-    desc: 'Your browser generates a fresh 256-bit cryptographic key and 96-bit IV via window.crypto.subtle, sealing the compressed bytes into an authenticated ciphertext blob.',
-    deviceScreen: {
-      headerTitle: 'Stage 02 · WebCrypto Seal',
-      headerSub: 'AES-256-GCM Authenticated Cipher',
-      metricLabel: 'Cipher Specification',
-      metricValue: '256-Bit Key + 96-Bit IV',
-      codeSnippet: 'crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, w8nz)',
-      statusText: '128-bit GCM authentication tag verified',
-      bullets: [
-        'CSPRNG key generated locally on device',
-        'Tamper-evident 128-bit authentication tag',
-        'Server receives ciphertext and IV only',
-      ],
-    },
-  },
-  {
-    id: 3,
-    stepLabel: 'Step 3 • URL #Fragment Key Isolation',
-    badge: '03',
-    title: 'Browser-Isolated Fragment Key Link',
-    desc: 'The decryption key is appended after the # hash symbol in your share link. Under RFC 3986, browsers do not send the #fragment in HTTP requests to the server.',
-    deviceScreen: {
-      headerTitle: 'Stage 03 · Fragment Isolation',
-      headerSub: 'RFC 3986 Browser Boundary',
-      metricLabel: 'Key in HTTP Request',
-      metricValue: 'Omitted by Browser (#fragment)',
-      codeSnippet: 'https://w8n.pw/g/N9X2K8#8f9aV2mQpL7xR4wZ...',
-      statusText: 'HTTP request path ends before #fragment',
-      bullets: [
-        'Server stores ciphertext blob and IV only',
-        'Reject-on-key-leak guard blocks accidental key fields',
-        'Recipient browser decrypts locally on open',
-      ],
-    },
-  },
-  {
-    id: 4,
-    stepLabel: 'Step 4 • Atomic Burn & Expiration Reaper',
-    badge: '04',
-    title: 'Burn-on-Read & 96h Maximum TTL',
-    desc: 'When a recipient opens a burn-on-read note or the TTL expires, w8n deletes the database record and overwrites local blob files with 0x00 bytes before unlinking.',
-    deviceScreen: {
-      headerTitle: 'Stage 04 · Expiration Reaper',
-      headerSub: '60-Second Background Sweep',
-      metricLabel: 'Maximum Retention',
-      metricValue: '≤ 96 Hours or Burn-on-Read',
-      codeSnippet: 'DELETE FROM kv_store WHERE namespace = ? AND key = ?',
-      statusText: 'Deleted on read or when TTL expires',
-      bullets: [
-        'Immediate deletion when maxReads is reached',
-        '0x00 byte overwrite before local fs.unlink',
-        'SHA-256 burn token allows manual sender deletion',
-      ],
-    },
-  },
-];
-
-const HOW_IT_WORKS_STAGES = [
-  {
-    stage: 'Stage 1 of 4',
-    num: '1',
-    icon: Layers,
-    title: 'Choose Your Utility',
-    desc: 'Open Ghost Note, Warp Share, Text Drop, Secret Chat, or any of the local browser tools without creating an account.',
-  },
-  {
-    stage: 'Stage 2 of 4',
-    num: '2',
-    icon: Cpu,
-    title: 'Encrypt or Execute Locally',
-    desc: 'Encrypted tools run W8NZ Gzip + WebCrypto AES-256-GCM in your browser before upload; local studio tools never upload at all.',
-  },
-  {
-    stage: 'Stage 3 of 4',
-    num: '3',
-    icon: Share2,
-    title: 'Share Link or 6-Digit Code',
-    desc: 'Send the full #fragment link, scan the local QR code, or enter a 6-digit Warp Share pickup code on another device.',
-  },
-  {
-    stage: 'Stage 4 of 4',
-    num: '4',
-    icon: Flame,
-    title: 'Automatic Expiry & Cleanup',
-    desc: 'Once read or when the expiration timer reaches zero (maximum 96 hours), the stored record is purged automatically.',
-  },
-];
-
-const COMPARISON_ROWS = [
-  {
-    dimension: 'Decryption Key Handling (Encrypted Tools)',
-    legacy: 'Generated or escrowed on backend servers',
-    w8n: 'Generated in browser; kept in URL #fragment or passphrase',
-  },
-  {
-    dimension: 'Account & Signup Requirement',
-    legacy: 'Mandatory signup before accessing basic tools',
-    w8n: 'Immediate access without mandatory registration',
-  },
-  {
-    dimension: 'Per-Tool Encryption Transparency',
-    legacy: 'Blanket marketing claims across all features',
-    w8n: 'Explicit per-tool badges (AES-GCM vs. TLS Plaintext vs. Local)',
-  },
-  {
-    dimension: 'Pre-Encryption Compression',
-    legacy: 'Raw text uploads consume unnecessary bandwidth',
-    w8n: 'In-browser W8NZ Gzip compression before AES-256-GCM',
-  },
-  {
-    dimension: 'Expiration & Storage Cleanup',
-    legacy: 'Indefinite retention by default',
-    w8n: 'Burn-after-read or ≤ 96h TTL with 60-second background reaper',
-  },
-  {
-    dimension: 'Third-Party Browser Scripts',
-    legacy: 'External font CDNs, ad pixels, and analytics trackers',
-    w8n: 'Self-hosted assets with strict per-request CSP nonces',
-  },
-];
-
-const ECOSYSTEM_CARDS = [
-  {
-    icon: Lock,
-    title: 'WebCrypto AES-256-GCM Engine',
-    desc: 'Browser cryptography using native window.crypto.subtle with 256-bit keys, 96-bit IVs, and 128-bit authentication tags.',
-    capability: 'Client-Side Authenticated Encryption',
-  },
-  {
-    icon: Zap,
-    title: 'W8NZ Gzip Stream Pipeline',
-    desc: 'Compresses text and files in browser memory prior to encryption to reduce upload size and storage consumption.',
-    capability: 'Pre-Encryption Stream Compression',
-  },
-  {
-    icon: Flame,
-    title: 'Burn-on-Read & 60s Reaper',
-    desc: 'Deletes single-view items immediately upon retrieval and sweeps expired items every 60 seconds with 0x00 local file overwrite.',
-    capability: 'Bounded Ephemeral Retention',
-  },
-  {
-    icon: EyeOff,
-    title: 'Strict CSP & Minimal Metadata',
-    desc: 'Per-request Content-Security-Policy nonces, zero third-party analytics scripts, and HMAC-bucketed rate limiting.',
-    capability: 'Hardened HTTP Headers',
-  },
-  {
-    icon: ServerCrash,
-    title: 'SSRF & Upload Guardrails',
-    desc: 'Blocks RFC 1918, loopback, and cloud metadata IPs in Trim Link while enforcing strict upload size caps.',
-    capability: 'Origin Network Defense',
-  },
-  {
-    icon: Globe,
-    title: 'Local Browser Studio Tools',
-    desc: 'Key Gen, QR Maker, File Converter, and Portfolio Maker execute locally inside your browser tab.',
-    capability: 'Local In-Memory Execution',
-  },
-];
-
-const FAQ_ITEMS = [
-  {
-    q: 'How does URL #fragment encryption work in Ghost Note, Warp Share, and Text Drop?',
-    a: 'Your browser generates a 256-bit AES-GCM key locally, encrypts your payload, uploads only the ciphertext and IV to the server, and places the key after the # symbol in your share link. Under RFC 3986, browsers do not send the #fragment to the server during HTTP requests.',
-  },
-  {
-    q: 'Why does w8n stand for watermelon?',
-    a: 'Like i18n (internationalization) or k8s (kubernetes), w8n is a numeronym: "w" + 8 intermediate letters ("atermelo") + "n" = watermelon — styled as a clean lowercase technical brand operated by Phireox Technologies Pvt Ltd.',
-  },
-  {
-    q: 'Are all tools on w8n end-to-end encrypted?',
-    a: 'No, and we label every tool accurately. Ghost Note, Warp Share (default mode), Text Drop (encrypted mode), and Secret Chat use client-side encryption. Key Gen, QR Maker, File Converter, and Portfolio Maker run locally in your browser. Burner Mail, Trim Link, Whiteboard, Voice Memo, and Screen Rec use standard TLS in transit and temporary server storage.',
-  },
-  {
-    q: 'How does Burner Mail work?',
-    a: 'Burner Mail provides a disposable inbox viewer and an in-app OTP verification simulator for testing flows, with optional external relay integration when configured. Because standard SMTP email is not end-to-end encrypted, Burner Mail is explicitly badged as "Not E2EE (Plaintext)".',
-  },
-  {
-    q: 'What is the maximum lifetime of any server-stored item on w8n?',
-    a: 'Every server-backed item has a maximum Time-To-Live (TTL) of 96 hours (or immediate deletion on read when burn-after-read is enabled), enforced by a 60-second background reaper.',
-  },
-];
-
+/**
+ * Exact Cobalt +page.svelte + SupportedServices.svelte + Omnibox.svelte
+ */
 export const Home: React.FC = () => {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<string>('All');
-  const [quickCode, setQuickCode] = useState('');
-  const [instantNote, setInstantNote] = useState('');
-  const [activeStepId, setActiveStepId] = useState<number>(1);
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [servicesExpanded, setServicesExpanded] = useState(false);
+  const [mode, setMode] = useState<OmniboxMode>('auto');
+  const [inputValue, setInputValue] = useState('');
+  const [isFocused, setIsFocused] = useState(false);
+  const [buttonState, setButtonState] = useState<'idle' | 'think' | 'done'>('idle');
 
-  const categories = [
-    'All',
-    ...Array.from(new Set(W8N_TOOLS.map((t) => t.category))),
-  ];
+  const trimmed = inputValue.trim();
+  const clearVisible = inputValue.length > 0;
+  const downloadable = trimmed.length > 0;
 
-  const filteredTools = W8N_TOOLS.filter((tool) => {
-    const matchesCategory =
-      activeCategory === 'All' || tool.category === activeCategory;
-    const q = searchQuery.trim().toLowerCase();
-    const matchesQuery =
-      !q ||
-      tool.name.toLowerCase().includes(q) ||
-      tool.desc.toLowerCase().includes(q) ||
-      tool.tagline.toLowerCase().includes(q) ||
-      tool.badge.toLowerCase().includes(q);
-    return matchesCategory && matchesQuery;
-  });
+  const emotion: MascotEmotion =
+    buttonState === 'think'
+      ? 'fast'
+      : downloadable
+        ? 'think'
+        : isFocused
+          ? 'question'
+          : 'smile';
 
-  const activeStep =
-    WORKFLOW_STEPS.find((s) => s.id === activeStepId) || WORKFLOW_STEPS[0];
+  const handleOmniboxSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!downloadable) return;
 
-  const handleQuickReceive = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = quickCode.trim();
-    if (!cleaned) return;
-    navigate(`/files?code=${encodeURIComponent(cleaned)}`);
-  };
+    setButtonState('think');
 
-  const handleQuickGhostDraft = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!instantNote.trim()) {
-      navigate('/notes');
+    // Auto-detect 6-digit Warp Share code, URL to shorten, or Ghost Note draft
+    if (mode === 'warp' || /^[A-Za-z0-9]{6}$/.test(trimmed)) {
+      navigate(`/files?code=${encodeURIComponent(trimmed)}`);
       return;
     }
-    sessionStorage.setItem('w8n_ghost_draft', instantNote);
+
+    if (mode === 'auto' && /^https?:\/\//i.test(trimmed)) {
+      try {
+        sessionStorage.setItem('w8n_link_draft', trimmed);
+      } catch {
+        // ignore storage quota errors
+      }
+      navigate('/links');
+      return;
+    }
+
+    try {
+      sessionStorage.setItem('w8n_ghost_draft', inputValue);
+    } catch {
+      // ignore storage quota errors
+    }
     navigate('/notes');
   };
 
+  const pasteClipboard = async () => {
+    try {
+      if (navigator.clipboard?.readText) {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          setInputValue(text);
+          return;
+        }
+      }
+    } catch {
+      // Fallback sample when clipboard permission is blocked in headless browser
+    }
+    if (!inputValue) {
+      setInputValue('confidential note payload ~ w8n client-side aes-256-gcm');
+    }
+  };
+
+  const placeholderText =
+    mode === 'auto'
+      ? 'paste the link, note, or 6-digit warp code here'
+      : mode === 'note'
+        ? 'type or paste secret note to encrypt with aes-256-gcm'
+        : 'enter 6-digit warp pickup code (e.g. 482910)';
+
   return (
-    <div className="space-y-20 pb-12">
-      {/* =====================================================================
-          SECTION 1: HERO & DIRECT UTILITY LAUNCHER
-      ===================================================================== */}
-      <section className="pt-2 sm:pt-4">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Value Proposition & Primary Actions */}
-          <div className="lg:col-span-6 space-y-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#E54858]/15 border border-[#E54858]/30 text-[#E54858] text-xs font-mono font-semibold uppercase tracking-wider">
-              <ShieldCheck size={13} />
-              <span>w8n • Ephemeral & Local Web Utilities</span>
-            </div>
-
-            <div className="space-y-2">
-              <h1 className="font-display font-bold text-3xl sm:text-5xl tracking-tight leading-[1.08] text-w8n-fg">
-                Practical Privacy Tools.
-                <span className="block text-[#E54858]">Clear Boundaries.</span>
-              </h1>
-              <p className="font-display font-semibold text-base sm:text-lg text-w8n-fg/90 pt-1">
-                Encrypt in your browser, transfer across devices, or run utilities locally.
-              </p>
-            </div>
-
-            <p className="text-sm sm:text-base text-w8n-secondary leading-relaxed max-w-xl">
-              From client-side AES-256-GCM encrypted notes and 6-digit file transfers to passphrase-encrypted chat rooms and local browser utilities —{' '}
-              <strong className="text-w8n-fg font-semibold">w8n</strong> (watermelon), operated by{' '}
-              <strong className="text-w8n-fg font-semibold">Phireox Technologies Pvt Ltd</strong>, provides transparent ephemeral tools with factual security disclosures.
-            </p>
-
-            {/* Quick Tool Links */}
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                to="/notes"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-w8n-surface border border-w8n-border hover:border-[#E54858] text-xs font-semibold text-w8n-fg transition-colors"
-              >
-                <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-                <span>Ghost Note</span>
-                <span className="text-[11px] font-mono text-[#10B981]">AES-256-GCM</span>
-              </Link>
-              <Link
-                to="/files"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-w8n-surface border border-w8n-border hover:border-[#E54858] text-xs font-semibold text-w8n-fg transition-colors"
-              >
-                <span className="w-2 h-2 rounded-full bg-[#E54858]" />
-                <span>Warp Share</span>
-                <span className="text-[11px] font-mono text-[#E54858]">6-Digit Code</span>
-              </Link>
-              <Link
-                to="/chat"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-w8n-surface border border-w8n-border hover:border-[#E54858] text-xs font-semibold text-w8n-fg transition-colors"
-              >
-                <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-                <span>Secret Chat</span>
-                <span className="text-[11px] font-mono text-w8n-muted">PBKDF2</span>
-              </Link>
-              <Link
-                to="/convert"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-w8n-surface border border-w8n-border hover:border-[#E54858] text-xs font-semibold text-w8n-fg transition-colors"
-              >
-                <span className="w-2 h-2 rounded-full bg-amber-400" />
-                <span>Converter</span>
-                <span className="text-[11px] font-mono text-w8n-muted">Local RAM</span>
-              </Link>
-            </div>
-
-            {/* CTAs */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                to="/app"
-                className="h-11 px-5 rounded-xl bg-[#E54858] hover:bg-[#D43848] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-              >
-                <span>Open Tools Hub</span>
-                <ArrowRight size={16} />
-              </Link>
-              <Link
-                to="/notes"
-                className="h-11 px-5 rounded-xl bg-w8n-surface hover:bg-w8n-elevated border border-w8n-borderStrong text-w8n-fg text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-              >
-                <span>New Ghost Note</span>
-                <ArrowUpRight size={15} className="text-[#E54858]" />
-              </Link>
-              <a
-                href="#services"
-                className="h-11 px-4 rounded-xl bg-w8n-elevated hover:bg-w8n-surface border border-w8n-border text-w8n-secondary hover:text-w8n-fg text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-              >
-                <span>Browse All Tools</span>
-              </a>
-            </div>
-
-            {/* Factual Guarantees Strip */}
-            <div className="pt-3 border-t border-w8n-border flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-w8n-secondary">
-              <div className="inline-flex items-center gap-1.5">
-                <Lock size={13} className="text-[#E54858]" />
-                <span>URL #fragment Key Isolation</span>
-              </div>
-              <div className="inline-flex items-center gap-1.5">
-                <ShieldCheck size={13} className="text-[#10B981]" />
-                <span>Explicit Per-Tool Security Badges</span>
-              </div>
-              <div className="inline-flex items-center gap-1.5">
-                <Flame size={13} className="text-[#E54858]" />
-                <span>≤ 96h Expiration Reaper</span>
-              </div>
-            </div>
+    <div id="cobalt-save-container" className="center-column-container">
+      {/* Cobalt SupportedServices.svelte */}
+      <div
+        id="supported-services"
+        className={servicesExpanded ? 'expanded' : ''}
+      >
+        <button
+          id="services-button"
+          type="button"
+          className="button"
+          onClick={() => setServicesExpanded((prev) => !prev)}
+          aria-label="supported services"
+        >
+          <div className="expand-icon">
+            <Plus size={18} />
           </div>
+          <span className="title">supported services</span>
+        </button>
 
-          {/* Right Column: Direct Quick-Action Workspace Card */}
-          <div className="lg:col-span-6">
-            <div className="rounded-2xl bg-w8n-surface border border-w8n-border p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-w8n-border pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-                  <span className="text-xs font-mono font-semibold uppercase tracking-wider text-w8n-fg">
-                    Quick Utility Actions
-                  </span>
-                </div>
-                <Link
-                  to="/security"
-                  className="text-xs font-mono text-[#E54858] hover:underline"
-                >
-                  Encryption Matrix →
-                </Link>
-              </div>
-
-              {/* Quick 6-Digit Warp Code Receiver */}
-              <form
-                onSubmit={handleQuickReceive}
-                className="rounded-xl bg-w8n-canvas border border-w8n-border p-4 space-y-2.5"
-              >
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="quick-warp-code"
-                    className="text-xs font-bold text-w8n-fg flex items-center gap-1.5"
-                  >
-                    <Share2 size={14} className="text-[#E54858]" />
-                    <span>Receive Warp File by 6-Digit Code</span>
-                  </label>
-                  <span className="text-[10px] font-mono text-[#10B981]">
-                    SHA-256 Digest Check
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    id="quick-warp-code"
-                    type="text"
-                    maxLength={12}
-                    value={quickCode}
-                    onChange={(e) => setQuickCode(e.target.value)}
-                    placeholder="Enter 6-digit pickup code..."
-                    className="flex-1 h-10 px-3 rounded-lg bg-w8n-surface border border-w8n-border focus:border-[#E54858] text-xs font-mono text-w8n-fg placeholder:text-w8n-muted focus:outline-none tabular-nums"
-                  />
-                  <button
-                    type="submit"
-                    className="h-10 px-4 rounded-lg bg-[#E54858] hover:bg-[#D43848] text-white text-xs font-semibold transition-colors"
-                  >
-                    Receive
-                  </button>
-                </div>
-              </form>
-
-              {/* Quick Ghost Note Draft */}
-              <form
-                onSubmit={handleQuickGhostDraft}
-                className="rounded-xl bg-w8n-canvas border border-w8n-border p-4 space-y-2.5"
-              >
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="quick-ghost-input"
-                    className="text-xs font-bold text-w8n-fg flex items-center gap-1.5"
-                  >
-                    <Lock size={14} className="text-[#E54858]" />
-                    <span>Stage a Burn-After-Read Ghost Note</span>
-                  </label>
-                  <span className="text-[10px] font-mono text-w8n-muted">
-                    Client-Side AES-256-GCM
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    id="quick-ghost-input"
-                    type="text"
-                    value={instantNote}
-                    onChange={(e) => setInstantNote(e.target.value)}
-                    placeholder="Type or paste text to encrypt in browser..."
-                    className="flex-1 h-10 px-3 rounded-lg bg-w8n-surface border border-w8n-border focus:border-[#E54858] text-xs text-w8n-fg placeholder:text-w8n-muted focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="h-10 px-4 rounded-lg bg-w8n-elevated hover:bg-[#E54858] hover:text-white border border-w8n-borderStrong text-w8n-fg text-xs font-semibold transition-colors shrink-0"
-                  >
-                    Continue
-                  </button>
-                </div>
-              </form>
-
-              {/* 2x2 Core Tool Shortcuts */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-                <Link
-                  to="/notes"
-                  className="rounded-xl bg-w8n-canvas hover:border-[#E54858] border border-w8n-border p-3 transition-colors group"
-                >
-                  <Lock size={15} className="text-[#E54858] mb-1.5" />
-                  <div className="font-display font-bold text-xs text-w8n-fg group-hover:text-[#E54858]">
-                    Ghost Note
-                  </div>
-                  <div className="text-[10px] text-w8n-secondary">
-                    #fragment key
-                  </div>
-                </Link>
-
-                <Link
-                  to="/files"
-                  className="rounded-xl bg-w8n-canvas hover:border-[#E54858] border border-w8n-border p-3 transition-colors group"
-                >
-                  <Share2 size={15} className="text-[#10B981] mb-1.5" />
-                  <div className="font-display font-bold text-xs text-w8n-fg group-hover:text-[#10B981]">
-                    Warp Share
-                  </div>
-                  <div className="text-[10px] text-w8n-secondary">
-                    6-digit pickup
-                  </div>
-                </Link>
-
-                <Link
-                  to="/paste"
-                  className="rounded-xl bg-w8n-canvas hover:border-[#E54858] border border-w8n-border p-3 transition-colors group"
-                >
-                  <FileCode size={15} className="text-[#E54858] mb-1.5" />
-                  <div className="font-display font-bold text-xs text-w8n-fg group-hover:text-[#E54858]">
-                    Text Drop
-                  </div>
-                  <div className="text-[10px] text-w8n-secondary">
-                    Encrypted paste
-                  </div>
-                </Link>
-
-                <Link
-                  to="/chat"
-                  className="rounded-xl bg-w8n-canvas hover:border-[#E54858] border border-w8n-border p-3 transition-colors group"
-                >
-                  <MessageSquare size={15} className="text-amber-400 mb-1.5" />
-                  <div className="font-display font-bold text-xs text-w8n-fg group-hover:text-amber-400">
-                    Secret Chat
-                  </div>
-                  <div className="text-[10px] text-w8n-secondary">
-                    PBKDF2 rooms
-                  </div>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          SECTION 2: UTILITIES DISCOVERY GRID (#services)
-      ===================================================================== */}
-      <section id="services" className="scroll-mt-24 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[#E54858]">
-              Complete Utility Suite
-            </div>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-w8n-fg mt-1">
-              Every Tool & Its Exact Security Mode
-            </h2>
-          </div>
-          <p className="text-xs sm:text-sm text-w8n-secondary max-w-md">
-            Filter by category or search below. Every utility clearly states what runs in your browser and what touches the server.
-          </p>
-        </div>
-
-        {/* Category Filter & Search */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-w8n-surface border border-w8n-border rounded-xl p-2.5">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                  activeCategory === cat
-                    ? 'bg-[#E54858] text-white'
-                    : 'text-w8n-secondary hover:text-w8n-fg hover:bg-w8n-elevated'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative w-full sm:w-64">
-            <Search
-              size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-w8n-muted"
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search tools..."
-              aria-label="Filter utilities"
-              className="w-full h-9 pl-8 pr-3 rounded-lg bg-w8n-canvas border border-w8n-border focus:border-[#E54858] text-xs text-w8n-fg placeholder:text-w8n-muted focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {/* Auto-Scaling Tool Cards Across Mobile / Tablet / Laptop / Desktop / Ultrawide */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-          {filteredTools.map((tool) => (
-            <div
-              key={tool.path}
-              className="w8n-card bg-w8n-surface border border-w8n-border hover:border-[#E54858]/60 rounded-xl p-5 flex flex-col justify-between transition-colors"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#E54858]/15 border border-[#E54858]/25 flex items-center justify-center text-[#E54858]">
-                    <tool.icon size={19} />
-                  </div>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border ${
-                      tool.badge.includes('Not E2EE')
-                        ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                        : tool.isE2EE
-                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                        : 'bg-w8n-elevated text-w8n-secondary border-w8n-border'
-                    }`}
-                  >
-                    {tool.badge}
-                  </span>
-                </div>
-
-                <h3 className="font-display font-bold text-base text-w8n-fg mb-1">
-                  {tool.name}
-                </h3>
-                <div className="text-xs font-semibold text-[#E54858] mb-2">
-                  {tool.tagline}
-                </div>
-                <p className="text-xs text-w8n-secondary leading-relaxed mb-4">
-                  {tool.desc}
-                </p>
-
-                <div className="pt-3 border-t border-w8n-border space-y-1.5 mb-5">
-                  {tool.features.map((feat) => (
-                    <div
-                      key={feat}
-                      className="flex items-start gap-2 text-xs text-w8n-fg/90"
-                    >
-                      <span className="w-4 h-4 rounded-full bg-[#10B981]/15 text-[#10B981] flex items-center justify-center shrink-0 mt-0.5">
-                        <Check size={10} strokeWidth={3} />
-                      </span>
-                      <span>{feat}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
+        <div
+          id="services-popover"
+          className={`popover center ${servicesExpanded ? 'expanded' : ''}`}
+          aria-hidden={!servicesExpanded}
+        >
+          <div id="services-container" tabIndex={-1}>
+            {W8N_TOOLS.map((tool) => (
               <Link
+                key={tool.path}
                 to={tool.path}
-                className="w-full h-10 rounded-xl bg-w8n-elevated hover:bg-[#E54858] text-w8n-fg hover:text-white border border-w8n-borderStrong hover:border-[#E54858] text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                onClick={() => setServicesExpanded(false)}
+                className="service-item"
               >
-                <span>Open {tool.name}</span>
-                <ArrowRight size={13} />
+                {tool.name.toLowerCase()}
               </Link>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* =====================================================================
-          SECTION 3: 4-STEP CLIENT-SIDE ENCRYPTION PIPELINE (#workflow)
-      ===================================================================== */}
-      <section id="workflow" className="scroll-mt-24 space-y-8">
-        <div className="max-w-2xl space-y-2">
-          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[#E54858]">
-            Cryptographic Data Flow
-          </div>
-          <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-w8n-fg">
-            How Browser-Encrypted Tools Process Data
-          </h2>
-          <p className="text-xs sm:text-sm text-w8n-secondary">
-            Step-by-step lifecycle for Ghost Note, encrypted Warp Share, and encrypted Text Drop payloads.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-6 flex flex-col justify-between gap-3">
-            {WORKFLOW_STEPS.map((step) => {
-              const isSelected = step.id === activeStep.id;
-              return (
-                <button
-                  key={step.id}
-                  type="button"
-                  onClick={() => setActiveStepId(step.id)}
-                  className={`text-left rounded-xl p-4 border transition-colors ${
-                    isSelected
-                      ? 'bg-w8n-surface border-[#E54858]'
-                      : 'bg-w8n-surface/60 border-w8n-border hover:border-w8n-borderStrong'
-                  }`}
-                >
-                  <div className="flex items-start gap-3.5">
-                    <div
-                      className={`w-9 h-9 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 ${
-                        isSelected
-                          ? 'bg-[#E54858] text-white'
-                          : 'bg-w8n-elevated text-w8n-secondary'
-                      }`}
-                    >
-                      {step.badge}
-                    </div>
-                    <div className="space-y-1">
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-[#E54858]">
-                        {step.stepLabel}
-                      </div>
-                      <h3 className="font-display font-bold text-sm sm:text-base text-w8n-fg">
-                        {step.title}
-                      </h3>
-                      <p className="text-xs text-w8n-secondary leading-relaxed">
-                        {step.desc}
-                      </p>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="h-full rounded-2xl bg-w8n-surface border border-w8n-border p-6 flex flex-col justify-between space-y-5">
-              <div className="flex items-center justify-between border-b border-w8n-border pb-4">
-                <div>
-                  <span className="text-xs font-mono text-[#10B981]">
-                    Step {activeStep.id} of 4 • Browser Pipeline Inspection
-                  </span>
-                  <h3 className="font-display font-bold text-lg text-w8n-fg mt-0.5">
-                    {activeStep.deviceScreen.headerTitle}
-                  </h3>
-                  <p className="text-xs text-w8n-secondary">
-                    {activeStep.deviceScreen.headerSub}
-                  </p>
-                </div>
-                <span className="px-2.5 py-1 rounded-md bg-w8n-elevated border border-w8n-border text-xs font-mono text-w8n-fg">
-                  Stage 0{activeStep.id}
-                </span>
-              </div>
-
-              <div className="rounded-xl bg-w8n-canvas border border-w8n-border p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-w8n-secondary">
-                    {activeStep.deviceScreen.metricLabel}
-                  </span>
-                  <span className="text-xs font-mono font-bold text-[#10B981]">
-                    {activeStep.deviceScreen.metricValue}
-                  </span>
-                </div>
-                <div className="rounded-lg bg-w8n-surface border border-w8n-border p-3 font-mono text-xs text-w8n-fg overflow-x-auto">
-                  {activeStep.deviceScreen.codeSnippet}
-                </div>
-                <div className="space-y-1.5 pt-1">
-                  {activeStep.deviceScreen.bullets.map((b) => (
-                    <div
-                      key={b}
-                      className="flex items-center gap-2 text-xs text-w8n-secondary"
-                    >
-                      <Check size={12} className="text-[#10B981] shrink-0" />
-                      <span>{b}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-xs font-mono text-w8n-muted pt-2 border-t border-w8n-border">
-                <span>{activeStep.deviceScreen.statusText}</span>
-                <Link to="/more" className="text-[#E54858] hover:underline">
-                  Run Live Self-Test →
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          SECTION 4: 4-STAGE WORKFLOW SUMMARY (#how-it-works)
-      ===================================================================== */}
-      <section id="how-it-works" className="scroll-mt-24 space-y-6">
-        <div>
-          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[#E54858]">
-            Workflow Summary
-          </div>
-          <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-w8n-fg mt-1">
-            Four Steps From Creation to Expiration
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {HOW_IT_WORKS_STAGES.map((item) => (
-            <div
-              key={item.num}
-              className="rounded-xl bg-w8n-surface border border-w8n-border p-5 space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-md bg-w8n-elevated border border-w8n-border text-[11px] font-mono text-w8n-secondary">
-                  {item.stage}
-                </span>
-                <div className="w-8 h-8 rounded-lg bg-[#E54858]/15 text-[#E54858] flex items-center justify-center">
-                  <item.icon size={16} />
-                </div>
-              </div>
-              <h3 className="font-display font-bold text-base text-w8n-fg">
-                {item.title}
-              </h3>
-              <p className="text-xs text-w8n-secondary leading-relaxed">
-                {item.desc}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* =====================================================================
-          SECTION 5: ARCHITECTURE COMPARISON TABLE (#why-w8n)
-      ===================================================================== */}
-      <section id="why-w8n" className="scroll-mt-24 space-y-6">
-        <div>
-          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[#E54858]">
-            Architectural Comparison
-          </div>
-          <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-w8n-fg mt-1">
-            How w8n Differs From Conventional Utility Sites
-          </h2>
-        </div>
-
-        <div className="rounded-2xl bg-w8n-surface border border-w8n-border overflow-hidden">
-          <div className="grid grid-cols-1 md:grid-cols-12 bg-w8n-elevated border-b border-w8n-border px-5 py-3.5 text-xs font-mono font-semibold text-w8n-secondary">
-            <div className="md:col-span-4">Design Dimension</div>
-            <div className="md:col-span-4">Conventional Utility Sites</div>
-            <div className="md:col-span-4 text-w8n-fg">w8n Architecture</div>
-          </div>
-
-          <div className="divide-y divide-w8n-border">
-            {COMPARISON_ROWS.map((row) => (
-              <div
-                key={row.dimension}
-                className="grid grid-cols-1 md:grid-cols-12 px-5 py-3.5 gap-2 md:gap-4 items-center text-xs"
-              >
-                <div className="md:col-span-4 font-semibold text-w8n-fg">
-                  {row.dimension}
-                </div>
-                <div className="md:col-span-4 text-w8n-secondary">
-                  {row.legacy}
-                </div>
-                <div className="md:col-span-4 text-w8n-fg font-medium flex items-center gap-2">
-                  <Check size={13} className="text-[#10B981] shrink-0" />
-                  <span>{row.w8n}</span>
-                </div>
-              </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          SECTION 6: TECHNICAL CAPABILITIES (#ecosystem)
-      ===================================================================== */}
-      <section id="ecosystem" className="scroll-mt-24 space-y-6">
-        <div>
-          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[#E54858]">
-            Core Engineering Controls
+          <div id="services-disclaimer" className="subtext">
+            client-side aes-256-gcm encryption &amp; local browser tools by Phireox Technologies Pvt Ltd.
           </div>
-          <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-w8n-fg mt-1">
-            Built for Verifiable Privacy & Low Resource Overhead
-          </h2>
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {ECOSYSTEM_CARDS.map((card) => (
-            <div
-              key={card.title}
-              className="rounded-xl bg-w8n-surface border border-w8n-border p-5 flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-[#E54858]/15 border border-[#E54858]/25 flex items-center justify-center text-[#E54858]">
-                  <card.icon size={19} />
-                </div>
-                <h3 className="font-display font-bold text-base text-w8n-fg">
-                  {card.title}
-                </h3>
-                <p className="text-xs text-w8n-secondary leading-relaxed">
-                  {card.desc}
-                </p>
-              </div>
-              <div className="pt-3 border-t border-w8n-border text-[11px] font-mono text-[#10B981]">
-                {card.capability}
-              </div>
+      {/* Cobalt #cobalt-save Center Stage */}
+      <main id="cobalt-save" tabIndex={-1} data-first-focus>
+        <MelonMascot emotion={emotion} />
+
+        {/* Cobalt Omnibox.svelte */}
+        <div id="omnibox">
+          <div
+            id="input-container"
+            className={`${isFocused ? 'focused' : ''} ${
+              clearVisible ? 'clear-visible' : ''
+            } ${downloadable ? 'downloadable' : ''}`}
+          >
+            <div id="input-icons">
+              <Link2 size={18} />
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* =====================================================================
-          SECTION 7: FAQ (#faq)
-      ===================================================================== */}
-      <section id="faq" className="scroll-mt-24 max-w-3xl mx-auto space-y-6">
-        <div className="text-center space-y-2">
-          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[#E54858]">
-            Frequently Asked Questions
+            <input
+              id="link-area"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onFocus={() => setIsFocused(true)}
+              onBlur={() => setIsFocused(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleOmniboxSubmit();
+              }}
+              placeholder={placeholderText}
+              spellCheck={false}
+              autoComplete="off"
+              autoCapitalize="off"
+              maxLength={512}
+              aria-label={placeholderText}
+              data-testid="home-omnibox-input"
+            />
+
+            <button
+              id="clear-button"
+              type="button"
+              className="button"
+              onClick={() => setInputValue('')}
+              aria-label="clear input"
+            >
+              <X size={15} />
+            </button>
+
+            <button
+              id="download-button"
+              type="button"
+              onClick={() => handleOmniboxSubmit()}
+              aria-label="execute action"
+              data-testid="home-omnibox-submit"
+            >
+              <span id="download-state">
+                {buttonState === 'think' ? '...' : '>>'}
+              </span>
+            </button>
           </div>
-          <h2 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-w8n-fg">
-            Encryption, Retention & Data Flows
-          </h2>
-        </div>
 
-        <div className="space-y-2.5">
-          {FAQ_ITEMS.map((item, idx) => {
-            const isOpen = openFaqIdx === idx;
-            return (
-              <div
-                key={item.q}
-                className="rounded-xl bg-w8n-surface border border-w8n-border overflow-hidden"
-              >
+          <div id="action-container">
+            <div className="switcher-parent">
+              <div className="switcher" role="listbox">
                 <button
                   type="button"
-                  onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                  className="w-full px-5 py-4 text-left flex items-center justify-between gap-4"
+                  className={`button ${mode === 'auto' ? 'active' : ''}`}
+                  aria-pressed={mode === 'auto'}
+                  onClick={() => setMode('auto')}
                 >
-                  <span className="font-display font-bold text-sm text-w8n-fg">
-                    {item.q}
-                  </span>
-                  <ChevronDown
-                    size={16}
-                    className={`text-w8n-secondary shrink-0 transition-transform ${
-                      isOpen ? 'rotate-180 text-[#E54858]' : ''
-                    }`}
-                  />
+                  {/* Cobalt multi-star auto icon */}
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 32 32"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M19 2C18.3081 2 17.7113 2.48731 17.5712 3.1651L16.4326 8.67258C16.2903 9.36058 15.7529 9.89801 15.0649 10.0402L9.55742 11.1788C8.87963 11.319 8.39232 11.9158 8.39232 12.6077C8.39232 13.2996 8.87963 13.8964 9.55742 14.0365L15.0649 15.1751C15.7529 15.3174 16.2903 15.8548 16.4326 16.5428L17.5712 22.0503C17.7113 22.7281 18.3081 23.2154 19 23.2154C19.6919 23.2154 20.2887 22.7281 20.4288 22.0503L21.5674 16.5428C21.7097 15.8548 22.2471 15.3174 22.9351 15.1751L28.4426 14.0365C29.1204 13.8964 29.6077 13.2996 29.6077 12.6077C29.6077 11.9158 29.1204 11.319 28.4426 11.1788L22.9351 10.0402C22.2471 9.89801 21.7097 9.36058 21.5674 8.67258L20.4288 3.1651C20.2887 2.48731 19.6919 2 19 2Z"
+                      fill="#F19A38"
+                    />
+                    <path
+                      d="M8.5 19C8.01568 19 7.59792 19.3411 7.49986 19.8156L6.89029 22.7642C6.79073 23.2458 6.41455 23.622 5.93294 23.7215L2.98437 24.3311C2.50992 24.4292 2.1688 24.847 2.1688 25.3313C2.1688 25.8156 2.50992 26.2334 2.98437 26.3314L5.93294 26.941C6.41455 27.0406 6.79073 27.4167 6.89029 27.8983L7.49986 30.8469C7.59792 31.3214 8.01568 31.6625 8.5 31.6625C8.98432 31.6625 9.40208 31.3214 9.50014 30.8469L10.1097 27.8983C10.2093 27.4167 10.5855 27.0406 11.0671 26.941L14.0156 26.3314C14.4901 26.2334 14.8312 25.8156 14.8312 25.3313C14.8312 24.847 14.4901 24.4292 14.0156 24.3311L11.0671 23.7215C10.5855 23.622 10.2093 23.2458 10.1097 22.7642L9.50014 19.8156C9.40208 19.3411 8.98432 19 8.5 19Z"
+                      fill="#F9C23C"
+                    />
+                  </svg>
+                  auto
                 </button>
-                {isOpen && (
-                  <div className="px-5 pb-4 text-xs sm:text-sm text-w8n-secondary leading-relaxed border-t border-w8n-border pt-3">
-                    {item.a}
-                  </div>
-                )}
+
+                <button
+                  type="button"
+                  className={`button ${mode === 'note' ? 'active' : ''}`}
+                  aria-pressed={mode === 'note'}
+                  onClick={() => setMode('note')}
+                >
+                  {/* Cobalt purple Music.svelte icon style */}
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 32 32"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M14.3599 3.00421L8.21995 3.80421C7.89995 3.84421 7.65995 4.12421 7.65995 4.44421V12.0642C7.08995 11.8642 6.45995 11.7842 5.79995 11.8542C3.74995 12.0742 2.12995 13.7742 1.99995 15.8342C1.83995 18.3242 3.80995 20.3842 6.26995 20.3842C8.62995 20.3842 10.5499 18.4742 10.5499 16.1042V8.00421C10.5399 7.72421 10.7499 7.48421 11.0299 7.44421L14.4899 6.99421C14.7499 6.96421 14.9499 6.73421 14.9499 6.46421V3.53421C14.9599 3.21421 14.6799 2.96421 14.3599 3.00421Z"
+                      fill="#7941A5"
+                    />
+                    <path
+                      d="M29.4 5.37423L23.26 6.17423C22.94 6.21423 22.7 6.48423 22.7 6.80423V16.8142C22.13 16.6142 21.5 16.5342 20.84 16.6042C18.79 16.8242 17.17 18.5242 17.04 20.5842C16.88 23.0742 18.85 25.1342 21.31 25.1342C23.67 25.1342 25.59 23.2242 25.59 20.8542V10.3742C25.58 10.0942 25.79 9.85423 26.07 9.81423L29.53 9.36423C29.8 9.32423 30 9.10424 30 8.83424V5.89423C30 5.57423 29.72 5.33423 29.4 5.37423Z"
+                      fill="#7941A5"
+                    />
+                  </svg>
+                  ghost note
+                </button>
+
+                <button
+                  type="button"
+                  className={`button ${mode === 'warp' ? 'active' : ''}`}
+                  aria-pressed={mode === 'warp'}
+                  onClick={() => setMode('warp')}
+                >
+                  {/* Cobalt Mute.svelte icon style */}
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 32 32"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M7.80282 23H12.0122L13.0122 16L12.0122 9H7.80282C6.80707 9 6 9.84705 6 10.8921V21.1079C6 22.153 6.80707 23 7.80282 23Z"
+                      fill="#8C8C8C"
+                    />
+                    <path
+                      d="M20.6106 26.8309L11.9976 23.0011L11.9976 9.01942L20.0474 5.23153C21.1704 4.70349 23.0356 5.2552 23.0356 6.49651V25.3045C23.0356 26.5512 21.7343 27.3705 20.6106 26.8309Z"
+                      fill="#C8C8C8"
+                    />
+                  </svg>
+                  warp code
+                </button>
               </div>
-            );
-          })}
+            </div>
+
+            <button
+              id="button-paste"
+              type="button"
+              className="button"
+              onClick={pasteClipboard}
+            >
+              {/* Cobalt Clipboard.svelte SVG */}
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 32 32"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M25.5 2H6.5C5.67157 2 5 2.67157 5 3.5V27.5C5 28.3284 5.67157 29 6.5 29H16.4244C16.795 29 17.1524 28.8628 17.4278 28.6149L26.5034 20.4469C26.8195 20.1624 27 19.7572 27 19.332V3.5C27 2.67157 26.3284 2 25.5 2Z"
+                  fill="#DA882F"
+                />
+                <rect x="7" y="4" width="18" height="23" rx="1" fill="#F5F5F5" />
+                <path
+                  d="M18 3C18 1.89543 17.1046 1 16 1C14.8954 1 14 1.89543 14 3H13C11.8954 3 11 3.89543 11 5V6.5C11 6.77614 11.2239 7 11.5 7H20.5C20.7761 7 21 6.77614 21 6.5V5C21 3.89543 20.1046 3 19 3H18Z"
+                  fill="#8F8F8F"
+                />
+                <path
+                  d="M28 11C28.5523 11 29 11.4477 29 12V26L28.5 26.5L24 31H14C13.4477 31 13 30.5523 13 30V12C13 11.4477 13.4477 11 14 11H28Z"
+                  fill="#D9D9D9"
+                />
+              </svg>
+              <span id="paste-desktop-text">paste</span>
+              <span id="paste-mobile-text">paste from clipboard</span>
+            </button>
+          </div>
         </div>
-      </section>
+      </main>
+
+      {/* Cobalt #terms-note */}
+      <div id="terms-note">
+        by continuing, you agree to <Link to="/terms">terms</Link> and{' '}
+        <Link to="/privacy">privacy</Link> · Phireox Technologies Pvt Ltd
+      </div>
     </div>
   );
 };
+
+export default Home;

@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   FileSpreadsheet,
-  Upload,
   Download,
   FileText,
   CheckCircle2,
   RotateCcw,
+  Upload,
 } from 'lucide-react';
-import { Button } from '../ui/Button';
+import { MelonMascot } from '../ui/MelonMascot';
 import { useToast } from '../../context/ToastContext';
 import {
   imageToPdf,
@@ -28,17 +28,21 @@ type ConversionMode =
   | 'img-to-png';
 
 const MODES: { id: ConversionMode; label: string; accept: string }[] = [
-  { id: 'json-to-csv', label: 'JSON → CSV', accept: '.json,application/json' },
-  { id: 'csv-to-json', label: 'CSV → JSON', accept: '.csv,text/csv' },
-  { id: 'text-to-pdf', label: 'Text / Markdown → PDF', accept: '.txt,.md,text/plain' },
-  { id: 'img-to-pdf', label: 'Image → PDF', accept: 'image/*' },
-  { id: 'pdf-to-img', label: 'PDF → PNG Image', accept: '.pdf,application/pdf' },
-  { id: 'img-to-webp', label: 'Image → WebP', accept: 'image/*' },
-  { id: 'img-to-png', label: 'Image → PNG', accept: 'image/*' },
+  { id: 'json-to-csv', label: 'json → csv', accept: '.json,application/json' },
+  { id: 'csv-to-json', label: 'csv → json', accept: '.csv,text/csv' },
+  { id: 'text-to-pdf', label: 'text → pdf', accept: '.txt,.md,text/plain' },
+  { id: 'img-to-pdf', label: 'image → pdf', accept: 'image/*' },
+  { id: 'pdf-to-img', label: 'pdf → png', accept: '.pdf,application/pdf' },
+  { id: 'img-to-webp', label: 'image → webp', accept: 'image/*' },
+  { id: 'img-to-png', label: 'image → png', accept: 'image/*' },
 ];
 
+/**
+ * Exact Cobalt remux/+page.svelte + FileReceiver.svelte
+ */
 export const FileConverter: React.FC = () => {
   const { showToast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mode, setMode] = useState<ConversionMode>('json-to-csv');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isConverting, setIsConverting] = useState(false);
@@ -122,8 +126,9 @@ export const FileConverter: React.FC = () => {
       setOutputUrl(url);
       setOutputName(`${base}-w8n.${ext}`);
       showToast(`Converted locally to .${ext}`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Conversion failed: check file format', 'error');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Conversion failed';
+      showToast(msg, 'error');
     } finally {
       setIsConverting(false);
     }
@@ -132,153 +137,131 @@ export const FileConverter: React.FC = () => {
   const activeConfig = MODES.find((m) => m.id === mode) || MODES[0];
 
   return (
-    <div className="space-y-6">
-      <div className="border-b border-w8n-border pb-4 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-xs font-mono text-w8n-secondary mb-1.5 flex items-center gap-2">
-            <span className="text-[#10B981] font-semibold">100% In-Browser RAM Execution</span>
-            <span>·</span>
-            <span>Zero Server Upload</span>
-            <span>·</span>
-            <span>7 Conversion Pipelines</span>
+    <div className="flex flex-col items-center gap-4">
+      {/* Cobalt FileReceiver.svelte */}
+      <div className="open-file-container">
+        <MelonMascot emotion={selectedFile ? 'fast' : 'question'} />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={activeConfig.accept}
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) {
+              setSelectedFile(f);
+              setOutputUrl(null);
+              setPreviewText('');
+            }
+          }}
+        />
+        <button
+          type="button"
+          className="button open-file-button"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <div className="dashed-stroke">
+            <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+              <rect width="100%" height="100%" fill="none" rx="24" ry="24" />
+            </svg>
           </div>
-          <h1 className="text-2xl font-display font-bold text-w8n-fg">
-            File Converter
-          </h1>
-          <p className="text-xs sm:text-sm text-w8n-secondary mt-1">
-            Transform documents, structured datasets, and images locally inside your browser tab without uploading bytes to any server.
-          </p>
-        </div>
+          <div className="open-file-icon">
+            <Upload size={28} />
+          </div>
+          <div className="open-file-text">
+            <div className="open-title">
+              {selectedFile ? selectedFile.name : 'choose a file or drag it here'}
+            </div>
+            <div className="subtext accept-list">
+              {selectedFile
+                ? `${(selectedFile.size / 1024).toFixed(2)} kb · ${activeConfig.label}`
+                : `supported formats: ${activeConfig.accept}`}
+            </div>
+          </div>
+        </button>
+      </div>
 
-        <Button
-          variant="secondary"
-          size="sm"
+      {/* Mode Switcher */}
+      <div className="flex flex-wrap justify-center gap-1.5">
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => {
+              setMode(m.id);
+              setSelectedFile(null);
+              setOutputUrl(null);
+              setPreviewText('');
+            }}
+            className={`button ${mode === m.id ? 'active' : ''}`}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <button
+          type="button"
+          className="button"
           onClick={loadSampleFile}
           data-testid="load-sample-converter-btn"
         >
-          <FileText size={14} className="text-[#10B981]" />
-          <span>Load Sample File</span>
-        </Button>
-      </div>
+          <FileText size={15} />
+          <span>load sample file</span>
+        </button>
 
-      <div className="bg-w8n-canvas border border-w8n-border rounded-3xl p-6 space-y-5">
-        {/* Mode Picker */}
-        <div>
-          <label className="block text-xs font-medium text-w8n-secondary mb-2">
-            Conversion Pipeline
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => {
-                  setMode(m.id);
-                  setSelectedFile(null);
-                  setOutputUrl(null);
-                  setPreviewText('');
-                }}
-                className={`px-3 py-1.5 rounded-2xl text-xs font-medium border transition-colors ${
-                  mode === m.id
-                    ? 'bg-[#FF3D5A]/15 border-[#FF3D5A] text-[#FF3D5A]'
-                    : 'bg-w8n-canvas border-w8n-border text-w8n-secondary hover:text-w8n-fg'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* File Dropzone */}
-        <label className="block border-2 border-dashed border-w8n-borderStrong hover:border-[#FF3D5A] rounded-2xl p-8 text-center cursor-pointer transition-colors bg-w8n-canvas/50">
-          <input
-            type="file"
-            accept={activeConfig.accept}
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) {
-                setSelectedFile(f);
-                setOutputUrl(null);
-                setPreviewText('');
-              }
-            }}
-          />
-          <div className="w-10 h-10 rounded-2xl bg-w8n-elevated border border-w8n-border flex items-center justify-center text-[#FF3D5A] mx-auto mb-3">
-            <Upload size={18} />
-          </div>
-          {selectedFile ? (
-            <div className="space-y-1">
-              <div className="text-sm font-semibold text-w8n-fg">
-                {selectedFile.name}
-              </div>
-              <div className="text-xs font-mono text-[#10B981]">
-                {(selectedFile.size / 1024).toFixed(2)} KB · Ready for{' '}
-                {activeConfig.label}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              <div className="text-sm font-semibold text-w8n-fg">
-                Select source file for {activeConfig.label}
-              </div>
-              <div className="text-xs font-mono text-w8n-muted">
-                Accepts: {activeConfig.accept}
-              </div>
-            </div>
-          )}
-        </label>
-
-        <div className="flex items-center justify-between pt-2">
-          <Button
-            variant="ghost"
-            size="sm"
+        {selectedFile && (
+          <button
+            type="button"
+            className="button"
             onClick={() => {
               setSelectedFile(null);
               setOutputUrl(null);
               setPreviewText('');
             }}
           >
-            <RotateCcw size={14} /> Reset
-          </Button>
-          <Button
-            variant="primary"
-            disabled={!selectedFile}
-            isLoading={isConverting}
-            onClick={handleConvert}
-            data-testid="run-conversion-btn"
-          >
-            <FileSpreadsheet size={15} />
-            <span>Convert Locally</span>
-          </Button>
-        </div>
-
-        {outputUrl && (
-          <div className="p-4 rounded-2xl bg-w8n-canvas border border-[#10B981]/40 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs font-mono text-[#10B981]">
-                <CheckCircle2 size={16} />
-                <span>Output Ready: {outputName}</span>
-              </div>
-              <a
-                href={outputUrl}
-                download={outputName}
-                data-testid="converted-download-link"
-                className="h-9 px-4 rounded-2xl bg-[#FF3D5A] hover:bg-[#FB7185] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-              >
-                <Download size={14} /> Download {outputName}
-              </a>
-            </div>
-
-            {previewText && (
-              <pre className="p-3 rounded-2xl bg-w8n-surface border border-w8n-border font-mono text-xs text-w8n-fg overflow-x-auto max-h-48">
-                {previewText}
-              </pre>
-            )}
-          </div>
+            <RotateCcw size={15} />
+            <span>reset</span>
+          </button>
         )}
+
+        <button
+          type="button"
+          className="button active"
+          disabled={!selectedFile || isConverting}
+          onClick={handleConvert}
+          data-testid="run-conversion-btn"
+        >
+          <FileSpreadsheet size={15} />
+          <span>{isConverting ? 'remuxing...' : 'convert locally'}</span>
+        </button>
       </div>
+
+      {outputUrl && (
+        <div className="w-full p-4 rounded-[18px] bg-[var(--button)] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-[13px] text-[var(--green)]">
+              <CheckCircle2 size={16} />
+              <span>output ready: {outputName}</span>
+            </div>
+            <a
+              href={outputUrl}
+              download={outputName}
+              data-testid="converted-download-link"
+              className="button active"
+            >
+              <Download size={14} /> download {outputName}
+            </a>
+          </div>
+
+          {previewText && (
+            <pre className="p-3 rounded-[11px] bg-[var(--primary)] text-[12px] text-[var(--secondary)] overflow-x-auto max-h-44">
+              {previewText}
+            </pre>
+          )}
+        </div>
+      )}
     </div>
   );
 };

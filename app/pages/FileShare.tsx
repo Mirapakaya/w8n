@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
   Upload,
@@ -12,7 +12,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import QRCode from 'qrcode';
-import { Button } from '../components/ui/Button';
+import { MelonMascot } from '../components/ui/MelonMascot';
 import { useToast } from '../context/ToastContext';
 import {
   generateAesGcmKey,
@@ -37,10 +37,10 @@ export const FileShare: React.FC = () => {
   const { code: routeCode } = useParams<{ code: string }>();
   const [searchParams] = useSearchParams();
   const { showToast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [activeTab, setActiveTab] = useState<'send' | 'receive'>('send');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  // Client-side AES-256-GCM encryption enabled by default
   const [enableE2ee, setEnableE2ee] = useState<boolean>(true);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<{
@@ -57,7 +57,6 @@ export const FileShare: React.FC = () => {
     qrDataUrl: string;
   } | null>(null);
 
-  // Receive state
   const [lookupCode, setLookupCode] = useState('');
   const [lookupKey, setLookupKey] = useState('');
   const [remoteInfo, setRemoteInfo] = useState<ShareInfo | null>(null);
@@ -146,7 +145,7 @@ export const FileShare: React.FC = () => {
       const qrDataUrl = await QRCode.toDataURL(shareUrl, {
         width: 200,
         margin: 1,
-        color: { dark: '#F3F5F8', light: '#12151C' },
+        color: { dark: '#e1e1e1', light: '#131313' },
       });
 
       setUploadResult({
@@ -162,12 +161,7 @@ export const FileShare: React.FC = () => {
         encrypted: enableE2ee,
         qrDataUrl,
       });
-      showToast(
-        compressed
-          ? `Warp code ${data.code} ready (Pre-E2EE Gzip saved ${savedPercent}%)`
-          : `Warp Share code ${data.code} ready`,
-        'success'
-      );
+      showToast(`Warp code ${data.code} ready`, 'success');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'File upload failed';
       showToast(msg, 'error');
@@ -231,177 +225,80 @@ export const FileShare: React.FC = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const activeStepNum = uploadResult ? 3 : selectedFile ? 2 : 1;
-
   return (
-    <div className="space-y-6">
-      {/* Top Bar: Segmented Pill Tab Switcher + 3-Step Circular Stepper */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="inline-flex rounded-full bg-w8n-canvas border border-w8n-border p-1 self-start">
+    <div className="flex flex-col items-center gap-4">
+      <div className="switcher-parent">
+        <div className="switcher" role="listbox">
           <button
             type="button"
             onClick={() => setActiveTab('send')}
-            className={`px-5 py-2 rounded-full text-xs font-extrabold transition-all ${
-              activeTab === 'send'
-                ? 'bg-[#FF3D5A] text-white shadow-sm'
-                : 'text-w8n-secondary hover:text-w8n-fg'
-            }`}
+            className={`button ${activeTab === 'send' ? 'active' : ''}`}
           >
-            Send File
+            send file
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('receive')}
-            className={`px-5 py-2 rounded-full text-xs font-extrabold transition-all ${
-              activeTab === 'receive'
-                ? 'bg-[#FF3D5A] text-white shadow-sm'
-                : 'text-w8n-secondary hover:text-w8n-fg'
-            }`}
+            className={`button ${activeTab === 'receive' ? 'active' : ''}`}
           >
-            Receive by 6-Digit Code
+            receive by 6-digit code
           </button>
         </div>
-
-        {activeTab === 'send' && (
-          <div className="rounded-full bg-w8n-canvas border border-w8n-border px-4 py-2 flex items-center gap-3">
-            {[
-              { num: 1, label: 'Select File' },
-              { num: 2, label: 'W8NZ + E2EE' },
-              { num: 3, label: '6-Digit Code' },
-            ].map((step, idx) => {
-              const isDone = activeStepNum >= step.num;
-              return (
-                <React.Fragment key={step.num}>
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center ${
-                        isDone
-                          ? 'bg-[#FF3D5A] text-white'
-                          : 'bg-w8n-surface border border-w8n-border text-w8n-muted'
-                      }`}
-                    >
-                      {step.num}
-                    </span>
-                    <span
-                      className={`text-xs font-bold ${
-                        isDone ? 'text-w8n-fg' : 'text-w8n-muted'
-                      }`}
-                    >
-                      {step.label}
-                    </span>
-                  </div>
-                  {idx < 2 && (
-                    <span className="w-4 h-0.5 bg-w8n-border rounded-full" />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {activeTab === 'send' ? (
         uploadResult ? (
-          <div className="bg-w8n-canvas border border-w8n-borderStrong rounded-3xl p-6 space-y-5">
+          <div className="w-full p-5 rounded-[18px] bg-[var(--button)] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-w8n-secondary">
-                  6-Digit Warp Pickup Code
+                <div className="text-[12px] text-[var(--gray)]">
+                  6-digit warp pickup code
                 </div>
                 <div
                   data-testid="warp-share-code"
-                  className="text-3xl sm:text-4xl font-mono font-black text-[#FF3D5A] tracking-wider tabular-nums mt-0.5"
+                  className="text-3xl font-medium text-[var(--secondary)] tracking-wider tabular-nums"
                 >
                   {uploadResult.code}
                 </div>
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
+              <button
+                type="button"
+                className="button elevated"
                 onClick={() => {
                   setUploadResult(null);
                   setSelectedFile(null);
                 }}
               >
-                <RotateCcw size={14} /> Send Another File
-              </Button>
+                <RotateCcw size={14} /> send another
+              </button>
             </div>
 
-            <div className="p-4 rounded-2xl bg-w8n-surface border border-w8n-border space-y-2 text-xs font-mono">
-              <div className="flex justify-between">
-                <span className="text-w8n-muted">File:</span>
-                <span className="text-w8n-fg font-bold truncate max-w-xs">
-                  {uploadResult.fileName} ({formatBytes(uploadResult.size)})
-                </span>
-              </div>
-              {uploadResult.compressed && (
-                <div className="flex justify-between">
-                  <span className="text-w8n-muted">Pre-E2EE Compression:</span>
-                  <span className="text-[#10B981] font-bold">
-                    Saved {uploadResult.savedPercent}% ({formatBytes(uploadResult.uploadedBytes)} stored)
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between">
-                <span className="text-w8n-muted">SHA-256:</span>
-                <span className="text-[#10B981] truncate max-w-xs">
-                  {uploadResult.sha256.slice(0, 24)}...
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-w8n-muted">Encryption:</span>
-                <span className="text-w8n-fg">
-                  {uploadResult.encrypted
-                    ? 'Client Gzip + AES-256-GCM (#fragment key)'
-                    : 'Standard TLS + Server Store'}
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-w8n-secondary mb-1.5">
-                First-Party Share Link
-              </label>
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <input
-                  type="text"
-                  readOnly
-                  value={uploadResult.shareUrl}
-                  onClick={(e) => e.currentTarget.select()}
-                  className="flex-1 h-11 px-4 rounded-2xl bg-w8n-surface border border-w8n-borderStrong font-mono text-xs text-w8n-fg focus:outline-none"
-                />
-                <Button
-                  variant="primary"
-                  onClick={() => copyValue(uploadResult.shareUrl)}
-                >
-                  {copied ? <Check size={15} /> : <Copy size={15} />}
-                  <span>Copy Link</span>
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-w8n-surface border border-w8n-border">
-              <img
-                src={uploadResult.qrDataUrl}
-                alt="Warp Share QR"
-                className="w-28 h-28 rounded-2xl border border-w8n-border shrink-0"
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                readOnly
+                value={uploadResult.shareUrl}
+                onClick={(e) => e.currentTarget.select()}
+                className="flex-1 h-10 px-3 rounded-[11px] bg-[var(--primary)] border border-[var(--input-border)] text-[12.5px] text-[var(--secondary)]"
               />
-              <p className="text-xs text-w8n-secondary leading-relaxed">
-                Enter code <strong className="font-mono text-[#FF3D5A]">{uploadResult.code}</strong> in the Receive tab on any device, or scan the local QR code. Automatically zero-filled and purged after 96 hours.
-              </p>
+              <button
+                type="button"
+                className="button active"
+                onClick={() => copyValue(uploadResult.shareUrl)}
+              >
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+                <span>copy link</span>
+              </button>
             </div>
           </div>
         ) : (
-          <form
-            onSubmit={handleUpload}
-            className="bg-w8n-canvas border border-w8n-border rounded-3xl p-5 sm:p-7 space-y-5"
-          >
-            <label
-              htmlFor="warp-file-input"
-              className="block border-2 border-dashed border-w8n-borderStrong hover:border-[#FF3D5A] rounded-3xl p-8 sm:p-10 text-center cursor-pointer transition-all bg-w8n-surface/70"
-            >
+          <form onSubmit={handleUpload} className="flex flex-col items-center gap-4 w-full">
+            {/* Exact Cobalt FileReceiver.svelte */}
+            <div className="open-file-container">
+              <MelonMascot emotion={selectedFile ? 'fast' : 'question'} />
               <input
                 id="warp-file-input"
+                ref={fileInputRef}
                 type="file"
                 className="hidden"
                 onChange={(e) => {
@@ -409,133 +306,119 @@ export const FileShare: React.FC = () => {
                   if (f) setSelectedFile(f);
                 }}
               />
-              <div className="w-14 h-14 rounded-2xl bg-[#FF3D5A]/15 text-[#FF3D5A] flex items-center justify-center mx-auto mb-3.5 shadow-sm">
-                <Upload size={24} />
-              </div>
-              {selectedFile ? (
-                <div className="space-y-1">
-                  <div className="text-base font-display font-extrabold text-w8n-fg">
-                    {selectedFile.name}
+              <button
+                type="button"
+                className="button open-file-button"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <div className="dashed-stroke">
+                  <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100%" height="100%" fill="none" rx="24" ry="24" />
+                  </svg>
+                </div>
+                <div className="open-file-icon">
+                  <Upload size={28} />
+                </div>
+                <div className="open-file-text">
+                  <div className="open-title">
+                    {selectedFile ? selectedFile.name : 'choose a file or drag it here'}
                   </div>
-                  <div className="text-xs font-mono text-[#10B981] font-bold tabular-nums">
-                    {formatBytes(selectedFile.size)} · Ready to compress & encrypt
+                  <div className="subtext accept-list">
+                    {selectedFile
+                      ? `${formatBytes(selectedFile.size)} · ready to encrypt`
+                      : 'up to 25 mb · client-side w8nz gzip + aes-256-gcm'}
                   </div>
                 </div>
-              ) : (
-                <div className="space-y-1">
-                  <div className="text-base font-display font-extrabold text-w8n-fg">
-                    Tap or drop a file to upload
-                  </div>
-                  <div className="text-xs text-w8n-secondary">
-                    Up to 50 MB · Pre-E2EE W8NZ Gzip Compression · 96h Auto-Burn
-                  </div>
-                </div>
-              )}
-            </label>
-
-            <div className="flex items-center justify-between p-4 rounded-2xl bg-w8n-surface border border-w8n-border">
-              <div className="space-y-0.5 pr-3">
-                <div className="text-xs sm:text-sm font-bold text-w8n-fg flex items-center gap-1.5">
-                  <Lock size={14} className="text-[#10B981]" />
-                  <span>Compress (W8NZ Gzip) & Encrypt (AES-256-GCM) in browser</span>
-                </div>
-                <div className="text-xs text-w8n-secondary">
-                  Compresses plaintext first, then seals with a 256-bit key isolated in the URL <code className="font-mono text-[#FF3D5A]">#fragment</code>.
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={enableE2ee}
-                onChange={(e) => setEnableE2ee(e.target.checked)}
-                className="w-5 h-5 accent-[#FF3D5A] rounded-lg cursor-pointer shrink-0"
-              />
+              </button>
             </div>
 
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={!selectedFile}
-                isLoading={isUploading}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                className={`button ${enableE2ee ? 'active' : ''}`}
+                onClick={() => setEnableE2ee((prev) => !prev)}
               >
-                <Upload size={15} />
-                <span>Generate 6-Digit Warp Code</span>
-              </Button>
+                <Lock size={14} />
+                <span>e2ee #fragment: {enableE2ee ? 'on' : 'off'}</span>
+              </button>
+
+              <button
+                type="submit"
+                className="button active"
+                disabled={!selectedFile || isUploading}
+              >
+                <Upload size={14} />
+                <span>
+                  {isUploading ? 'encrypting...' : 'generate 6-digit warp code'}
+                </span>
+              </button>
             </div>
           </form>
         )
       ) : (
-        /* Receive by Code Tab */
-        <div className="bg-w8n-canvas border border-w8n-border rounded-3xl p-5 sm:p-7 space-y-5">
+        <div className="w-full max-w-[560px] space-y-4">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               fetchFileMetadata(lookupCode);
             }}
-            className="flex flex-col sm:flex-row gap-2.5"
+            className="flex gap-2"
           >
             <input
               type="text"
               value={lookupCode}
               onChange={(e) => setLookupCode(e.target.value)}
-              placeholder="Enter 6-digit Warp code (e.g. 482910)..."
-              className="flex-1 h-12 px-4 rounded-2xl bg-w8n-surface border border-w8n-border focus:border-[#FF3D5A] font-mono text-sm text-w8n-fg focus:outline-none tabular-nums"
+              placeholder="enter 6-digit warp code..."
+              className="flex-1 h-10 px-3.5 rounded-[11px] bg-[var(--button)] border border-[var(--input-border)] text-[13px] text-[var(--secondary)]"
             />
-            <Button type="submit" variant="primary" isLoading={isFetchingInfo}>
-              <Search size={15} />
-              <span>Lookup File</span>
-            </Button>
+            <button type="submit" className="button active" disabled={isFetchingInfo}>
+              <Search size={14} />
+              <span>lookup</span>
+            </button>
           </form>
 
           {remoteInfo && (
-            <div className="p-5 rounded-3xl bg-w8n-surface border border-w8n-borderStrong space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-[#FF3D5A]/15 text-[#FF3D5A] flex items-center justify-center">
-                    <FileText size={20} />
-                  </div>
+            <div className="p-4 rounded-[18px] bg-[var(--button)] space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <FileText size={18} />
                   <div>
-                    <div className="text-sm font-bold text-w8n-fg">
+                    <div className="text-[13.5px] font-medium">
                       {remoteInfo.fileName}
                     </div>
-                    <div className="text-xs font-mono text-w8n-secondary tabular-nums">
-                      {formatBytes(remoteInfo.size)} · Code #{remoteInfo.code}
+                    <div className="text-[11.5px] text-[var(--gray)]">
+                      {formatBytes(remoteInfo.size)} · #{remoteInfo.code}
                     </div>
                   </div>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-[#10B981]/15 text-[11px] font-mono font-bold text-[#10B981] flex items-center gap-1">
-                  <ShieldCheck size={14} /> Verified
+                <span className="service-item">
+                  <ShieldCheck size={13} /> verified
                 </span>
               </div>
 
               {remoteInfo.encrypted && (
-                <div>
-                  <label className="block text-xs font-bold text-w8n-secondary mb-1.5">
-                    E2EE #fragment Decryption Key
-                  </label>
-                  <input
-                    type="text"
-                    value={lookupKey}
-                    onChange={(e) => setLookupKey(e.target.value)}
-                    placeholder="Paste #fragment key from sender..."
-                    className="w-full h-11 px-4 rounded-2xl bg-w8n-canvas border border-w8n-border font-mono text-xs text-w8n-fg focus:outline-none focus:border-[#FF3D5A]"
-                  />
-                </div>
+                <input
+                  type="text"
+                  value={lookupKey}
+                  onChange={(e) => setLookupKey(e.target.value)}
+                  placeholder="paste #fragment decryption key..."
+                  className="w-full h-10 px-3 rounded-[11px] bg-[var(--primary)] border border-[var(--input-border)] text-[12px]"
+                />
               )}
 
-              <Button
-                variant="primary"
-                fullWidth
+              <button
+                type="button"
+                className="button active w-full"
                 onClick={handleDownload}
-                isLoading={isDownloading}
+                disabled={isDownloading}
               >
-                <Download size={15} />
+                <Download size={14} />
                 <span>
                   {remoteInfo.encrypted
-                    ? 'Decrypt, Decompress & Download File'
-                    : 'Download File'}
+                    ? 'decrypt & download file'
+                    : 'download file'}
                 </span>
-              </Button>
+              </button>
             </div>
           )}
         </div>

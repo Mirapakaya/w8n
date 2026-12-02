@@ -4,20 +4,16 @@ import {
   Routes,
   Route,
   useLocation,
-  Link,
   useNavigate,
 } from 'react-router-dom';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { DialogProvider } from './context/DialogContext';
 import { ScreenProvider, useScreen } from './context/ScreenContext';
-import { MobileNav } from './components/layout/MobileNav';
+import { AdaptiveSidebar } from './components/layout/AdaptiveSidebar';
 import { W8nToolShell } from './components/layout/W8nToolShell';
-import { Logo } from './components/ui/Logo';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import {
-  SunMedium,
-  MoonStar,
   Lock,
   Share2,
   FileCode2,
@@ -32,11 +28,8 @@ import {
   MonitorPlay,
   FileSpreadsheet,
   SlidersHorizontal,
-  LayoutGrid,
   Search,
   X,
-  ArrowUpRight,
-  CheckCircle2,
   Briefcase,
 } from 'lucide-react';
 import { Home } from './pages/Home';
@@ -44,7 +37,6 @@ import { AppDashboard } from './pages/AppDashboard';
 import { NotFound } from './pages/NotFound';
 import { LegalPages } from './pages/LegalPages';
 
-// Lazy-loaded tool routes for optimal mobile initial bundle performance
 const FileConverter = React.lazy(() => import('./components/tools/FileConverter'));
 const TempMail = React.lazy(() => import('./pages/TempMail'));
 const TempChat = React.lazy(() => import('./pages/TempChat'));
@@ -315,20 +307,23 @@ const LEGAL_PATHS = [
 ];
 
 const ToolLoadingFallback: React.FC = () => (
-  <div className="p-8 rounded-2xl bg-w8n-canvas border border-w8n-border animate-pulse space-y-4">
-    <div className="h-5 w-48 rounded bg-w8n-elevated" />
-    <div className="h-32 w-full rounded-xl bg-w8n-elevated" />
+  <div className="p-6 rounded-[18px] bg-[var(--button)] animate-pulse space-y-3">
+    <div className="h-4 w-44 rounded bg-[var(--button-elevated)]" />
+    <div className="h-24 w-full rounded-[11px] bg-[var(--button-elevated)]" />
   </div>
 );
 
+/**
+ * Exact Cobalt +layout.svelte (#cobalt -> #sidebar + #content)
+ * Operated by Phireox Technologies Pvt Ltd
+ */
 const AppShell: React.FC = () => {
-  const { theme, toggleTheme } = useTheme();
-  const { width, height, deviceTier } = useScreen();
+  const { theme } = useTheme();
+  const { deviceTier, isMobile } = useScreen();
   const location = useLocation();
   const navigate = useNavigate();
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
-  const [activeAnchor, setActiveAnchor] = useState('services');
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -394,17 +389,6 @@ const AppShell: React.FC = () => {
       )
     : 0;
 
-  const isSuperAppView = isAppDashboard || (Boolean(activeTool) && !isHome);
-
-  const homeNavPills = [
-    { id: 'services', label: 'Tools', href: '/#services' },
-    { id: 'workflow', label: 'Data Flow', href: '/#workflow' },
-    { id: 'how-it-works', label: 'How It Works', href: '/#how-it-works' },
-    { id: 'why-w8n', label: 'Comparison', href: '/#why-w8n' },
-    { id: 'ecosystem', label: 'Controls', href: '/#ecosystem' },
-    { id: 'faq', label: 'FAQ', href: '/#faq' },
-  ];
-
   const filteredModalTools = W8N_TOOLS.filter(
     (t) =>
       t.name.toLowerCase().includes(quickQuery.toLowerCase()) ||
@@ -412,192 +396,60 @@ const AppShell: React.FC = () => {
       t.category.toLowerCase().includes(quickQuery.toLowerCase())
   );
 
-  const handleAnchorClick = (id: string) => {
-    setActiveAnchor(id);
-    if (!isHome) {
-      navigate('/');
-      setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    } else {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   return (
-    <div
-      className="min-h-[100dvh] w-full flex flex-col bg-w8n-canvas text-w8n-fg selection:bg-[#E54858] selection:text-white"
-      data-device-tier={deviceTier}
-    >
-      <a
-        href="#w8n-main-workspace"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#E54858] focus:text-white focus:font-mono focus:text-xs"
+    <div style={{ display: 'contents' }} data-theme={theme} lang="en">
+      <div
+        id="cobalt"
+        className="loaded"
+        data-mobile={isMobile}
+        data-device-tier={deviceTier}
       >
-        Skip to main workspace
-      </a>
+        <AdaptiveSidebar
+          allTools={W8N_TOOLS}
+          onOpenSearch={() => setQuickOpen(true)}
+        />
 
-      {/* Top Header on Public Landing & Legal Pages */}
-      {!isSuperAppView && (
-        <div className="sticky top-0 z-40">
-          <div className="h-[2px] w-full bg-[#E54858]" />
-          <header className="h-15 bg-w8n-surface/95 backdrop-blur-md border-b border-w8n-border px-3.5 sm:px-6 lg:px-10">
-            <div className="max-w-[1760px] w-full mx-auto h-14 flex items-center justify-between gap-3">
-              <Link
-                to="/"
-                className="flex items-center gap-3 focus:outline-none group shrink-0"
-                aria-label="w8n home"
-              >
-                <Logo showWordmark />
-              </Link>
-
-              <nav
-                aria-label="Primary navigation"
-                className="hidden lg:flex items-center rounded-xl bg-w8n-elevated border border-w8n-border p-1 gap-0.5"
-              >
-                {homeNavPills.map((pill) => {
-                  const isActive = isHome && activeAnchor === pill.id;
-                  return (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      onClick={() => handleAnchorClick(pill.id)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                        isActive
-                          ? 'bg-w8n-surface text-w8n-fg font-semibold border border-w8n-borderStrong'
-                          : 'text-w8n-secondary hover:text-w8n-fg'
-                      }`}
-                    >
-                      {pill.label}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => setQuickOpen(true)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-w8n-secondary hover:text-[#E54858] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-                  title="Search tools (Ctrl+K)"
-                >
-                  <Search size={12} />
-                  <span>Search</span>
-                  <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-w8n-surface border border-w8n-border text-w8n-muted">
-                    ⌘K
-                  </kbd>
-                </button>
-              </nav>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <span
-                  data-testid="public-screen-badge"
-                  className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-w8n-canvas border border-w8n-border text-[10px] font-mono text-w8n-secondary"
-                >
-                  <Lock size={11} className="text-[#10B981]" />
-                  <span className="uppercase font-semibold text-w8n-fg">
-                    {deviceTier}
-                  </span>
-                  <span className="text-w8n-muted">
-                    {width}×{height}
-                  </span>
-                </span>
-
-                <Link
-                  to="/app"
-                  className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-w8n-fg hover:text-[#E54858] px-3 py-2 rounded-xl bg-w8n-elevated border border-w8n-borderStrong transition-colors whitespace-nowrap"
-                >
-                  <LayoutGrid size={13} className="text-[#E54858]" />
-                  <span>Tools Hub</span>
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() => setQuickOpen(true)}
-                  className="lg:hidden h-9 w-9 rounded-xl bg-w8n-elevated border border-w8n-border flex items-center justify-center text-w8n-secondary hover:text-w8n-fg"
-                  aria-label="Search tools"
-                >
-                  <Search size={15} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-                  data-testid="theme-toggle"
-                  className="h-9 px-3 rounded-xl bg-w8n-elevated border border-w8n-borderStrong hover:border-[#E54858]/50 text-w8n-fg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                >
-                  {theme === 'dark' ? (
-                    <>
-                      <MoonStar size={13} className="text-[#E54858]" />
-                      <span className="hidden sm:inline">Dark</span>
-                    </>
-                  ) : (
-                    <>
-                      <SunMedium size={13} className="text-[#E54858]" />
-                      <span className="hidden sm:inline">Light</span>
-                    </>
-                  )}
-                </button>
-
-                <Link
-                  to="/notes"
-                  className="h-9 px-3.5 sm:px-4 rounded-xl bg-[#E54858] hover:bg-[#D43848] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                >
-                  <span>Ghost Note</span>
-                  <ArrowUpRight size={13} />
-                </Link>
-              </div>
-            </div>
-          </header>
-        </div>
-      )}
-
-      {/* Main Content Canvas */}
-      <main
-        id="w8n-main-workspace"
-        tabIndex={-1}
-        className={`flex-1 min-w-0 w-full focus:outline-none ${
-          isSuperAppView ? '' : 'pb-16'
-        }`}
-      >
-        {isAppDashboard ? (
-          <AppDashboard onOpenSearch={() => setQuickOpen(true)} />
-        ) : activeTool && !isHome ? (
-          <W8nToolShell
-            tool={activeTool}
-            toolIndex={activeToolIndex}
-            totalTools={W8N_TOOLS.length}
-            allTools={W8N_TOOLS}
-            onOpenSearch={() => setQuickOpen(true)}
-          >
-            <Suspense fallback={<ToolLoadingFallback />}>
-              <Routes>
-                <Route path="/notes" element={<TempNotes />} />
-                <Route path="/g/:id" element={<TempNotes />} />
-                <Route path="/ghost/:id" element={<TempNotes />} />
-                <Route path="/files" element={<FileShare />} />
-                <Route path="/d/:code" element={<FileShare />} />
-                <Route path="/paste" element={<TempPaste />} />
-                <Route path="/paste/:id" element={<TempPaste />} />
-                <Route path="/n/:id" element={<TempPaste />} />
-                <Route path="/links" element={<ShortLinks />} />
-                <Route path="/passwords" element={<PasswordGen />} />
-                <Route path="/qr" element={<QrCodes />} />
-                <Route path="/chat" element={<TempChat />} />
-                <Route path="/chat/:roomId" element={<TempChat />} />
-                <Route path="/mail" element={<TempMail />} />
-                <Route path="/meet" element={<Meeting />} />
-                <Route path="/meet/:roomId" element={<Meeting />} />
-                <Route path="/board" element={<TempWhiteboard />} />
-                <Route path="/voice" element={<TempVoice />} />
-                <Route path="/screen" element={<ScreenRecord />} />
-                <Route path="/convert" element={<FileConverter />} />
-                <Route path="/portfolio" element={<PortfolioMaker />} />
-                <Route path="/social" element={<SocialNotice />} />
-                <Route path="/more" element={<More />} />
-                <Route path="/settings" element={<More />} />
-              </Routes>
-            </Suspense>
-          </W8nToolShell>
-        ) : (
-          <div className="max-w-[1760px] w-full mx-auto px-3.5 sm:px-6 lg:px-10 pt-5 sm:pt-8">
+        <div id="content">
+          {isAppDashboard ? (
+            <AppDashboard onOpenSearch={() => setQuickOpen(true)} />
+          ) : activeTool && !isHome ? (
+            <W8nToolShell
+              tool={activeTool}
+              toolIndex={activeToolIndex}
+              totalTools={W8N_TOOLS.length}
+              allTools={W8N_TOOLS}
+              onOpenSearch={() => setQuickOpen(true)}
+            >
+              <Suspense fallback={<ToolLoadingFallback />}>
+                <Routes>
+                  <Route path="/notes" element={<TempNotes />} />
+                  <Route path="/g/:id" element={<TempNotes />} />
+                  <Route path="/ghost/:id" element={<TempNotes />} />
+                  <Route path="/files" element={<FileShare />} />
+                  <Route path="/d/:code" element={<FileShare />} />
+                  <Route path="/paste" element={<TempPaste />} />
+                  <Route path="/paste/:id" element={<TempPaste />} />
+                  <Route path="/n/:id" element={<TempPaste />} />
+                  <Route path="/links" element={<ShortLinks />} />
+                  <Route path="/passwords" element={<PasswordGen />} />
+                  <Route path="/qr" element={<QrCodes />} />
+                  <Route path="/chat" element={<TempChat />} />
+                  <Route path="/chat/:roomId" element={<TempChat />} />
+                  <Route path="/mail" element={<TempMail />} />
+                  <Route path="/meet" element={<Meeting />} />
+                  <Route path="/meet/:roomId" element={<Meeting />} />
+                  <Route path="/board" element={<TempWhiteboard />} />
+                  <Route path="/voice" element={<TempVoice />} />
+                  <Route path="/screen" element={<ScreenRecord />} />
+                  <Route path="/convert" element={<FileConverter />} />
+                  <Route path="/portfolio" element={<PortfolioMaker />} />
+                  <Route path="/social" element={<SocialNotice />} />
+                  <Route path="/more" element={<More />} />
+                  <Route path="/settings" element={<More />} />
+                </Routes>
+              </Suspense>
+            </W8nToolShell>
+          ) : (
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/privacy" element={<LegalPages />} />
@@ -611,188 +463,14 @@ const AppShell: React.FC = () => {
               <Route path="/about" element={<LegalPages />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
-          </div>
-        )}
-      </main>
-
-      {/* Platform Footer with Phireox Technologies Pvt Ltd Attribution */}
-      <footer className="border-t border-w8n-border bg-w8n-surface/70 pt-10 pb-20 md:pb-10 px-3.5 sm:px-6 lg:px-10">
-        <div className="max-w-[1760px] w-full mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8 pb-10 border-b border-w8n-border">
-            <div className="lg:col-span-2 space-y-3">
-              <Logo showWordmark />
-              <p className="font-display font-bold text-sm text-w8n-fg">
-                Practical Privacy & Ephemeral Web Utilities
-              </p>
-              <p className="text-xs text-w8n-secondary leading-relaxed max-w-sm">
-                w8n ("watermelon") is operated by Phireox Technologies Pvt Ltd. Client-side encrypted notes, 6-digit file transfers, passphrase chat rooms, and local browser utilities.
-              </p>
-              <div className="pt-1 space-y-1 text-xs font-mono text-w8n-muted">
-                <div>Domain: https://w8n.pw</div>
-                <div>Owner: Phireox Technologies Pvt Ltd</div>
-              </div>
-            </div>
-
-            <div>
-              <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-3.5">
-                Encrypted Sharing
-              </h4>
-              <ul className="space-y-2 text-xs text-w8n-secondary">
-                <li>
-                  <Link to="/app" className="hover:text-[#E54858] transition-colors font-semibold text-w8n-fg">
-                    Tools Hub (/app)
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/notes" className="hover:text-[#E54858] transition-colors">
-                    Ghost Note (#fragment)
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/files" className="hover:text-[#E54858] transition-colors">
-                    Warp Share (6-Digit)
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/paste" className="hover:text-[#E54858] transition-colors">
-                    Text Drop Pastebin
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/links" className="hover:text-[#E54858] transition-colors">
-                    Trim Link Shortener
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-3.5">
-                Collaboration
-              </h4>
-              <ul className="space-y-2 text-xs text-w8n-secondary">
-                <li>
-                  <Link to="/chat" className="hover:text-[#E54858] transition-colors">
-                    Secret Chat (PBKDF2)
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/meet" className="hover:text-[#E54858] transition-colors">
-                    Secure Meet (WebRTC)
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/board" className="hover:text-[#E54858] transition-colors">
-                    Live Whiteboard
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/mail" className="hover:text-[#E54858] transition-colors">
-                    Burner Mail (Plaintext)
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-3.5">
-                Local Browser Studio
-              </h4>
-              <ul className="space-y-2 text-xs text-w8n-secondary">
-                <li>
-                  <Link to="/passwords" className="hover:text-[#E54858] transition-colors">
-                    CSPRNG Key Gen
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/qr" className="hover:text-[#E54858] transition-colors">
-                    Local QR Maker
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/convert" className="hover:text-[#E54858] transition-colors">
-                    File Converter
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/portfolio" className="hover:text-[#E54858] transition-colors">
-                    Portfolio Maker
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/voice" className="hover:text-[#E54858] transition-colors">
-                    Voice Memo & Screen Rec
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-display font-bold text-xs uppercase tracking-wider text-w8n-fg mb-3.5">
-                Legal & Governance
-              </h4>
-              <ul className="space-y-2 text-xs text-w8n-secondary">
-                <li>
-                  <Link to="/privacy" className="hover:text-[#E54858] transition-colors">
-                    Privacy Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/terms" className="hover:text-[#E54858] transition-colors">
-                    Terms of Service
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/acceptable-use" className="hover:text-[#E54858] transition-colors">
-                    Acceptable Use
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/retention" className="hover:text-[#E54858] transition-colors">
-                    Data Retention
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/security" className="hover:text-[#E54858] transition-colors">
-                    Security & Disclosure
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/subprocessors" className="hover:text-[#E54858] transition-colors">
-                    Subprocessors
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/contact" className="hover:text-[#E54858] transition-colors">
-                    Contact & Abuse
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-w8n-muted">
-            <p>© 2026 Phireox Technologies Pvt Ltd. All rights reserved.</p>
-            <div className="flex items-center gap-3 font-mono text-[11px]">
-              <span className="inline-flex items-center gap-1 text-emerald-400">
-                <CheckCircle2 size={12} />
-                CSP Nonce Active
-              </span>
-              <span>•</span>
-              <span>WebCrypto AES-256-GCM</span>
-              <span>•</span>
-              <Link to="/about" className="hover:text-w8n-fg">
-                About w8n
-              </Link>
-            </div>
-          </div>
+          )}
         </div>
-      </footer>
+      </div>
 
-      {/* Command+K Quick Tool Launcher Modal */}
       {quickOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 bg-black/75 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 p-4"
+          style={{ background: 'var(--dialog-backdrop)' }}
           role="dialog"
           aria-modal="true"
           aria-label="Quick tool launcher"
@@ -801,65 +479,59 @@ const AppShell: React.FC = () => {
             className="fixed inset-0"
             onClick={() => setQuickOpen(false)}
           />
-          <div className="relative z-10 w-full max-w-lg bg-w8n-surface border border-w8n-borderStrong rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center gap-3 px-4 py-3.5 border-b border-w8n-border">
-              <Search size={16} className="text-[#E54858]" />
+          <div className="popover expanded relative z-10 w-full max-w-lg overflow-hidden">
+            <div className="flex items-center gap-3 px-3 py-2.5 border-b border-[var(--button-stroke)]">
+              <Search size={15} className="text-[var(--gray)]" />
               <input
                 type="text"
                 autoFocus
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
-                placeholder="Search all w8n tools (e.g., Ghost Note, Warp Share, QR)..."
-                className="flex-1 bg-transparent text-sm text-w8n-fg placeholder:text-w8n-muted focus:outline-none"
+                placeholder="jump to utility (e.g., ghost note, warp share, qr)..."
+                className="flex-1 bg-transparent text-[13px] text-[var(--secondary)] placeholder:text-[var(--gray)] focus:outline-none lowercase"
               />
               <button
+                type="button"
                 onClick={() => setQuickOpen(false)}
-                className="p-1 text-w8n-muted hover:text-w8n-fg"
+                className="p-1 text-[var(--gray)] hover:text-[var(--secondary)]"
                 aria-label="Close launcher"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             </div>
-            <div className="max-h-96 overflow-y-auto p-2.5 space-y-1">
+            <div className="max-h-80 overflow-y-auto p-1.5 space-y-1">
               {filteredModalTools.map((tool) => (
                 <button
                   key={tool.path}
+                  type="button"
                   onClick={() => {
                     navigate(tool.path);
                     setQuickOpen(false);
                     setQuickQuery('');
                   }}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-w8n-elevated text-left transition-colors group"
+                  className="subnav-tab w-full"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-[#E54858]/15 border border-[#E54858]/25 flex items-center justify-center text-[#E54858] shrink-0 group-hover:bg-[#E54858] group-hover:text-white transition-colors">
+                  <div className="subnav-tab-left">
+                    <div className="tab-icon">
                       <tool.icon size={16} />
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-w8n-fg group-hover:text-[#E54858] transition-colors">
-                        {tool.name}
-                      </div>
-                      <div className="text-[11px] text-w8n-secondary truncate">
-                        {tool.tagline}
-                      </div>
+                    <div className="subnav-tab-text lowercase">
+                      {tool.name.toLowerCase()}
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-w8n-elevated border border-w8n-border text-w8n-secondary shrink-0 ml-3">
-                    {tool.badge}
+                  <span className="text-[11px] text-[var(--gray)] lowercase">
+                    {tool.badge.toLowerCase()}
                   </span>
                 </button>
               ))}
-              {filteredModalTools.length === 0 && (
-                <div className="py-8 text-center text-xs text-w8n-muted">
-                  No matching utilities found for "{quickQuery}"
-                </div>
-              )}
+            </div>
+            <div className="px-3 py-2 border-t border-[var(--button-stroke)] flex items-center justify-between text-[11px] text-[var(--gray)] lowercase">
+              <span>w8n.pw</span>
+              <span>Phireox Technologies Pvt Ltd</span>
             </div>
           </div>
         </div>
       )}
-
-      <MobileNav />
     </div>
   );
 };
