@@ -1,1 +1,0 @@
-import{c as r,l as s}from"../chunks/CWfyGfWW.js";import"../chunks/BM-0fvDK.js";import{p as o,a as p,F as c}from"../chunks/DmZFTyqD.js";a[c]="src/routes/settings/+page.svelte";function a(n,e){r(new.target),o(e,!1,a);var t={...s()};return p(t)}export{a as component};
