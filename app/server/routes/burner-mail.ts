@@ -1,7 +1,7 @@
 import express, { type Request, type Response } from 'express';
 import xss from 'xss';
 import crypto from 'node:crypto';
-import { store } from '../store/memoryStore.js';
+import { store } from '../store/sqliteStore.js';
 import { randomId, randomCode } from '../utils/http.js';
 
 const router = express.Router();

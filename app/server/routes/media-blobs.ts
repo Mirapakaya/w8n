@@ -1,7 +1,6 @@
 import express, { type Request, type Response } from 'express';
-import multer from 'multer';
 import { env } from '../config/env.js';
-import { store } from '../store/memoryStore.js';
+import { store } from '../store/sqliteStore.js';
 import { randomCode, buildContentDisposition } from '../utils/http.js';
 import { hasZeroKnowledgeViolation } from './ghost-note.js';
 
@@ -11,16 +10,7 @@ export const whiteboardRouter = express.Router();
 export const secretChatRouter = express.Router();
 export const qrRouter = express.Router();
 
-// RAM-safe upload caps
-const voiceUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 15 * 1024 * 1024 }, // 15 MB max voice memo
-});
-
-const screenUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: env.MAX_UPLOAD_BYTES }, // 25 MB max screen clip
-});
+const MAX_MEDIA_CHUNK_BYTES = 8 * 1024 * 1024; // 8 MB per binary request
 
 export interface MediaBlobMeta {
   code: string;
@@ -36,24 +26,36 @@ export interface MediaBlobMeta {
 
 voiceRouter.post(
   '/upload',
-  voiceUpload.single('audioBytes'),
+  express.raw({
+    type: ['application/octet-stream', 'audio/*', '*/*'],
+    limit: MAX_MEDIA_CHUNK_BYTES,
+  }),
   (req: Request, res: Response) => {
-    if (!req.file) {
+    const bodyBuf = Buffer.isBuffer(req.body) ? req.body : null;
+    if (!bodyBuf || bodyBuf.byteLength === 0) {
       res.status(400).json({ error: 'No audio payload received' });
       return;
     }
+
+    const encrypted = req.headers['x-w8n-encrypted'] === 'true';
+    const iv =
+      typeof req.headers['x-w8n-iv'] === 'string'
+        ? req.headers['x-w8n-iv'].slice(0, 64)
+        : null;
+    if (!encrypted || !iv) {
+      res.status(400).json({
+        error: 'Voice memo upload requires client-encrypted ciphertext and IV',
+      });
+      return;
+    }
+
     const code = randomCode(8);
     const blobKey = `voice_${code}`;
     const filename = `w8n_memo_${code}.webm`;
     const ttlMs = env.DEFAULT_EXPIRY_HOURS * 60 * 60 * 1000;
     const now = Date.now();
-    const encrypted =
-      req.body?.encrypted === 'true' || req.body?.encrypted === true;
-    const iv =
-      typeof req.body?.iv === 'string' ? req.body.iv.slice(0, 64) : null;
 
-    // Route binary buffer to FilesystemBlobStore (zero JSON serialization overhead!)
-    store.put<Buffer>('voice_memo_blob', blobKey, req.file.buffer, ttlMs);
+    store.put<Buffer>('voice_memo_blob', blobKey, bodyBuf, ttlMs);
 
     store.put<MediaBlobMeta>(
       'voice_memo',
@@ -61,10 +63,10 @@ voiceRouter.post(
       {
         code,
         blobKey,
-        mime: req.file.mimetype || 'audio/webm',
+        mime: 'audio/webm',
         filename,
-        size: req.file.size,
-        encrypted,
+        size: bodyBuf.byteLength,
+        encrypted: true,
         iv,
         createdAt: now,
         expiresAt: now + ttlMs,
@@ -75,8 +77,8 @@ voiceRouter.post(
     res.status(201).json({
       success: true,
       code,
-      size: req.file.size,
-      encrypted,
+      size: bodyBuf.byteLength,
+      encrypted: true,
       url: `/api/v1/voice/play/${code}`,
     });
   }
@@ -106,24 +108,36 @@ voiceRouter.get('/play/:code', (req: Request, res: Response) => {
 
 screenRouter.post(
   '/upload',
-  screenUpload.single('videoBytes'),
+  express.raw({
+    type: ['application/octet-stream', 'video/*', '*/*'],
+    limit: MAX_MEDIA_CHUNK_BYTES,
+  }),
   (req: Request, res: Response) => {
-    if (!req.file) {
+    const bodyBuf = Buffer.isBuffer(req.body) ? req.body : null;
+    if (!bodyBuf || bodyBuf.byteLength === 0) {
       res.status(400).json({ error: 'No video payload received' });
       return;
     }
+
+    const encrypted = req.headers['x-w8n-encrypted'] === 'true';
+    const iv =
+      typeof req.headers['x-w8n-iv'] === 'string'
+        ? req.headers['x-w8n-iv'].slice(0, 64)
+        : null;
+    if (!encrypted || !iv) {
+      res.status(400).json({
+        error: 'Screen clip upload requires client-encrypted ciphertext and IV',
+      });
+      return;
+    }
+
     const code = randomCode(8);
     const blobKey = `screen_${code}`;
     const filename = `w8n_screen_${code}.webm`;
     const ttlMs = env.DEFAULT_EXPIRY_HOURS * 60 * 60 * 1000;
     const now = Date.now();
-    const encrypted =
-      req.body?.encrypted === 'true' || req.body?.encrypted === true;
-    const iv =
-      typeof req.body?.iv === 'string' ? req.body.iv.slice(0, 64) : null;
 
-    // Route binary buffer to FilesystemBlobStore (zero JSON serialization overhead!)
-    store.put<Buffer>('screen_rec_blob', blobKey, req.file.buffer, ttlMs);
+    store.put<Buffer>('screen_rec_blob', blobKey, bodyBuf, ttlMs);
 
     store.put<MediaBlobMeta>(
       'screen_rec',
@@ -131,10 +145,10 @@ screenRouter.post(
       {
         code,
         blobKey,
-        mime: req.file.mimetype || 'video/webm',
+        mime: 'video/webm',
         filename,
-        size: req.file.size,
-        encrypted,
+        size: bodyBuf.byteLength,
+        encrypted: true,
         iv,
         createdAt: now,
         expiresAt: now + ttlMs,
@@ -145,8 +159,8 @@ screenRouter.post(
     res.status(201).json({
       success: true,
       code,
-      size: req.file.size,
-      encrypted,
+      size: bodyBuf.byteLength,
+      encrypted: true,
       url: `/api/v1/screen/watch/${code}`,
     });
   }

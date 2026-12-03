@@ -5,7 +5,7 @@
     import { io, type Socket } from "socket.io-client";
     import { t } from "$lib/i18n/translations";
     import { hapticSwitch, hapticConfirm } from "$lib/haptics";
-    import { randomShortCode } from "$lib/crypto";
+    import { randomShortCode } from "@w8n/core";
 
     import SettingsCategory from "$components/settings/SettingsCategory.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";

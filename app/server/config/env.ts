@@ -2,14 +2,6 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { z } from 'zod';
 
-const booleanFlag = z
-  .union([z.boolean(), z.string()])
-  .transform((val) => {
-    if (typeof val === 'boolean') return val;
-    const normalized = val.trim().toLowerCase();
-    return normalized === 'true' || normalized === '1' || normalized === 'yes';
-  });
-
 const DEFAULT_STORAGE_QUOTA_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB
 const DEFAULT_LOW_RAM_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB per upload
 
@@ -34,9 +26,8 @@ const BaseEnvSchema = z.object({
     .max(20 * 1024 * 1024 * 1024) // Hard cap at 20 GB
     .default(DEFAULT_STORAGE_QUOTA_BYTES),
   DEFAULT_EXPIRY_HOURS: z.coerce.number().int().min(1).max(96).default(96),
-  TURNSTILE_ENABLED: booleanFlag.default(false),
-  TURNSTILE_SITE_KEY: z.string().optional().default(''),
-  TURNSTILE_SECRET_KEY: z.string().optional().default(''),
+  POW_BASE_DIFFICULTY: z.coerce.number().int().min(4).max(20).default(10),
+  POW_TTL_MS: z.coerce.number().int().min(30_000).max(900_000).default(300_000),
   HMAC_RATE_LIMIT_SECRET: z.string().optional().default(''),
 });
 
@@ -50,9 +41,8 @@ export interface ValidatedEnv {
   MAX_UPLOAD_BYTES: number;
   MAX_STORAGE_BYTES: number;
   DEFAULT_EXPIRY_HOURS: number;
-  TURNSTILE_ENABLED: boolean;
-  TURNSTILE_SITE_KEY: string;
-  TURNSTILE_SECRET_KEY: string;
+  POW_BASE_DIFFICULTY: number;
+  POW_TTL_MS: number;
   HMAC_RATE_LIMIT_SECRET: string;
 }
 
@@ -73,14 +63,6 @@ export function validateEnv(
     if (!cfg.HMAC_RATE_LIMIT_SECRET || cfg.HMAC_RATE_LIMIT_SECRET.length < 32) {
       throw new Error(
         '[w8n boot fatal] Production requires HMAC_RATE_LIMIT_SECRET of at least 32 characters'
-      );
-    }
-  }
-
-  if (cfg.TURNSTILE_ENABLED) {
-    if (!cfg.TURNSTILE_SITE_KEY.trim() || !cfg.TURNSTILE_SECRET_KEY.trim()) {
-      throw new Error(
-        '[w8n boot fatal] TURNSTILE_ENABLED=true requires both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY'
       );
     }
   }
@@ -107,9 +89,8 @@ export function validateEnv(
     MAX_UPLOAD_BYTES: cfg.MAX_UPLOAD_BYTES,
     MAX_STORAGE_BYTES: cfg.MAX_STORAGE_BYTES,
     DEFAULT_EXPIRY_HOURS: cfg.DEFAULT_EXPIRY_HOURS,
-    TURNSTILE_ENABLED: cfg.TURNSTILE_ENABLED,
-    TURNSTILE_SITE_KEY: cfg.TURNSTILE_SITE_KEY,
-    TURNSTILE_SECRET_KEY: cfg.TURNSTILE_SECRET_KEY,
+    POW_BASE_DIFFICULTY: cfg.POW_BASE_DIFFICULTY,
+    POW_TTL_MS: cfg.POW_TTL_MS,
     HMAC_RATE_LIMIT_SECRET: hmacSecret,
   };
 }

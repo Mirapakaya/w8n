@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { store } from '../store/memoryStore.js';
+import { store } from '../store/sqliteStore.js';
 import { randomCode, randomId } from '../utils/http.js';
 import { hasZeroKnowledgeViolation } from './ghost-note.js';
 
@@ -44,9 +44,10 @@ const dropSchema = z.object({
   title: z.string().max(120).optional().default(''),
   language: z.string().max(32).optional().default('plaintext'),
   burnAfterRead: z.boolean().optional().default(false),
-  encrypted: z.boolean().optional().default(false),
-  isEncrypted: z.boolean().optional().default(false),
-  iv: z.string().max(64).nullable().optional(),
+  encrypted: z.boolean().optional().default(true),
+  isEncrypted: z.boolean().optional().default(true),
+  iv: z.string().min(8).max(64),
+  ttlHours: z.number().min(1).max(96).optional().default(env.DEFAULT_EXPIRY_HOURS),
 });
 
 function hashBurnToken(token: string): string {
@@ -62,15 +63,22 @@ const handleCreateDrop = (req: Request, res: Response): void => {
     return;
   }
 
+  if (req.body?.encrypted === false || req.body?.isEncrypted === false) {
+    res.status(400).json({
+      error: 'Text Drop requires client-encrypted ciphertext and IV',
+    });
+    return;
+  }
+
   const parsed = dropSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid snippet payload' });
+    res.status(400).json({ error: 'Invalid encrypted snippet payload' });
     return;
   }
 
   const bodyText = parsed.data.content || parsed.data.text || '';
   if (!bodyText.trim()) {
-    res.status(400).json({ error: 'Text content required (max 500KB)' });
+    res.status(400).json({ error: 'Ciphertext content required (max 500KB)' });
     return;
   }
 
@@ -80,10 +88,9 @@ const handleCreateDrop = (req: Request, res: Response): void => {
   const safeLang = ALLOWED_LANGS.has(parsed.data.language)
     ? parsed.data.language
     : 'plaintext';
-  const ttlMs = env.DEFAULT_EXPIRY_HOURS * 60 * 60 * 1000;
+  const ttlMs = Math.min(96, Math.max(1, parsed.data.ttlHours)) * 60 * 60 * 1000;
   const now = Date.now();
   const expiresAt = now + ttlMs;
-  const encFlag = Boolean(parsed.data.encrypted || parsed.data.isEncrypted);
 
   store.put<TextDropRecord>(
     'text_drop',
@@ -95,8 +102,8 @@ const handleCreateDrop = (req: Request, res: Response): void => {
       language: safeLang,
       charCount: bodyText.length,
       burnAfterRead: parsed.data.burnAfterRead,
-      isEncrypted: encFlag,
-      iv: parsed.data.iv || null,
+      isEncrypted: true,
+      iv: parsed.data.iv,
       burnTokenHash,
       createdAt: now,
       expiresAt,

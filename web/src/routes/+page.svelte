@@ -14,7 +14,7 @@
         decryptBytesWithKey,
         encryptStringWithKey,
         decryptStringWithKey,
-    } from "$lib/crypto";
+    } from "@w8n/core";
     import {
         uploadEncryptedShareFiles,
         getShareMeta,

@@ -1,5 +1,5 @@
 import express, { type Request, type Response } from 'express';
-import { store } from '../store/memoryStore.js';
+import { store } from '../store/sqliteStore.js';
 import { randomCode, isSafeUrlSyntax } from '../utils/http.js';
 
 const router = express.Router();
@@ -13,7 +13,7 @@ interface TrimLinkRecord {
 }
 
 const handleShorten = (req: Request, res: Response): void => {
-  const { url, customSlug } = req.body || {};
+  const { url, customSlug, ttlHours } = req.body || {};
   if (!isSafeUrlSyntax(url)) {
     res.status(400).json({
       error:
@@ -30,7 +30,8 @@ const handleShorten = (req: Request, res: Response): void => {
         .slice(0, 32)
     : '';
   const slug = cleanedCustom.length >= 2 ? cleanedCustom : randomCode(6);
-  const ttlMs = 96 * 60 * 60 * 1000;
+  const safeHours = Math.min(96, Math.max(1, Number(ttlHours) || 96));
+  const ttlMs = safeHours * 60 * 60 * 1000;
   const now = Date.now();
   const expiresAt = now + ttlMs;
 

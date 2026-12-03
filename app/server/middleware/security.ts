@@ -42,23 +42,21 @@ export function buildPermissionsPolicy(pathname: string): string {
 
 export function buildCspHeader(nonce: string, hostHeader?: string): string {
   const cleanHost = (hostHeader || 'localhost:3000').replace(/[^a-zA-Z0-9.:-]/g, '');
-  const bareHost = cleanHost.split(':')[0];
   const isDev = process.env.NODE_ENV !== 'production';
 
-  const styleSrc = "style-src 'self' 'unsafe-inline'";
   const connectSrc = isDev
-    ? `connect-src 'self' ws://${cleanHost} wss://${cleanHost} ws://localhost:* http://localhost:* https://dl.${bareHost}`
-    : `connect-src 'self' wss://${cleanHost} https://dl.${bareHost}`;
+    ? `connect-src 'self' ws://${cleanHost} wss://${cleanHost}`
+    : `connect-src 'self' wss://${cleanHost}`;
 
   return [
     "default-src 'none'",
     `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'`,
-    styleSrc,
+    `style-src 'self' 'nonce-${nonce}'`,
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    "font-src 'self' data:",
+    "font-src 'self'",
     connectSrc,
-    `media-src 'self' blob: https://dl.${bareHost}`,
+    "media-src 'self' blob:",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "frame-ancestors 'none'",
@@ -75,6 +73,10 @@ export function securityMiddleware(
 ): void {
   const nonce = crypto.randomBytes(16).toString('base64');
   res.locals.cspNonce = nonce;
+
+  res.removeHeader('Server');
+  res.removeHeader('X-Powered-By');
+  res.removeHeader('Via');
 
   res.setHeader('Content-Security-Policy', buildCspHeader(nonce, req.headers.host));
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');

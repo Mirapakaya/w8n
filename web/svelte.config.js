@@ -41,36 +41,6 @@ const config = {
             precompress: false,
             strict: true
         }),
-        csp: {
-            mode: "hash",
-            directives: {
-                "connect-src": ["self", "ws:", "wss:"],
-                "default-src": ["none"],
-
-                "font-src": ["self"],
-                "style-src": ["self", "unsafe-inline"],
-                "img-src": ["self", "data:", "blob:"],
-                "media-src": ["self", "data:", "blob:"],
-                "manifest-src": ["self"],
-                "worker-src": ["self", "blob:"],
-
-                "object-src": ["none"],
-                "frame-src": ["self"],
-
-                "script-src": [
-                    "self",
-                    "wasm-unsafe-eval",
-                    "sha256-g67gIjM3G8yMbjbxyc3QUoVsKhdxgcQzCmSKXiZZo6s=",
-                ],
-
-                "script-src-attr": [
-                    "unsafe-hashes",
-                    "sha256-7dQwUgLau1NFCCGjfn9FsYptB6ZtWxJin6VohGIu20I="
-                ],
-
-                "frame-ancestors": ["none"]
-            }
-        },
         env: {
             publicPrefix: 'WEB_'
         },

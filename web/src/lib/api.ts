@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: CC-BY-NC-SA-4.0
 import { get } from "svelte/store";
+import { browser } from "$app/environment";
+import { officialApiURL } from "$lib/env";
 import settings from "$lib/state/settings";
 import type { ExpiryOption } from "$lib/types/settings";
+import { solveProofOfWork } from "@w8n/core";
+
+export const MAX_CHUNK_BYTES = 8 * 1024 * 1024; // 8 MB max chunk size
 
 export const expiryToHours = (expiry: ExpiryOption): number => {
     switch (expiry) {
@@ -16,6 +21,14 @@ export const expiryToHours = (expiry: ExpiryOption): number => {
         default:
             return 24;
     }
+};
+
+export const currentApiURL = (): string => {
+    const s = get(settings);
+    if (s.processing.enableCustomInstances && s.processing.customInstanceURL) {
+        return s.processing.customInstanceURL;
+    }
+    return officialApiURL;
 };
 
 export const apiBase = (): string => {
@@ -37,10 +50,102 @@ const authHeaders = (): Record<string, string> => {
     return {};
 };
 
+const POW_WORKER_SRC = `
+self.onmessage = async (ev) => {
+    const { token, difficulty } = ev.data;
+    const enc = new TextEncoder();
+    const countLeadingZeros = (bytes) => {
+        let bits = 0;
+        for (let i = 0; i < bytes.byteLength; i++) {
+            const b = bytes[i];
+            if (b === 0) {
+                bits += 8;
+            } else {
+                bits += Math.clz32(b) - 24;
+                break;
+            }
+        }
+        return bits;
+    };
+    for (let nonce = 0; nonce < 2000000; nonce++) {
+        const sol = nonce.toString(36);
+        const buf = await crypto.subtle.digest("SHA-256", enc.encode(token + ":" + sol));
+        if (countLeadingZeros(new Uint8Array(buf)) >= difficulty) {
+            self.postMessage({ solution: sol });
+            return;
+        }
+    }
+    self.postMessage({ error: "pow solver budget exceeded" });
+};
+`;
+
+async function solvePowInWorkerOrThread(
+    token: string,
+    difficulty: number
+): Promise<string> {
+    if (browser && typeof Worker !== "undefined" && typeof Blob !== "undefined") {
+        try {
+            return await new Promise<string>((resolve, reject) => {
+                const blob = new Blob([POW_WORKER_SRC], {
+                    type: "application/javascript",
+                });
+                const url = URL.createObjectURL(blob);
+                const worker = new Worker(url);
+                const cleanup = () => {
+                    worker.terminate();
+                    URL.revokeObjectURL(url);
+                };
+                worker.onmessage = (ev) => {
+                    cleanup();
+                    if (ev.data?.solution) {
+                        resolve(String(ev.data.solution));
+                    } else {
+                        reject(new Error(ev.data?.error || "pow worker failed"));
+                    }
+                };
+                worker.onerror = () => {
+                    cleanup();
+                    reject(new Error("pow worker error"));
+                };
+                worker.postMessage({ token, difficulty });
+            });
+        } catch {
+            // Fall back to in-thread WebCrypto solver if blob worker is unavailable
+        }
+    }
+    return solveProofOfWork(token, difficulty);
+}
+
+export async function acquirePowHeaders(): Promise<Record<string, string>> {
+    const res = await fetch(`${apiBase()}/pow/challenge`, {
+        headers: {
+            ...authHeaders(),
+        },
+    });
+    if (!res.ok) {
+        throw new Error("could not fetch proof-of-work challenge");
+    }
+    const challenge = (await res.json()) as {
+        token: string;
+        difficulty: number;
+    };
+    const solution = await solvePowInWorkerOrThread(
+        challenge.token,
+        challenge.difficulty
+    );
+    return {
+        "x-pow-token": challenge.token,
+        "x-pow-solution": solution,
+    };
+}
+
 export async function uploadEncryptedShareFiles(params: {
     files: { blob: Blob; name: string }[];
     encrypted: boolean;
     iv?: string;
+    ttlHours?: number;
+    burnAfterRead?: boolean;
+    onProgress?: (uploadedBytes: number, totalBytes: number) => void;
 }): Promise<{
     code: string;
     fileName: string;
@@ -48,28 +153,97 @@ export async function uploadEncryptedShareFiles(params: {
     expiresAt: number;
     downloadUrl: string;
 }> {
-    const form = new FormData();
-    for (const item of params.files) {
-        form.append("files", item.blob, item.name);
+    if (!params.encrypted || !params.iv) {
+        throw new Error("client-encrypted ciphertext and iv are required");
     }
-    form.append("encrypted", String(params.encrypted));
-    if (params.iv) {
-        form.append("iv", params.iv);
+    const item = params.files[0];
+    if (!item) {
+        throw new Error("no file selected");
     }
 
-    const res = await fetch(`${apiBase()}/share/upload`, {
+    const totalSize = item.blob.size;
+    const chunkCount = Math.max(1, Math.ceil(totalSize / MAX_CHUNK_BYTES));
+    const pow = await acquirePowHeaders();
+
+    const initRes = await fetch(`${apiBase()}/share/init`, {
         method: "POST",
         headers: {
+            "Content-Type": "application/json",
             ...authHeaders(),
+            ...pow,
         },
-        body: form,
+        body: JSON.stringify({
+            fileName: item.name,
+            mimeType: item.blob.type || "application/octet-stream",
+            totalSize,
+            chunkCount,
+            encrypted: true,
+            iv: params.iv,
+            ttlHours: Math.min(96, Math.max(1, params.ttlHours ?? 96)),
+            burnAfterRead: Boolean(params.burnAfterRead),
+        }),
     });
 
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-        throw new Error(data.error || "file upload failed");
+    const initData = await initRes.json().catch(() => ({}));
+    if (!initRes.ok) {
+        throw new Error(initData.error || "could not initialize chunked upload");
     }
-    return data;
+
+    const uploadId = String(initData.uploadId);
+    let uploadedBytes = 0;
+
+    for (let idx = 0; idx < chunkCount; idx++) {
+        const start = idx * MAX_CHUNK_BYTES;
+        const end = Math.min(totalSize, start + MAX_CHUNK_BYTES);
+        const slice = item.blob.slice(start, end, "application/octet-stream");
+
+        let chunkOk = false;
+        let lastErr = "chunk upload failed";
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const chunkRes = await fetch(
+                `${apiBase()}/share/chunk/${encodeURIComponent(uploadId)}/${idx}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/octet-stream",
+                        ...authHeaders(),
+                    },
+                    body: slice,
+                }
+            );
+            if (chunkRes.ok) {
+                chunkOk = true;
+                break;
+            }
+            const errBody = await chunkRes.json().catch(() => ({}));
+            lastErr = errBody.error || lastErr;
+        }
+
+        if (!chunkOk) {
+            throw new Error(lastErr);
+        }
+
+        uploadedBytes = end;
+        params.onProgress?.(uploadedBytes, totalSize);
+    }
+
+    const completeRes = await fetch(
+        `${apiBase()}/share/complete/${encodeURIComponent(uploadId)}`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                ...authHeaders(),
+            },
+            body: JSON.stringify({}),
+        }
+    );
+
+    const completeData = await completeRes.json().catch(() => ({}));
+    if (!completeRes.ok) {
+        throw new Error(completeData.error || "could not finalize file upload");
+    }
+    return completeData;
 }
 
 export async function getShareMeta(code: string): Promise<{
@@ -79,6 +253,7 @@ export async function getShareMeta(code: string): Promise<{
     mimeType: string;
     encrypted: boolean;
     iv: string | null;
+    burnAfterRead?: boolean;
     fileCount: number;
     expiresAt: number;
     downloadUrl: string;
@@ -125,11 +300,13 @@ export async function createGhostNote(params: {
     burnToken: string;
     expiresAt: number;
 }> {
+    const pow = await acquirePowHeaders();
     const res = await fetch(`${apiBase()}/ghost/create`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
             ...authHeaders(),
+            ...pow,
         },
         body: JSON.stringify({
             ciphertext: params.ciphertext,
@@ -200,16 +377,19 @@ export async function createTextDrop(params: {
     burnAfterRead: boolean;
     encrypted: boolean;
     iv?: string | null;
+    ttlHours?: number;
 }): Promise<{
     code: string;
     burnToken: string;
     expiresAt: number;
 }> {
+    const pow = await acquirePowHeaders();
     const res = await fetch(`${apiBase()}/drop`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
             ...authHeaders(),
+            ...pow,
         },
         body: JSON.stringify(params),
     });
@@ -247,7 +427,8 @@ export async function readTextDrop(code: string): Promise<{
 
 export async function shortenUrl(
     url: string,
-    customSlug?: string
+    customSlug?: string,
+    ttlHours?: number
 ): Promise<{
     shortUrl: string;
     slug: string;
@@ -255,13 +436,15 @@ export async function shortenUrl(
     clicks: number;
     expiresAt: number;
 }> {
+    const pow = await acquirePowHeaders();
     const res = await fetch(`${apiBase()}/link/shorten`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
             ...authHeaders(),
+            ...pow,
         },
-        body: JSON.stringify({ url, customSlug }),
+        body: JSON.stringify({ url, customSlug, ttlHours }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -306,10 +489,12 @@ export async function generateBurnerMailbox(): Promise<{
     sessionRef: string;
     expiresAt: number;
 }> {
+    const pow = await acquirePowHeaders();
     const res = await fetch(`${apiBase()}/mail/generate`, {
         method: "POST",
         headers: {
             ...authHeaders(),
+            ...pow,
         },
     });
     const data = await res.json().catch(() => ({}));

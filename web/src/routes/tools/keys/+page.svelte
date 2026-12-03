@@ -3,7 +3,7 @@
     import { browser } from "$app/environment";
     import { t } from "$lib/i18n/translations";
     import { hapticSwitch, hapticConfirm } from "$lib/haptics";
-    import { getRandomBytes, bytesToBase64Url } from "$lib/crypto";
+    import { getRandomBytes, bytesToBase64Url } from "@w8n/core";
 
     import SettingsCategory from "$components/settings/SettingsCategory.svelte";
     import Switcher from "$components/buttons/Switcher.svelte";

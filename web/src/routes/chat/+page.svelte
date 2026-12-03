@@ -16,7 +16,7 @@
         createSecretKeyString,
         encryptStringWithKey,
         decryptStringWithKey,
-    } from "$lib/crypto";
+    } from "@w8n/core";
 
     import Mascot from "$components/misc/Mascot.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";

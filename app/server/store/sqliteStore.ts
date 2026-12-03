@@ -1,8 +1,29 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { Store, StoreRecord } from './memoryStore.js';
+import { env } from '../config/env.js';
 import { FilesystemBlobStore } from './blobStore.js';
+
+export interface StoreRecord<T = unknown> {
+  key: string;
+  namespace: string;
+  value: T;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export interface Store {
+  get<T = unknown>(namespace: string, key: string): T | null;
+  put<T = unknown>(
+    namespace: string,
+    key: string,
+    value: T,
+    ttlMs?: number
+  ): StoreRecord<T>;
+  delete(namespace: string, key: string): boolean;
+  list<T = unknown>(namespace: string): StoreRecord<T>[];
+  sweep(now?: number): number;
+}
 
 interface SqliteRow {
   namespace: string;
@@ -17,6 +38,7 @@ interface SqliteRow {
 const DEFAULT_TTL_MS = 96 * 60 * 60 * 1000; // 96 hours
 const BLOB_NAMESPACES = new Set([
   'warp_blob',
+  'warp_chunk',
   'voice_memo_blob',
   'screen_rec_blob',
 ]);
@@ -219,3 +241,10 @@ export class SqliteStore implements Store {
     this.db.close();
   }
 }
+
+export const blobStore = new FilesystemBlobStore(
+  env.BLOB_DIR,
+  env.MAX_STORAGE_BYTES
+);
+
+export const store: Store = new SqliteStore(env.SQLITE_PATH, blobStore);

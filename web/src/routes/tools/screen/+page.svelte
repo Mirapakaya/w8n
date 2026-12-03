@@ -6,7 +6,7 @@
     import { openFile } from "$lib/download";
     import { hapticSwitch, hapticConfirm } from "$lib/haptics";
     import { createDialog } from "$lib/state/dialogs";
-    import { createSecretKeyString, encryptBytesWithKey } from "$lib/crypto";
+    import { createSecretKeyString, encryptBytesWithKey } from "@w8n/core";
     import { uploadEncryptedShareFiles } from "$lib/api";
 
     import SettingsCategory from "$components/settings/SettingsCategory.svelte";

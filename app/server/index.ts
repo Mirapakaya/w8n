@@ -15,8 +15,8 @@ import {
   createActionLimiter,
   readActionLimiter,
 } from './middleware/rateLimit.js';
-import { turnstileMiddleware } from './middleware/turnstile.js';
-import { store, blobStore } from './store/memoryStore.js';
+import { powChallengeHandler, powMiddleware } from './middleware/pow.js';
+import { store, blobStore } from './store/sqliteStore.js';
 import { hasZeroKnowledgeViolation } from './routes/ghost-note.js';
 
 import ghostNoteRoutes from './routes/ghost-note.js';
@@ -188,9 +188,10 @@ const configHandler = (_req: Request, res: Response): void => {
   res.json({
     service: 'w8n',
     version: '2.0.0',
-    turnstileEnabled: env.TURNSTILE_ENABLED,
-    turnstileSiteKey: env.TURNSTILE_ENABLED ? env.TURNSTILE_SITE_KEY : '',
+    powEnabled: true,
+    powBaseDifficulty: env.POW_BASE_DIFFICULTY,
     maxUploadBytes: env.MAX_UPLOAD_BYTES,
+    maxChunkBytes: 8 * 1024 * 1024,
     maxStorageBytes: env.MAX_STORAGE_BYTES,
     defaultExpiryHours: env.DEFAULT_EXPIRY_HOURS,
     clientCompression: 'gzip-w8nz-envelope',
@@ -234,6 +235,9 @@ const openApiHandler = (_req: Request, res: Response): void => {
       '/api/v1/config': {
         get: { summary: 'Public runtime configuration and quota limits' },
       },
+      '/api/v1/pow/challenge': {
+        get: { summary: 'Issue HMAC-signed single-use SHA-256 Proof-of-Work challenge' },
+      },
       '/api/v1/ghost/create': {
         post: { summary: 'Store client-encrypted Ghost Note ciphertext and IV' },
       },
@@ -243,22 +247,28 @@ const openApiHandler = (_req: Request, res: Response): void => {
       '/api/v1/ghost/read/{code}': {
         post: { summary: 'Retrieve Ghost Note ciphertext and increment/burn read counter' },
       },
-      '/api/v1/share/upload': {
-        post: { summary: 'Upload Warp Share file blob with SHA-256 digest' },
+      '/api/v1/share/init': {
+        post: { summary: 'Initialize chunked resumable encrypted file upload (<=8MB chunks)' },
+      },
+      '/api/v1/share/chunk/{uploadId}/{index}': {
+        put: { summary: 'Upload raw ciphertext chunk for an active upload session' },
+      },
+      '/api/v1/share/complete/{uploadId}': {
+        post: { summary: 'Assemble chunks and allocate 6-digit pickup code' },
       },
       '/api/v1/share/info/{code}': {
         get: { summary: 'Inspect Warp Share file metadata by 6-digit pickup code' },
       },
       '/api/v1/share/download/{code}': {
-        get: { summary: 'Download Warp Share file stream' },
+        get: { summary: 'Download Warp Share ciphertext stream' },
       },
       '/api/v1/drop': {
-        post: { summary: 'Create Text Drop snippet (client-encrypted or plaintext)' },
+        post: { summary: 'Create client-encrypted Text Drop snippet' },
       },
       '/api/v1/drop/{code}': {
         get: { summary: 'Retrieve Text Drop snippet' },
       },
-      '/api/v1/link': {
+      '/api/v1/link/shorten': {
         post: { summary: 'Create SSRF-validated Trim Link short URL' },
       },
       '/api/v1/mail/generate': {
@@ -287,7 +297,8 @@ apiRouter.use((req: Request, res: Response, next: NextFunction) => {
   readActionLimiter.middleware()(req, res, next);
 });
 
-apiRouter.use(turnstileMiddleware);
+apiRouter.get('/pow/challenge', powChallengeHandler);
+apiRouter.use(powMiddleware);
 
 apiRouter.use('/ghost', ghostNoteRoutes);
 apiRouter.use('/share', warpShareRoutes);
@@ -331,8 +342,10 @@ const sweepInterval = setInterval(() => {
 }, 60_000);
 sweepInterval.unref();
 
-const injectNonceIntoHtml = (html: string, nonce: string): string => {
-  return html.replace(/<script\b(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`);
+export const injectNonceIntoHtml = (html: string, nonce: string): string => {
+  return html
+    .replace(/<script\b(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`)
+    .replace(/<style\b(?![^>]*\bnonce=)/gi, `<style nonce="${nonce}"`);
 };
 
 const resolveHtmlTarget = (buildPath: string, reqPath: string): string => {
@@ -376,7 +389,11 @@ async function bootstrap(): Promise<void> {
       next();
     });
     app.use(express.static(buildPath, { index: false }));
-    app.get('*', (req: Request, res: Response) => {
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        next();
+        return;
+      }
       if (req.originalUrl.startsWith('/api')) {
         res.status(404).json({ error: 'API route not found' });
         return;

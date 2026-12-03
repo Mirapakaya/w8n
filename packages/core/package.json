@@ -1,0 +1,9 @@
+{
+  "name": "@w8n/core",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "main": "./index.ts",
+  "types": "./index.ts"
+}

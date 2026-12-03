@@ -6,7 +6,7 @@
     import { t } from "$lib/i18n/translations";
     import { openFile } from "$lib/download";
     import { hapticSwitch, hapticConfirm } from "$lib/haptics";
-    import { randomShortCode } from "$lib/crypto";
+    import { randomShortCode } from "@w8n/core";
 
     import SettingsCategory from "$components/settings/SettingsCategory.svelte";
     import Switcher from "$components/buttons/Switcher.svelte";

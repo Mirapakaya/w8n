@@ -15,15 +15,14 @@ import {
   buildCspHeader,
   buildPermissionsPolicy,
 } from '../server/middleware/security.js';
+import {
+  issuePowChallenge,
+  verifyPowSolution,
+  computeAdaptiveDifficulty,
+} from '../server/middleware/pow.js';
 import { validateEnv } from '../server/config/env.js';
-import { InMemoryStore } from '../server/store/memoryStore.js';
 import { SqliteStore } from '../server/store/sqliteStore.js';
 import { FilesystemBlobStore } from '../server/store/blobStore.js';
-import {
-  resolveStorageProfile,
-  createSignedObjectDescriptor,
-  verifySignedObjectDescriptor,
-} from '../server/store/postgresAdapter.js';
 import { EphemeralHmacRateLimiter } from '../server/middleware/rateLimit.js';
 import { hasZeroKnowledgeViolation } from '../server/routes/ghost-note.js';
 import {
@@ -37,10 +36,12 @@ import {
   packCompressedEnvelope,
   unpackCompressedEnvelope,
   sha256Hex,
-} from '../src/lib/crypto.js';
+  solveProofOfWork,
+  verifyProofOfWorkHash,
+} from '@w8n/core';
 
-describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies Pvt Ltd)', () => {
-  test('1. Clean Baseline: zero bot tokens, zero Math.random(), deleted legacy files', () => {
+describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () => {
+  test('1. Clean Baseline: zero bot tokens, zero Math.random(), deleted legacy & duplicate files', () => {
     const tokenRegex = /[0-9]{8,10}:[A-Za-z0-9_-]{35}/;
 
     const deletedPaths = [
@@ -55,6 +56,15 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
       'app/server/routes/portfolio.js',
       'app/server/routes/social.js',
       'app/server/routes/converter.js',
+      'app/server/middleware/turnstile.ts',
+      'app/server/store/memoryStore.ts',
+      'app/server/store/postgresAdapter.ts',
+      'app/server/db/migrations/001_initial_schema.sql',
+      'app/src/lib/crypto.ts',
+      'web/src/lib/crypto.ts',
+      'web/src/lib/api/api.ts',
+      'web/src/lib/api/api-url.ts',
+      'bun.lock',
       'w8n.zip',
     ];
 
@@ -96,6 +106,7 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
     };
 
     scanDir(path.resolve('app'));
+    scanDir(path.resolve('packages'));
   });
 
   test('2. SSRF Guard blocks IPv4/IPv6 loopback, RFC1918, link-local, and cloud metadata IPs', () => {
@@ -128,14 +139,27 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
     assert.equal(isSafeUrlSyntax('https://example.com/public/guide'), true);
   });
 
-  test('3. Security Middleware: Per-request CSP nonce, route-aware Permissions-Policy, and RFC 5987 Content-Disposition', () => {
+  test('3. Security Middleware: Single strict CSP (no dl. host, nonced script/style, exact wss host), route-aware Permissions-Policy, and RFC 5987 Content-Disposition', () => {
     const nonce = 'testNonce123==';
     const csp = buildCspHeader(nonce, 'w8n.pw');
     assert.ok(csp.includes("default-src 'none'"));
-    assert.ok(csp.includes(`'nonce-${nonce}'`));
+    assert.ok(csp.includes(`script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'`));
+    assert.ok(csp.includes(`style-src 'self' 'nonce-${nonce}'`));
+    assert.ok(csp.includes("font-src 'self'"));
+    assert.ok(csp.includes("img-src 'self' data: blob:"));
+    assert.ok(csp.includes("media-src 'self' blob:"));
+    assert.ok(csp.includes("wss://w8n.pw"));
+    assert.equal(csp.includes('dl.w8n.pw'), false, 'CSP must not reference unprovisioned dl. host');
     assert.ok(csp.includes("frame-ancestors 'none'"));
     assert.ok(csp.includes("base-uri 'none'"));
     assert.ok(csp.includes("object-src 'none'"));
+
+    const svelteConfig = fs.readFileSync(path.resolve('web/svelte.config.js'), 'utf8');
+    assert.equal(
+      svelteConfig.includes('csp:'),
+      false,
+      'web/svelte.config.js must not emit a duplicate CSP header/meta'
+    );
 
     const defaultPerm = buildPermissionsPolicy('/notes');
     assert.ok(defaultPerm.includes('camera=()'));
@@ -159,24 +183,83 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
     assert.equal(randomCode(8).length, 8);
   });
 
-  test('4. InMemoryStore implements get / put / delete / list / sweep with TTL expiry', () => {
-    const mem = new InMemoryStore();
-    mem.put('ghost_note', 'LIVE1', { text: 'cipher' }, 60_000);
-    mem.put('ghost_note', 'EXP1', { text: 'old' }, 1_000);
+  test('4. In-House Proof-of-Work Captcha: valid solution, replay rejection, expiry rejection, wrong difficulty rejection, adaptive load scaling', async () => {
+    const secret = 'unit-test-pow-secret-key-at-least-32-characters';
+    const now = 1_700_000_000_000;
+    const replayMap = new Map<string, number>();
 
-    assert.deepEqual(mem.get('ghost_note', 'LIVE1'), { text: 'cipher' });
-    const listBefore = mem.list('ghost_note');
-    assert.equal(listBefore.length, 2);
+    const challenge = issuePowChallenge({
+      now,
+      difficulty: 8,
+      ttlMs: 60_000,
+      secret,
+    });
+    assert.equal(challenge.difficulty, 8);
 
-    const purged = mem.sweep(Date.now() + 5_000);
-    assert.equal(purged, 1);
-    assert.equal(mem.get('ghost_note', 'EXP1'), null);
+    const solution = await solveProofOfWork(challenge.token, challenge.difficulty);
+    assert.equal(
+      await verifyProofOfWorkHash(challenge.token, solution, challenge.difficulty),
+      true
+    );
 
-    assert.equal(mem.delete('ghost_note', 'LIVE1'), true);
-    assert.equal(mem.get('ghost_note', 'LIVE1'), null);
+    const validRes = verifyPowSolution({
+      token: challenge.token,
+      solution,
+      now: now + 1000,
+      secret,
+      replayStore: replayMap,
+    });
+    assert.equal(validRes.valid, true);
+
+    const replayRes = verifyPowSolution({
+      token: challenge.token,
+      solution,
+      now: now + 2000,
+      secret,
+      replayStore: replayMap,
+    });
+    assert.equal(replayRes.valid, false);
+    assert.equal(replayRes.reason, 'replayed_token');
+
+    const expiredChallenge = issuePowChallenge({
+      now,
+      difficulty: 8,
+      ttlMs: 5_000,
+      secret,
+    });
+    const expSolution = await solveProofOfWork(
+      expiredChallenge.token,
+      expiredChallenge.difficulty
+    );
+    const expiredRes = verifyPowSolution({
+      token: expiredChallenge.token,
+      solution: expSolution,
+      now: now + 10_000,
+      secret,
+      replayStore: new Map(),
+    });
+    assert.equal(expiredRes.valid, false);
+    assert.equal(expiredRes.reason, 'expired_token');
+
+    const wrongDiffRes = verifyPowSolution({
+      token: expiredChallenge.token,
+      solution: expSolution,
+      now: now + 1000,
+      secret,
+      minDifficulty: 12,
+      replayStore: new Map(),
+    });
+    assert.equal(wrongDiffRes.valid, false);
+    assert.equal(wrongDiffRes.reason, 'insufficient_difficulty');
+
+    assert.equal(computeAdaptiveDifficulty(5, 10), 10);
+    assert.equal(computeAdaptiveDifficulty(45, 10), 11);
+    assert.equal(computeAdaptiveDifficulty(90, 10), 12);
+    assert.equal(computeAdaptiveDifficulty(150, 10), 13);
+    assert.equal(computeAdaptiveDifficulty(300, 10), 14);
   });
 
-  test('5. WebCrypto Client-Side AES-256-GCM & PBKDF2-SHA256 E2EE round-trip and tamper rejection', async () => {
+  test('5. @w8n/core WebCrypto Client-Side AES-256-GCM & PBKDF2-SHA256 round-trip and tamper rejection', async () => {
     const key = await generateAesGcmKey();
     assert.ok(key.length >= 40);
 
@@ -219,7 +302,7 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
     assert.equal(roomDec, roomMsg);
   });
 
-  test('6. Phase 2: SqliteStore (WAL) & FilesystemBlobStore persistence, blob routing, and TTL sweep', () => {
+  test('6. SqliteStore (WAL) & FilesystemBlobStore persistence, blob routing, and TTL sweep', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'w8n-test-'));
     try {
       const blobs = new FilesystemBlobStore(path.join(tmpDir, 'blobs'), 10 * 1024 * 1024);
@@ -252,7 +335,7 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
     }
   });
 
-  test('7. Phase 2: Zod Boot Config Validation refuses production boot without secrets', () => {
+  test('7. Zod Boot Config Validation refuses production boot without secrets and configures PoW', () => {
     assert.throws(() => {
       validateEnv({
         NODE_ENV: 'production',
@@ -260,27 +343,17 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
       });
     }, /HMAC_RATE_LIMIT_SECRET/);
 
-    assert.throws(() => {
-      validateEnv({
-        NODE_ENV: 'development',
-        TURNSTILE_ENABLED: 'true',
-        TURNSTILE_SITE_KEY: '',
-        TURNSTILE_SECRET_KEY: '',
-      });
-    }, /TURNSTILE_ENABLED=true requires both/);
-
     const validProd = validateEnv({
       NODE_ENV: 'production',
       HMAC_RATE_LIMIT_SECRET: '0123456789abcdef0123456789abcdef0123456789abcdef',
-      TURNSTILE_ENABLED: 'false',
     });
     assert.equal(validProd.NODE_ENV, 'production');
-    assert.equal(validProd.TURNSTILE_ENABLED, false);
+    assert.equal(validProd.POW_BASE_DIFFICULTY, 10);
     assert.equal(validProd.MAX_STORAGE_BYTES, 10 * 1024 * 1024 * 1024);
     assert.equal(validProd.MAX_UPLOAD_BYTES, 25 * 1024 * 1024);
   });
 
-  test('8. Phase 2: Zero-IP-Persistence HMAC Rate Limiter & Client-Encryption Payload Guard', () => {
+  test('8. Zero-IP-Persistence HMAC Rate Limiter & Client-Encryption Payload Guard', () => {
     const limiter = new EphemeralHmacRateLimiter({
       scope: 'test_create',
       windowMs: 60_000,
@@ -317,7 +390,7 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
     );
   });
 
-  test('9. Phase 3: Client-Side Pre-Encryption Gzip Compression & 85% Self-Healing Eviction Governor', async () => {
+  test('9. Client-Side Pre-Encryption Gzip Compression & Self-Healing Eviction Governor', async () => {
     const key = await generateAesGcmKey();
     const largeSecret = JSON.stringify(
       Array.from({ length: 120 }, (_, i) => ({
@@ -328,7 +401,7 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
     );
 
     const enc = await encryptTextAesGcm(largeSecret, key);
-    assert.equal(enc.compressed, true, 'Compressible plaintext must be Gzip-compressed before AES-256-GCM');
+    assert.equal(enc.compressed, true, 'Compressible plaintext must be Gzip-compressed before encryption');
     assert.ok(enc.savedPercent >= 70, `Expected >=70% compression savings, got ${enc.savedPercent}%`);
     assert.ok(enc.payloadBytes < enc.rawBytes * 0.3);
 
@@ -364,52 +437,20 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
     }
   });
 
-  test('10. Phase 3 & 6: PostgreSQL/Object Storage Adapter, SQL Migration, and Deployment Artifacts', () => {
-    const defaultProfile = resolveStorageProfile({});
-    assert.equal(defaultProfile.dbEngine, 'sqlite-wal');
-    assert.equal(defaultProfile.objectStore.provider, 'filesystem');
-
-    const cloudProfile = resolveStorageProfile({
-      DATABASE_URL: 'postgresql://w8n:secret@db.internal:5432/w8n',
-      STORAGE_NAMESPACE: 'phireox',
-      STORAGE_BUCKET_NAME: 'w8n-ephemeral-blobs',
-    });
-    assert.equal(cloudProfile.dbEngine, 'postgresql');
-    assert.equal(cloudProfile.objectStore.provider, 'object-storage');
-
-    const signed = createSignedObjectDescriptor(
-      'warp_A1B2C3',
-      'w8n-ephemeral-blobs',
-      60_000,
-      'test-hmac-signing-key-32-bytes-long'
-    );
-    assert.equal(
-      verifySignedObjectDescriptor(signed, 'test-hmac-signing-key-32-bytes-long'),
-      true
-    );
-    assert.equal(
-      verifySignedObjectDescriptor(
-        signed,
-        'test-hmac-signing-key-32-bytes-long',
-        signed.expiresAtMs + 1000
-      ),
-      false
-    );
-
-    const migrationSql = fs.readFileSync(
-      path.resolve('app/server/db/migrations/001_initial_schema.sql'),
-      'utf8'
-    );
-    assert.ok(migrationSql.includes('CREATE TABLE IF NOT EXISTS w8n_kv_store'));
-    assert.ok(migrationSql.includes('CREATE TABLE IF NOT EXISTS w8n_blob_objects'));
-
+  test('10. Multi-Stage linux/amd64 Dockerfile & Zero-Build Production Deployment Artifacts', () => {
     const dockerfile = fs.readFileSync(path.resolve('deploy/oci/Dockerfile'), 'utf8');
-    assert.ok(dockerfile.includes('node:24-alpine'));
+    assert.ok(dockerfile.includes('--platform=linux/amd64 node:24-alpine'));
     assert.ok(dockerfile.includes('--max-old-space-size=384'));
+    assert.ok(dockerfile.includes('/sbin/tini'));
     assert.ok(dockerfile.includes('app/server/index.ts'));
+    assert.equal(dockerfile.includes('ambient.d.ts'), false);
+
+    assert.equal(fs.existsSync(path.resolve('.github/workflows/image.yml')), true);
+    assert.equal(fs.existsSync(path.resolve('deploy/oci/compose.prod.yaml')), true);
+    assert.equal(fs.existsSync(path.resolve('deploy/oci/w8n-deploy')), true);
   });
 
-  test('11. Phase 1 & 7: Honest Messaging Guard (zero "zero-knowledge" claims, zero Sparkles icons, zero external brand references, Phireox attribution)', () => {
+  test('11. Honest Messaging Guard (zero "zero-knowledge" claims, zero Sparkles icons, zero external brand references, Phireox attribution)', () => {
     const scanUiAndRoutes = (dir: string): void => {
       const entries = fs.readdirSync(dir, { withFileTypes: true });
       for (const entry of entries) {
@@ -441,19 +482,18 @@ describe('w8n Phases 0–8 Production Verification Suite (Phireox Technologies P
       }
     };
 
-      scanUiAndRoutes(path.resolve('app'));
-      scanUiAndRoutes(path.resolve('web/src'));
+    scanUiAndRoutes(path.resolve('app'));
+    scanUiAndRoutes(path.resolve('web/src'));
 
-      const aboutGeneral = fs.readFileSync(
-        path.resolve('web/i18n/en/about/general.md'),
-        'utf8'
-      );
-      assert.ok(
-        /phireox technologies pvt ltd/i.test(aboutGeneral),
-        'About page must attribute Phireox Technologies Pvt Ltd'
-      );
-    }
-  );
+    const aboutGeneral = fs.readFileSync(
+      path.resolve('web/i18n/en/about/general.md'),
+      'utf8'
+    );
+    assert.ok(
+      /phireox technologies pvt ltd/i.test(aboutGeneral),
+      'About page must attribute Phireox Technologies Pvt Ltd'
+    );
+  });
 
   test('12. SvelteKit web/ Frontend & Static Build Alignment: app.html, Sidebar, Mascot, and credits attribution', () => {
     const appHtml = fs.readFileSync(path.resolve('web/src/app.html'), 'utf8');

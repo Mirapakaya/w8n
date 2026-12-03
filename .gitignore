@@ -4,6 +4,8 @@ node_modules/
 !.env.example
 dist/
 build/
+.svelte-kit/
+web/.svelte-kit/
 *.log
 .DS_Store
 data/
