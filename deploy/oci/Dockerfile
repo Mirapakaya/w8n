@@ -17,8 +17,7 @@ FROM --platform=linux/amd64 deps AS build
 
 COPY . .
 
-RUN pnpm run typecheck && \
-    pnpm run build && \
+RUN pnpm run build && \
     pnpm prune --prod
 
 FROM --platform=linux/amd64 node:24-alpine AS runtime

@@ -370,6 +370,28 @@ export async function readGhostNote(code: string): Promise<{
     return data;
 }
 
+export async function burnGhostNote(
+    code: string,
+    burnToken?: string
+): Promise<{ status: string }> {
+    const res = await fetch(
+        `${apiBase()}/ghost/${encodeURIComponent(code.trim())}`,
+        {
+            method: "DELETE",
+            headers: {
+                "Content-Type": "application/json",
+                ...authHeaders(),
+            },
+            body: JSON.stringify({ burnToken }),
+        }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.error || "could not burn note");
+    }
+    return data;
+}
+
 export async function createTextDrop(params: {
     title: string;
     content: string;
@@ -421,6 +443,28 @@ export async function readTextDrop(code: string): Promise<{
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         throw new Error(data.error || "text drop not found or expired");
+    }
+    return data;
+}
+
+export async function burnTextDrop(
+    code: string,
+    burnToken?: string
+): Promise<{ status: string }> {
+    const res = await fetch(
+        `${apiBase()}/drop/${encodeURIComponent(code.trim())}`,
+        {
+            method: "DELETE",
+            headers: {
+                "Content-Type": "application/json",
+                ...authHeaders(),
+            },
+            body: JSON.stringify({ burnToken }),
+        }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.error || "could not burn text drop");
     }
     return data;
 }
@@ -488,6 +532,8 @@ export async function generateBurnerMailbox(): Promise<{
     address: string;
     sessionRef: string;
     expiresAt: number;
+    mode?: string;
+    securityDisclosure?: string;
 }> {
     const pow = await acquirePowHeaders();
     const res = await fetch(`${apiBase()}/mail/generate`, {
@@ -506,7 +552,11 @@ export async function generateBurnerMailbox(): Promise<{
 
 export async function getBurnerInbox(
     sessionRef: string
-): Promise<{ messages: BurnerMailMessage[] }> {
+): Promise<{
+    messages: BurnerMailMessage[];
+    mode?: string;
+    securityDisclosure?: string;
+}> {
     const res = await fetch(
         `${apiBase()}/mail/${encodeURIComponent(sessionRef)}/inbox`,
         {
@@ -550,4 +600,47 @@ export async function deleteBurnerInbox(sessionRef: string): Promise<void> {
             ...authHeaders(),
         },
     });
+}
+
+export async function saveBoardSnapshot(
+    roomId: string,
+    dataUrl: string
+): Promise<{ success: boolean; roomId: string }> {
+    const pow = await acquirePowHeaders();
+    const res = await fetch(`${apiBase()}/board/snapshot`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            ...authHeaders(),
+            ...pow,
+        },
+        body: JSON.stringify({ roomId, state: dataUrl }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.error || "could not save board snapshot");
+    }
+    return data;
+}
+
+export async function loadBoardSnapshot(roomId: string): Promise<{
+    roomId: string;
+    dataUrl: string | null;
+}> {
+    const res = await fetch(
+        `${apiBase()}/board/snapshot/${encodeURIComponent(roomId.trim())}`,
+        {
+            headers: {
+                ...authHeaders(),
+            },
+        }
+    );
+    const data = await res.json().catch(() => ({ state: null }));
+    if (!res.ok) {
+        return { roomId, dataUrl: null };
+    }
+    return {
+        roomId,
+        dataUrl: typeof data.state === "string" ? data.state : null,
+    };
 }

@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# /usr/local/bin/w8n-deploy
+# Atomic zero-build production deployer for w8n (Phireox Technologies Pvt Ltd)
+# Runs via systemd w8n-deploy.timer; never uses git, npm, pnpm, or docker build.
+
+LOCK_FILE="/run/w8n-deploy.lock"
+LOG_FILE="/var/log/w8n-deploy.log"
+STATE_DIR="/srv/w8n/state"
+DEPLOY_ENV="/srv/w8n/deploy.env"
+APP_ENV="/srv/w8n/.env"
+CURRENT_DIR="/srv/w8n/deploy-current"
+NEW_DIR="/srv/w8n/deploy-new"
+
+mkdir -p "${STATE_DIR}" "$(dirname "${LOG_FILE}")"
+touch "${STATE_DIR}/bad-ids"
+
+exec >> "${LOG_FILE}" 2>&1
+
+log() {
+  printf '[%s] %s\n' "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" "$*"
+}
+
+exec 9>"${LOCK_FILE}"
+if ! flock -n 9; then
+  log "Another w8n-deploy run is already active; exiting."
+  exit 0
+fi
+
+if [ ! -f "${DEPLOY_ENV}" ]; then
+  log "ERROR: Missing ${DEPLOY_ENV}"
+  exit 1
+fi
+
+# shellcheck disable=SC1090
+source "${DEPLOY_ENV}"
+
+: "${GHCR_IMAGE:?GHCR_IMAGE must be set in /srv/w8n/deploy.env}"
+COMPOSE_PROJECT="${COMPOSE_PROJECT:-oci}"
+HEALTH_TIMEOUT_SEC="${HEALTH_TIMEOUT_SEC:-120}"
+
+if [ -n "${GHCR_TOKEN:-}" ] && [ -n "${GHCR_USER:-}" ]; then
+  echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin >/dev/null 2>&1 || true
+fi
+
+TARGET_REF="${GHCR_IMAGE}:latest"
+if ! docker pull --quiet "${TARGET_REF}" >/dev/null; then
+  log "WARN: docker pull ${TARGET_REF} failed; keeping current deployment."
+  exit 1
+fi
+
+NEW_ID="$(docker image inspect --format '{{.Id}}' "${TARGET_REF}")"
+CURRENT_ID=""
+if [ -f "${STATE_DIR}/current-id" ]; then
+  CURRENT_ID="$(cat "${STATE_DIR}/current-id")"
+fi
+
+if [ "${NEW_ID}" = "${CURRENT_ID}" ]; then
+  exit 0
+fi
+
+if grep -Fxq "${NEW_ID}" "${STATE_DIR}/bad-ids"; then
+  log "SKIP: Image ${NEW_ID} is listed in ${STATE_DIR}/bad-ids."
+  exit 0
+fi
+
+log "New image detected (${CURRENT_ID:-none} -> ${NEW_ID}). Extracting deploy bundle..."
+
+rm -rf "${NEW_DIR}"
+mkdir -p "${NEW_DIR}"
+
+CID="$(docker create "${TARGET_REF}")"
+cleanup_cid() {
+  docker rm -f "${CID}" >/dev/null 2>&1 || true
+}
+trap cleanup_cid EXIT
+
+docker cp "${CID}:/opt/w8n-deploy/." "${NEW_DIR}/"
+cleanup_cid
+trap - EXIT
+
+if [ ! -f "${NEW_DIR}/compose.prod.yaml" ] || [ ! -f "${NEW_DIR}/Caddyfile" ]; then
+  log "ERROR: Extracted image is missing compose.prod.yaml or Caddyfile in /opt/w8n-deploy."
+  echo "${NEW_ID}" >> "${STATE_DIR}/bad-ids"
+  exit 1
+fi
+
+if [ -n "${CURRENT_ID}" ] && docker image inspect "${CURRENT_ID}" >/dev/null 2>&1; then
+  docker tag "${CURRENT_ID}" "${GHCR_IMAGE}:previous" || true
+fi
+
+log "Starting stack with W8N_IMAGE=${TARGET_REF}..."
+W8N_IMAGE="${TARGET_REF}" docker compose \
+  -p "${COMPOSE_PROJECT}" \
+  --env-file "${APP_ENV}" \
+  -f "${NEW_DIR}/compose.prod.yaml" \
+  up -d --remove-orphans --pull never
+
+APP_CID="$(W8N_IMAGE="${TARGET_REF}" docker compose -p "${COMPOSE_PROJECT}" --env-file "${APP_ENV}" -f "${NEW_DIR}/compose.prod.yaml" ps -q w8n-app)"
+
+DEADLINE=$((SECONDS + HEALTH_TIMEOUT_SEC))
+HEALTHY="false"
+
+while [ "${SECONDS}" -lt "${DEADLINE}" ]; do
+  STATUS="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "${APP_CID}" 2>/dev/null || echo "missing")"
+  if [ "${STATUS}" = "healthy" ]; then
+    HEALTHY="true"
+    break
+  fi
+  if [ "${STATUS}" = "unhealthy" ] || [ "${STATUS}" = "exited" ] || [ "${STATUS}" = "dead" ]; then
+    break
+  fi
+  sleep 2
+done
+
+if [ "${HEALTHY}" = "true" ]; then
+  log "SUCCESS: w8n-app is healthy on ${NEW_ID}."
+  rm -rf "${CURRENT_DIR}"
+  mv "${NEW_DIR}" "${CURRENT_DIR}"
+  echo "${NEW_ID}" > "${STATE_DIR}/current-id"
+
+  if [ -f "${CURRENT_DIR}/w8n-deploy.logrotate" ]; then
+    install -m 0644 "${CURRENT_DIR}/w8n-deploy.logrotate" /etc/logrotate.d/w8n-deploy || true
+  fi
+
+  docker image prune -f >/dev/null 2>&1 || true
+  exit 0
+fi
+
+log "ERROR: w8n-app failed healthcheck on ${NEW_ID}. Dumping last 80 log lines:"
+docker logs --tail 80 "${APP_CID}" || true
+echo "${NEW_ID}" >> "${STATE_DIR}/bad-ids"
+
+if [ -n "${CURRENT_ID}" ] && [ -f "${CURRENT_DIR}/compose.prod.yaml" ]; then
+  log "Rolling back to ${GHCR_IMAGE}:previous (${CURRENT_ID})..."
+  W8N_IMAGE="${GHCR_IMAGE}:previous" docker compose \
+    -p "${COMPOSE_PROJECT}" \
+    --env-file "${APP_ENV}" \
+    -f "${CURRENT_DIR}/compose.prod.yaml" \
+    up -d --remove-orphans --pull never
+fi
+
+exit 1

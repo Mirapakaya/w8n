@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
+    import { onMount } from "svelte";
     import { t } from "$lib/i18n/translations";
     import { browser } from "$app/environment";
+    import { replaceState } from "$app/navigation";
 
     import settings from "$lib/state/settings";
     import { link } from "$lib/state/omnibox";
@@ -75,6 +77,8 @@
                 files: [{ blob: cipherBlob, name: fileFile.name }],
                 encrypted: true,
                 iv: enc.iv,
+                ttlHours: expiryToHours($settings.save.defaultExpiry),
+                burnAfterRead: $settings.save.burnAfterReading,
             });
 
             const origin = browser ? window.location.origin : "https://w8n.pw";
@@ -244,7 +248,11 @@
         if (/^https?:\/\/\S+$/i.test(input)) {
             mood = "think";
             try {
-                const res = await shortenUrl(input);
+                const res = await shortenUrl(
+                    input,
+                    undefined,
+                    expiryToHours($settings.save.defaultExpiry)
+                );
                 mood = "done";
                 $link = "";
                 createDialog({
@@ -290,6 +298,27 @@
             );
         }
     };
+
+    const consumeLocationHash = () => {
+        if (!browser) return;
+        const rawHash = window.location.hash.replace(/^#/, "").trim();
+        if (!rawHash) return;
+        if (
+            /^(?:share=|share:|note=|note:)/i.test(rawHash) ||
+            /^([A-Za-z0-9]{6,8})\.([A-Za-z0-9_-]{20,})$/.test(rawHash)
+        ) {
+            replaceState(window.location.pathname + window.location.search, {});
+            handleOmniboxSubmit(rawHash);
+        }
+    };
+
+    onMount(() => {
+        consumeLocationHash();
+        window.addEventListener("hashchange", consumeLocationHash);
+        return () => {
+            window.removeEventListener("hashchange", consumeLocationHash);
+        };
+    });
 </script>
 
 <svelte:head>

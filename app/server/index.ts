@@ -136,6 +136,16 @@ io.on('connection', (socket: Socket) => {
     });
   });
 
+  socket.on('rtc-signal', (payload: Record<string, unknown>) => {
+    if (!allowSocketEvent()) return;
+    const room = isRoomMember(socket, payload?.room);
+    if (!room) return;
+    socket.to(room).emit('rtc-signal', {
+      from: socket.id,
+      signal: String(payload.signal || '').slice(0, 32000),
+    });
+  });
+
   socket.on('nuke-room', (rawRoom: unknown) => {
     if (!allowSocketEvent()) return;
     const room = isRoomMember(socket, rawRoom);
@@ -367,8 +377,13 @@ const resolveHtmlTarget = (buildPath: string, reqPath: string): string => {
   return path.join(buildPath, '404.html');
 };
 
+const isTestRuntime =
+  env.NODE_ENV === 'test' ||
+  Boolean(process.env.NODE_TEST_CONTEXT) ||
+  process.argv.some((arg) => arg.includes('.test.'));
+
 async function bootstrap(): Promise<void> {
-  if (env.NODE_ENV !== 'test') {
+  if (!isTestRuntime) {
     const buildPath = path.resolve(__dirname, '../../web/build');
     app.use((req: Request, res: Response, next: NextFunction) => {
       if (req.path.endsWith('.html')) {
@@ -418,7 +433,7 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  if (env.NODE_ENV !== 'test') {
+  if (!isTestRuntime) {
     server.listen(env.PORT, '0.0.0.0', () => {
       logger.info({ event: 'server_ready', port: env.PORT });
     });

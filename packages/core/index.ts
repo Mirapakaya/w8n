@@ -75,10 +75,11 @@ async function gzipBytes(input: Uint8Array): Promise<Uint8Array | null> {
   }
   try {
     const cs = new CompressionStream('gzip');
+    const readPromise = new Response(cs.readable).arrayBuffer();
     const writer = cs.writable.getWriter();
     await writer.write(input as unknown as BufferSource);
     await writer.close();
-    const buf = await new Response(cs.readable).arrayBuffer();
+    const buf = await readPromise;
     return new Uint8Array(buf);
   } catch {
     return null;
@@ -90,10 +91,11 @@ async function gunzipBytes(input: Uint8Array): Promise<Uint8Array> {
     throw new Error('DecompressionStream (gzip) is not available in this runtime');
   }
   const ds = new DecompressionStream('gzip');
+  const readPromise = new Response(ds.readable).arrayBuffer();
   const writer = ds.writable.getWriter();
   await writer.write(input as unknown as BufferSource);
   await writer.close();
-  const buf = await new Response(ds.readable).arrayBuffer();
+  const buf = await readPromise;
   return new Uint8Array(buf);
 }
 

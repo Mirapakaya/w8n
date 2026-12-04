@@ -21,6 +21,7 @@ const IGNORED_FILES = new Set([
     "pnpm-lock.yaml",
     "package-lock.json",
     "web/LICENSE",
+    "web/README.md",
     "web/i18n/en/about/credits.md",
     "scripts/check-branding.mjs",
 ]);
@@ -71,6 +72,21 @@ const violations = [];
 const licensePath = join(ROOT, "web/LICENSE");
 if (!existsSync(licensePath)) {
     violations.push("web/LICENSE is missing");
+}
+
+const webReadmePath = join(ROOT, "web/README.md");
+if (!existsSync(webReadmePath)) {
+    violations.push("web/README.md is missing");
+} else {
+    const webReadmeText = readFileSync(webReadmePath, "utf8");
+    if (
+        !webReadmeText.includes("https://github.com/imputnet/cobalt") ||
+        !webReadmeText.includes("CC-BY-NC-SA-4.0")
+    ) {
+        violations.push(
+            "web/README.md is missing required CC-BY-NC-SA-4.0 attribution"
+        );
+    }
 }
 
 const creditsPath = join(ROOT, "web/i18n/en/about/credits.md");

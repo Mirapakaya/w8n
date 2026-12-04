@@ -18,8 +18,10 @@
         createGhostNote,
         peekGhostNote,
         readGhostNote,
+        burnGhostNote,
         createTextDrop,
         readTextDrop,
+        burnTextDrop,
         expiryToHours,
     } from "$lib/api";
 
@@ -47,6 +49,9 @@
     let lookupToken = $state("");
     let unlockedText = $state("");
     let unlockedMeta = $state("");
+    let unlockedCode = $state("");
+    let unlockedIsDrop = $state(false);
+    let lastBurnTokens: Record<string, string> = $state({});
     let busy = $state(false);
 
     $effect(() => {
@@ -96,6 +101,7 @@
                     burnAfterRead,
                     ttlHours: expiryToHours(expiry),
                 });
+                lastBurnTokens[res.code] = res.burnToken;
                 const url = `${origin}/notes#${res.code}.${secretKey}`;
                 mood = "done";
                 noteText = "";
@@ -113,7 +119,9 @@
                     burnAfterRead,
                     encrypted: true,
                     iv: enc.iv,
+                    ttlHours: expiryToHours(expiry),
                 });
+                lastBurnTokens[res.code] = res.burnToken;
                 const url = `${origin}/notes#drop:${res.code}.${secretKey}`;
                 mood = "done";
                 noteText = "";
@@ -185,6 +193,8 @@
                 } else {
                     unlockedText = drop.content;
                 }
+                unlockedCode = code;
+                unlockedIsDrop = true;
                 unlockedMeta = `${drop.title || "text drop"} (${drop.language})`;
             } else {
                 if (!keyPart) {
@@ -196,6 +206,8 @@
                     note.iv,
                     keyPart
                 );
+                unlockedCode = code;
+                unlockedIsDrop = false;
                 unlockedMeta = note.burned
                     ? "burned from server after this read"
                     : `${note.readsLeft} reads left`;
@@ -206,6 +218,33 @@
             showNotice(
                 "unlock failed",
                 err instanceof Error ? err.message : $t("error.general")
+            );
+        } finally {
+            busy = false;
+        }
+    };
+
+    const handleBurnNow = async () => {
+        const cleaned = lookupToken.trim().replace(/^drop:/i, "");
+        const [rawCode] = cleaned.split(".");
+        const code = unlockedCode || rawCode;
+        if (!code || busy) return;
+        busy = true;
+        try {
+            const token = lastBurnTokens[code];
+            if (unlockedIsDrop || code.length === 6) {
+                await burnTextDrop(code, token);
+            } else {
+                await burnGhostNote(code, token);
+            }
+            unlockedText = "";
+            unlockedMeta = "burned from server";
+            mood = "fast";
+            hapticConfirm();
+        } catch (err) {
+            showNotice(
+                "burn note",
+                err instanceof Error ? err.message : "note already burned or requires creator token"
             );
         } finally {
             busy = false;
@@ -364,6 +403,12 @@
                             <IconCopy />
                             <span>{$t("button.copy")}</span>
                         </ActionButton>
+                        {#if unlockedCode && lastBurnTokens[unlockedCode]}
+                            <ActionButton id="burn-note-now" click={handleBurnNow}>
+                                <IconFlame />
+                                <span>{$t("save.burn")}</span>
+                            </ActionButton>
+                        {/if}
                     </div>
                 {/if}
             {/if}

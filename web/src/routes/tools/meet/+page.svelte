@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
 <script lang="ts">
-    import { onDestroy } from "svelte";
+    import { onMount, onDestroy } from "svelte";
     import { browser } from "$app/environment";
+    import { page } from "$app/state";
     import { io, type Socket } from "socket.io-client";
     import { t } from "$lib/i18n/translations";
     import { hapticSwitch, hapticConfirm } from "$lib/haptics";
@@ -26,6 +27,14 @@
     let localStream: MediaStream | null = null;
     let peer: RTCPeerConnection | null = null;
     let socket: Socket | null = null;
+
+    onMount(() => {
+        if (!browser) return;
+        const hashCode = page.url.hash.replace(/^#/, "").trim();
+        if (hashCode) {
+            roomCode = hashCode.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || roomCode;
+        }
+    });
 
     const cleanup = () => {
         peer?.close();
@@ -75,11 +84,9 @@
 
             peer.onicecandidate = (ev) => {
                 if (ev.candidate) {
-                    socket?.emit("chat-msg", {
+                    socket?.emit("rtc-signal", {
                         room: `meet_${roomCode}`,
-                        id: randomShortCode(6),
-                        sender: "rtc",
-                        text: JSON.stringify({ ice: ev.candidate }),
+                        signal: JSON.stringify({ ice: ev.candidate }),
                     });
                 }
             };
@@ -92,18 +99,16 @@
                 if (!peer) return;
                 const offer = await peer.createOffer();
                 await peer.setLocalDescription(offer);
-                socket?.emit("chat-msg", {
+                socket?.emit("rtc-signal", {
                     room: `meet_${roomCode}`,
-                    id: randomShortCode(6),
-                    sender: "rtc",
-                    text: JSON.stringify({ sdp: peer.localDescription }),
+                    signal: JSON.stringify({ sdp: peer.localDescription }),
                 });
             });
 
-            socket.on("chat-msg", async (payload: { text?: string }) => {
-                if (!peer || !payload.text) return;
+            socket.on("rtc-signal", async (payload: { signal?: string }) => {
+                if (!peer || !payload.signal) return;
                 try {
-                    const data = JSON.parse(payload.text);
+                    const data = JSON.parse(payload.signal);
                     if (data.sdp) {
                         await peer.setRemoteDescription(
                             new RTCSessionDescription(data.sdp)
@@ -111,11 +116,9 @@
                         if (data.sdp.type === "offer") {
                             const answer = await peer.createAnswer();
                             await peer.setLocalDescription(answer);
-                            socket?.emit("chat-msg", {
+                            socket?.emit("rtc-signal", {
                                 room: `meet_${roomCode}`,
-                                id: randomShortCode(6),
-                                sender: "rtc",
-                                text: JSON.stringify({
+                                signal: JSON.stringify({
                                     sdp: peer.localDescription,
                                 }),
                             });
@@ -126,7 +129,7 @@
                         );
                     }
                 } catch {
-                    // ignore non-rtc messages
+                    // ignore malformed signaling packets
                 }
             });
         } catch (err) {
@@ -157,7 +160,8 @@
 
     const copyRoom = async () => {
         if (!browser) return;
-        await navigator.clipboard?.writeText(roomCode);
+        const invite = `${window.location.origin}/tools/meet#${roomCode}`;
+        await navigator.clipboard?.writeText(invite);
         hapticConfirm();
     };
 

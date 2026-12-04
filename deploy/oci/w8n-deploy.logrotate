@@ -1,0 +1,8 @@
+/var/log/w8n-deploy.log {
+    weekly
+    rotate 4
+    compress
+    missingok
+    notifempty
+    copytruncate
+}

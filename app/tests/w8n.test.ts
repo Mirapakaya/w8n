@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { AddressInfo } from 'node:net';
 import {
   isPrivateOrReservedIp,
   isSafeUrlSyntax,
@@ -25,6 +26,7 @@ import { SqliteStore } from '../server/store/sqliteStore.js';
 import { FilesystemBlobStore } from '../server/store/blobStore.js';
 import { EphemeralHmacRateLimiter } from '../server/middleware/rateLimit.js';
 import { hasZeroKnowledgeViolation } from '../server/routes/ghost-note.js';
+import { server } from '../server/index.js';
 import {
   generateAesGcmKey,
   encryptTextAesGcm,
@@ -444,10 +446,12 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
     assert.ok(dockerfile.includes('/sbin/tini'));
     assert.ok(dockerfile.includes('app/server/index.ts'));
     assert.equal(dockerfile.includes('ambient.d.ts'), false);
+    assert.equal(dockerfile.includes('pnpm run typecheck'), false, 'Dockerfile must not run slow typecheck on server');
 
     assert.equal(fs.existsSync(path.resolve('.github/workflows/image.yml')), true);
     assert.equal(fs.existsSync(path.resolve('deploy/oci/compose.prod.yaml')), true);
     assert.equal(fs.existsSync(path.resolve('deploy/oci/w8n-deploy')), true);
+    assert.equal(fs.existsSync(path.resolve('deploy/oci/w8n-deploy.logrotate')), true);
   });
 
   test('11. Honest Messaging Guard (zero "zero-knowledge" claims, zero Sparkles icons, zero external brand references, Phireox attribution)', () => {
@@ -459,7 +463,7 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
           if (entry.name !== 'tests' && entry.name !== 'node_modules') {
             scanUiAndRoutes(fullPath);
           }
-        } else if (/\.(ts|tsx|html|json|css)$/.test(entry.name)) {
+        } else if (/\.(ts|tsx|svelte|html|json|css)$/.test(entry.name)) {
           const text = fs.readFileSync(fullPath, 'utf8');
           assert.equal(
             /zero-knowledge/i.test(text),
@@ -471,9 +475,9 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
             false,
             `External reference brand name found in ${fullPath}`
           );
-          if (/\.(tsx)$/.test(entry.name)) {
+          if (/\.(tsx|svelte)$/.test(entry.name)) {
             assert.equal(
-              /\bSparkles\b/.test(text),
+              /\b(?:Sparkles|IconSparkles)\b/.test(text),
               false,
               `AI-themed Sparkles icon found in ${fullPath}`
             );
@@ -522,5 +526,324 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
       creditsMd.includes('CC-BY-NC-SA-4.0'),
       'credits.md must include CC-BY-NC-SA-4.0 attribution'
     );
+  });
+
+  test('13. End-to-End Live Server Integration: PoW, Ghost Note, Chunked Warp Share, Text Drop, Trim Link, Burner Mail, Voice/Screen Blobs & Board Snapshots', async () => {
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', () => resolve());
+    });
+
+    try {
+      const addr = server.address() as AddressInfo;
+      const base = `http://127.0.0.1:${addr.port}/api/v1`;
+
+      const getPowHeaders = async (): Promise<Record<string, string>> => {
+        const res = await fetch(`${base}/pow/challenge`);
+        assert.equal(res.status, 200);
+        const challenge = (await res.json()) as { token: string; difficulty: number };
+        const solution = await solveProofOfWork(challenge.token, challenge.difficulty);
+        return {
+          'x-pow-token': challenge.token,
+          'x-pow-solution': solution,
+        };
+      };
+
+      // 13a. Health, Config & Security headers
+      const healthRes = await fetch(`${base}/health`);
+      assert.equal(healthRes.status, 200);
+      assert.equal(healthRes.headers.get('x-powered-by'), null);
+      assert.equal(healthRes.headers.get('server'), null);
+      assert.equal(healthRes.headers.get('via'), null);
+      const cspHeader = healthRes.headers.get('content-security-policy') || '';
+      assert.ok(cspHeader.includes("default-src 'none'"));
+      assert.equal(cspHeader.includes('dl.'), false);
+
+      const healthJson = (await healthRes.json()) as { status: string; service: string };
+      assert.equal(healthJson.status, 'ok');
+      assert.equal(healthJson.service, 'w8n');
+
+      // 13b. Ghost Note E2E: PoW enforcement, plaintext rejection, create -> peek -> read -> burn
+      const unauthGhost = await fetch(`${base}/ghost/create`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ciphertext: 'abc', iv: 'def12345' }),
+      });
+      assert.equal(unauthGhost.status, 403, 'Create without PoW headers must return 403');
+
+      const leakPow = await getPowHeaders();
+      const leakedKeyGhost = await fetch(`${base}/ghost/create`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...leakPow },
+        body: JSON.stringify({
+          ciphertext: 'validciphertext123',
+          iv: 'validiv123456',
+          key: 'raw-secret-key-should-be-rejected',
+        }),
+      });
+      assert.equal(leakedKeyGhost.status, 400);
+
+      const noteKey = await generateAesGcmKey();
+      const notePlain = 'Top-secret launch coordinates for w8n phase 3 verification';
+      const noteEnc = await encryptTextAesGcm(notePlain, noteKey);
+
+      const ghostPow = await getPowHeaders();
+      const createGhostRes = await fetch(`${base}/ghost/create`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...ghostPow },
+        body: JSON.stringify({
+          ciphertext: noteEnc.ciphertextB64,
+          iv: noteEnc.ivB64,
+          burnAfterRead: true,
+          ttlHours: 1,
+        }),
+      });
+      assert.equal(createGhostRes.status, 201);
+      const ghostCreated = (await createGhostRes.json()) as { code: string; burnToken: string };
+      assert.equal(ghostCreated.code.length, 8);
+
+      const peekRes = await fetch(`${base}/ghost/peek/${ghostCreated.code}`);
+      assert.equal(peekRes.status, 200);
+      const peekJson = (await peekRes.json()) as { readsLeft: number; burnAfterRead: boolean };
+      assert.equal(peekJson.readsLeft, 1);
+      assert.equal(peekJson.burnAfterRead, true);
+
+      const readRes = await fetch(`${base}/ghost/read/${ghostCreated.code}`, {
+        method: 'POST',
+      });
+      assert.equal(readRes.status, 200);
+      const readJson = (await readRes.json()) as {
+        ciphertext: string;
+        iv: string;
+        burned: boolean;
+      };
+      assert.equal(readJson.burned, true);
+      const decryptedNote = await decryptTextAesGcm(
+        readJson.ciphertext,
+        readJson.iv,
+        noteKey
+      );
+      assert.equal(decryptedNote, notePlain);
+
+      const secondReadRes = await fetch(`${base}/ghost/read/${ghostCreated.code}`, {
+        method: 'POST',
+      });
+      assert.equal(secondReadRes.status, 404, 'Burned Ghost Note must return 404 on second read');
+
+      // 13c. Chunked Resumable Warp Share E2E (multi-chunk upload -> complete -> info -> download -> decrypt -> burn)
+      const fileKey = await generateAesGcmKey();
+      const rawFileBytes = new Uint8Array(64 * 1024);
+      for (let i = 0; i < rawFileBytes.length; i++) {
+        rawFileBytes[i] = (i * 31 + 7) & 0xff;
+      }
+      const encFile = await encryptBytesAesGcm(rawFileBytes, fileKey);
+      const cipherBytes = encFile.ciphertextBytes;
+      const mid = Math.floor(cipherBytes.byteLength / 2);
+      const chunk0 = cipherBytes.slice(0, mid);
+      const chunk1 = cipherBytes.slice(mid);
+
+      const sharePow = await getPowHeaders();
+      const initShareRes = await fetch(`${base}/share/init`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...sharePow },
+        body: JSON.stringify({
+          fileName: 'verification-archive.bin',
+          mimeType: 'application/octet-stream',
+          totalSize: cipherBytes.byteLength,
+          chunkCount: 2,
+          encrypted: true,
+          iv: encFile.ivB64,
+          ttlHours: 24,
+          burnAfterRead: true,
+        }),
+      });
+      assert.equal(initShareRes.status, 201);
+      const initShareJson = (await initShareRes.json()) as { uploadId: string };
+      assert.ok(initShareJson.uploadId);
+
+      const c0Res = await fetch(`${base}/share/chunk/${initShareJson.uploadId}/0`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: chunk0,
+      });
+      assert.equal(c0Res.status, 200);
+
+      const statusMidRes = await fetch(`${base}/share/status/${initShareJson.uploadId}`);
+      assert.equal(statusMidRes.status, 200);
+      const statusMidJson = (await statusMidRes.json()) as { receivedChunks: number[] };
+      assert.deepEqual(statusMidJson.receivedChunks, [0]);
+
+      const c1Res = await fetch(`${base}/share/chunk/${initShareJson.uploadId}/1`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: chunk1,
+      });
+      assert.equal(c1Res.status, 200);
+
+      const completeRes = await fetch(`${base}/share/complete/${initShareJson.uploadId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      assert.equal(completeRes.status, 201);
+      const completeJson = (await completeRes.json()) as { code: string; size: number };
+      assert.equal(completeJson.code.length, 6);
+      assert.equal(completeJson.size, cipherBytes.byteLength);
+
+      const infoRes = await fetch(`${base}/share/info/${completeJson.code}`);
+      assert.equal(infoRes.status, 200);
+      const infoJson = (await infoRes.json()) as {
+        fileName: string;
+        encrypted: boolean;
+        iv: string;
+        burnAfterRead: boolean;
+      };
+      assert.equal(infoJson.fileName, 'verification-archive.bin');
+      assert.equal(infoJson.encrypted, true);
+      assert.equal(infoJson.iv, encFile.ivB64);
+      assert.equal(infoJson.burnAfterRead, true);
+
+      const dlRes = await fetch(`${base}/share/download/${completeJson.code}`);
+      assert.equal(dlRes.status, 200);
+      const downloadedCipher = new Uint8Array(await dlRes.arrayBuffer());
+      const decryptedFileBytes = await decryptBytesAesGcm(
+        downloadedCipher,
+        infoJson.iv,
+        fileKey
+      );
+      assert.deepEqual(Array.from(decryptedFileBytes), Array.from(rawFileBytes));
+
+      const dlAfterBurnRes = await fetch(`${base}/share/download/${completeJson.code}`);
+      assert.equal(dlAfterBurnRes.status, 404, 'Burn-after-read file share must purge after first download');
+
+      // 13d. Text Drop E2E
+      const dropKey = await generateAesGcmKey();
+      const dropEnc = await encryptTextAesGcm('const answer = 42;', dropKey);
+      const dropPow = await getPowHeaders();
+      const createDropRes = await fetch(`${base}/drop`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...dropPow },
+        body: JSON.stringify({
+          title: 'answer.ts',
+          content: dropEnc.ciphertextB64,
+          language: 'typescript',
+          burnAfterRead: false,
+          encrypted: true,
+          iv: dropEnc.ivB64,
+          ttlHours: 24,
+        }),
+      });
+      assert.equal(createDropRes.status, 201);
+      const dropCreated = (await createDropRes.json()) as { code: string; burnToken: string };
+
+      const getDropRes = await fetch(`${base}/drop/${dropCreated.code}`);
+      assert.equal(getDropRes.status, 200);
+      const dropFetched = (await getDropRes.json()) as { content: string; iv: string };
+      assert.equal(
+        await decryptTextAesGcm(dropFetched.content, dropFetched.iv, dropKey),
+        'const answer = 42;'
+      );
+
+      const delDropRes = await fetch(`${base}/drop/${dropCreated.code}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ burnToken: dropCreated.burnToken }),
+      });
+      assert.equal(delDropRes.status, 200);
+
+      // 13e. Trim Link SSRF protection & redirect counter
+      const ssrfPow = await getPowHeaders();
+      const ssrfLinkRes = await fetch(`${base}/link/shorten`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...ssrfPow },
+        body: JSON.stringify({ url: 'http://169.254.169.254/latest/meta-data/' }),
+      });
+      assert.equal(ssrfLinkRes.status, 400);
+
+      // 13f. Burner Mail E2E (allocate -> simulate -> inbox -> wipe)
+      const mailPow = await getPowHeaders();
+      const genMailRes = await fetch(`${base}/mail/generate`, {
+        method: 'POST',
+        headers: { ...mailPow },
+      });
+      assert.equal(genMailRes.status, 201);
+      const mailGen = (await genMailRes.json()) as {
+        address: string;
+        sessionRef: string;
+        securityDisclosure: string;
+      };
+      assert.ok(mailGen.address.endsWith('@mail.w8n.local'));
+      assert.ok(mailGen.securityDisclosure.includes('unencrypted'));
+
+      const simRes = await fetch(`${base}/mail/${mailGen.sessionRef}/simulate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subject: 'Your OTP is 918273' }),
+      });
+      assert.equal(simRes.status, 200);
+
+      const inboxRes = await fetch(`${base}/mail/${mailGen.sessionRef}/inbox`);
+      assert.equal(inboxRes.status, 200);
+      const inboxJson = (await inboxRes.json()) as {
+        messages: { subject: string }[];
+      };
+      assert.equal(inboxJson.messages.length >= 2, true);
+      assert.equal(inboxJson.messages[0].subject, 'Your OTP is 918273');
+
+      const delMailRes = await fetch(`${base}/mail/${mailGen.sessionRef}`, {
+        method: 'DELETE',
+      });
+      assert.equal(delMailRes.status, 200);
+
+      const expiredInboxRes = await fetch(`${base}/mail/${mailGen.sessionRef}/inbox`);
+      assert.equal(expiredInboxRes.status, 404);
+
+      // 13g. Encrypted Voice Memo & Screen Clip Binary Blob E2E
+      const voiceKey = await generateAesGcmKey();
+      const rawVoice = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      const encVoice = await encryptBytesAesGcm(rawVoice, voiceKey);
+      const voicePow = await getPowHeaders();
+      const upVoiceRes = await fetch(`${base}/voice/upload`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'x-w8n-encrypted': 'true',
+          'x-w8n-iv': encVoice.ivB64,
+          ...voicePow,
+        },
+        body: encVoice.ciphertextBytes,
+      });
+      assert.equal(upVoiceRes.status, 201);
+      const upVoiceJson = (await upVoiceRes.json()) as { code: string };
+
+      const playVoiceRes = await fetch(`${base}/voice/play/${upVoiceJson.code}`);
+      assert.equal(playVoiceRes.status, 200);
+      const fetchedVoiceCipher = new Uint8Array(await playVoiceRes.arrayBuffer());
+      const decVoice = await decryptBytesAesGcm(
+        fetchedVoiceCipher,
+        encVoice.ivB64,
+        voiceKey
+      );
+      assert.deepEqual(Array.from(decVoice), Array.from(rawVoice));
+
+      // 13h. Whiteboard Snapshot Save & Load E2E
+      const boardPow = await getPowHeaders();
+      const fakePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+      const saveSnapRes = await fetch(`${base}/board/snapshot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...boardPow },
+        body: JSON.stringify({ roomId: 'wb_TESTROOM', state: fakePng }),
+      });
+      assert.equal(saveSnapRes.status, 200);
+
+      const loadSnapRes = await fetch(`${base}/board/snapshot/wb_TESTROOM`);
+      assert.equal(loadSnapRes.status, 200);
+      const loadSnapJson = (await loadSnapRes.json()) as { state: string };
+      assert.equal(loadSnapJson.state, fakePng);
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => {
+        server.close(() => resolve());
+      });
+    }
   });
 });

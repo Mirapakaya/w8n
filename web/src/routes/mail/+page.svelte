@@ -23,11 +23,14 @@
     import IconTrash from "@tabler/icons-svelte/IconTrash.svelte";
     import IconCopy from "@tabler/icons-svelte/IconCopy.svelte";
     import IconRefresh from "@tabler/icons-svelte/IconRefresh.svelte";
-    import IconSparkles from "@tabler/icons-svelte/IconSparkles.svelte";
+    import IconSend from "@tabler/icons-svelte/IconSend.svelte";
 
     let mood: MascotMood = $state("smile");
     let address = $state("");
     let sessionRef = $state("");
+    let disclosure = $state(
+        "local verification sandbox: standard inbound email is not encrypted in transit. use ghost notes for confidential secrets."
+    );
     let messages: BurnerMailMessage[] = $state([]);
     let selectedId = $state("");
     let busy = $state(false);
@@ -44,6 +47,9 @@
             const res = await generateBurnerMailbox();
             address = res.address;
             sessionRef = res.sessionRef;
+            if (res.securityDisclosure) {
+                disclosure = `${res.securityDisclosure.toLowerCase()} use ghost notes for confidential secrets.`;
+            }
             const inbox = await getBurnerInbox(sessionRef);
             messages = inbox.messages;
             selectedId = messages[0]?.id || "";
@@ -135,7 +141,7 @@
                         <span>refresh</span>
                     </ActionButton>
                     <ActionButton id="test-mail" click={receiveTestCode}>
-                        <IconSparkles />
+                        <IconSend />
                         <span>test code</span>
                     </ActionButton>
                     <ActionButton id="wipe-mail" click={wipeInbox}>
@@ -144,6 +150,8 @@
                     </ActionButton>
                 </div>
             </div>
+
+            <div class="subtext">{disclosure}</div>
 
             <div class="inbox-grid">
                 <div class="message-items">
