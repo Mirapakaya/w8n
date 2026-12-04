@@ -59,11 +59,13 @@ export class SqliteStore implements Store {
     this.blobStore = blobStore;
     this.db = new DatabaseSync(dbPath);
     // Low-RAM & Disk-Reclaim SQLite PRAGMAs:
+    // - secure_delete = ON (zero-fills deleted B-tree pages immediately)
     // - cache_size = -12000 (12 MB max page cache in RAM)
     // - mmap_size = 33554432 (32 MB mmap cap)
     // - journal_size_limit = 16777216 (16 MB max WAL journal)
     // - auto_vacuum = INCREMENTAL (reclaims pages immediately when notes burn)
     this.db.exec(`
+      PRAGMA secure_delete = ON;
       PRAGMA auto_vacuum = INCREMENTAL;
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = NORMAL;
@@ -91,6 +93,19 @@ export class SqliteStore implements Store {
       CREATE INDEX IF NOT EXISTS idx_kv_store_ns_expiry
         ON kv_store (namespace, expires_at);
     `);
+
+    if (dbPath !== ':memory:') {
+      for (const suffix of ['', '-wal', '-shm']) {
+        const target = `${dbPath}${suffix}`;
+        if (fs.existsSync(target)) {
+          try {
+            fs.chmodSync(target, 0o600);
+          } catch {
+            // Ignore on filesystems that do not support POSIX chmod
+          }
+        }
+      }
+    }
   }
 
   private compositeBlobKey(namespace: string, key: string): string {

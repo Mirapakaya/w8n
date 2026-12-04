@@ -3,6 +3,7 @@
     "page.privacy": "privacy policy",
     "page.terms": "terms and ethics",
     "page.credits": "thanks & licenses",
+    "page.contact": "contact",
 
     "heading.general": "general terms",
     "heading.licenses": "licenses",
@@ -13,5 +14,6 @@
     "heading.encryption": "browser cryptography",
     "heading.security": "web privacy & security",
     "heading.responsibility": "user responsibilities",
-    "heading.abuse": "reporting abuse & grievance officer"
+    "heading.abuse": "reporting abuse & grievance officer",
+    "heading.contact": "contact & grievance officer"
 }

@@ -1,15 +1,16 @@
 services:
   caddy:
-    image: caddy:2.8-alpine
+    image: caddy:2.10.0-alpine@sha256:b0a5e8f8b0c47a27e22e8c0a6e179110542c8b2c9973219f91a5d29268b8617a
     restart: unless-stopped
     cpus: 0.05
-    mem_limit: 128m
-    memswap_limit: 128m
+    mem_limit: 64m
+    memswap_limit: 64m
     security_opt:
       - no-new-privileges:true
     ports:
       - "80:80"
       - "443:443"
+      - "443:443/udp"
     environment:
       - W8N_DOMAIN=${W8N_DOMAIN:-localhost}
     volumes:
@@ -20,12 +21,52 @@ services:
       w8n-app:
         condition: service_healthy
 
+  coturn:
+    image: coturn/coturn:4.6.3-alpine
+    restart: unless-stopped
+    cpus: 0.05
+    mem_limit: 64m
+    memswap_limit: 64m
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m,mode=1777
+      - /var/tmp:size=8m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49152-49200:49152-49200/udp"
+    command:
+      - "-n"
+      - "--log-file=stdout"
+      - "--listening-port=3478"
+      - "--min-port=49152"
+      - "--max-port=49200"
+      - "--fingerprint"
+      - "--use-auth-secret"
+      - "--static-auth-secret=${TURN_STATIC_SECRET:-${HMAC_RATE_LIMIT_SECRET}}"
+      - "--realm=${TURN_HOST:-w8n.pw}"
+      - "--no-cli"
+      - "--no-tls"
+      - "--no-dtls"
+      - "--no-multicast-peers"
+      - "--denied-peer-ip=0.0.0.0-0.255.255.255"
+      - "--denied-peer-ip=10.0.0.0-10.255.255.255"
+      - "--denied-peer-ip=100.64.0.0-100.127.255.255"
+      - "--denied-peer-ip=127.0.0.0-127.255.255.255"
+      - "--denied-peer-ip=169.254.0.0-169.254.255.255"
+      - "--denied-peer-ip=172.16.0.0-172.31.255.255"
+      - "--denied-peer-ip=192.168.0.0-192.168.255.255"
+
   w8n-app:
     image: ${W8N_IMAGE}
     restart: unless-stopped
-    cpus: 0.35
-    mem_limit: 512m
-    memswap_limit: 512m
+    cpus: 0.20
+    mem_limit: 256m
+    memswap_limit: 256m
     read_only: true
     tmpfs:
       - /tmp:size=32m,mode=1777
@@ -33,10 +74,21 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    ports:
+      - "25:2525"
     environment:
       - NODE_ENV=production
+      - NODE_OPTIONS=--max-old-space-size=160
       - PORT=3000
       - W8N_DOMAIN=${W8N_DOMAIN:-localhost}
+      - MAIL_DOMAIN=${MAIL_DOMAIN:-mail.w8n.pw}
+      - SMTP_HOST=0.0.0.0
+      - SMTP_PORT=2525
+      - SMTP_MAX_BYTES=262144
+      - TURN_HOST=${TURN_HOST:-w8n.pw}
+      - TURN_PORT=${TURN_PORT:-3478}
+      - TURN_TTL_SECONDS=${TURN_TTL_SECONDS:-3600}
+      - TURN_STATIC_SECRET=${TURN_STATIC_SECRET:-${HMAC_RATE_LIMIT_SECRET}}
       - DATA_DIR=/srv/w8n/data
       - MAX_UPLOAD_BYTES=${MAX_UPLOAD_BYTES:-26214400}
       - MAX_STORAGE_BYTES=${MAX_STORAGE_BYTES:-10737418240}

@@ -2,21 +2,31 @@
   "name": "w8n",
   "version": "2.0.0",
   "type": "module",
+  "workspaces": [
+    "web",
+    "packages/*"
+  ],
   "engines": {
     "node": ">=20",
     "pnpm": ">=9"
   },
   "scripts": {
     "dev": "tsx app/server/index.ts",
-    "build": "WEB_DEFAULT_API=\"http://localhost:3000/api/v1\" pnpm --filter @w8n/web build && rm -rf web/.svelte-kit/output",
-    "start": "tsx app/server/index.ts",
+    "build:server": "tsc -p tsconfig.server.json",
+    "build": "WEB_DEFAULT_API=\"http://localhost:3000/api/v1\" pnpm --filter @w8n/web build && rm -rf web/.svelte-kit/output && pnpm run build:server",
+    "start": "node --max-old-space-size=160 dist/app/server/index.js",
     "typecheck": "WEB_DEFAULT_API=\"http://localhost:3000/api/v1\" pnpm --filter @w8n/web check",
     "lint": "WEB_DEFAULT_API=\"http://localhost:3000/api/v1\" pnpm --filter @w8n/web check",
     "check:branding": "node scripts/check-branding.mjs",
+    "check:vendors": "node scripts/check-vendors.mjs",
     "test": "tsx --test app/tests/w8n.test.ts",
-    "verify": "pnpm run check:branding && pnpm run typecheck && pnpm test && pnpm run build"
+    "verify": "pnpm run check:branding && pnpm run check:vendors && pnpm run typecheck && pnpm test && pnpm run build"
   },
   "dependencies": {
+    "@noble/ciphers": "2.4.0",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "@noble/post-quantum": "0.7.1",
     "@w8n/core": "workspace:^",
     "archiver": "^6.0.1",
     "compression": "^1.7.4",

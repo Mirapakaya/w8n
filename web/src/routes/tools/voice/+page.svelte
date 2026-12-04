@@ -6,7 +6,7 @@
     import { openFile } from "$lib/download";
     import { hapticSwitch, hapticConfirm } from "$lib/haptics";
     import { createDialog } from "$lib/state/dialogs";
-    import { createSecretKeyString, encryptBytesWithKey } from "@w8n/core";
+    import { createSecretKeyString, encryptStreamInWorker } from "@w8n/core";
     import { uploadEncryptedShareFiles } from "$lib/api";
 
     import SettingsCategory from "$components/settings/SettingsCategory.svelte";
@@ -87,15 +87,19 @@
         try {
             const secretKey = await createSecretKeyString();
             const raw = new Uint8Array(await recordedBlob.arrayBuffer());
-            const enc = await encryptBytesWithKey(raw, secretKey);
+            const enc = await encryptStreamInWorker(raw, secretKey, {
+                fileName: "w8n-voice-memo.webm",
+                mimeType: "audio/webm",
+                size: raw.byteLength,
+            });
             const blob = new Blob(
                 [enc.ciphertextBytes as unknown as BlobPart],
                 {
-                    type: "audio/webm",
+                    type: "application/octet-stream",
                 }
             );
             const res = await uploadEncryptedShareFiles({
-                files: [{ blob, name: "w8n-voice-memo.webm" }],
+                files: [{ blob }],
                 encrypted: true,
                 iv: enc.iv,
             });

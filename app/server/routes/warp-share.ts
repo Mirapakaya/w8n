@@ -2,6 +2,7 @@ import express, { type Request, type Response } from 'express';
 import * as archiverPkg from 'archiver';
 import crypto from 'node:crypto';
 import { z } from 'zod';
+import { roundTimestampToMinute } from '@w8n/core';
 import { env } from '../config/env.js';
 import { store, blobStore } from '../store/sqliteStore.js';
 import {
@@ -51,7 +52,7 @@ export interface WarpUploadSession {
 }
 
 const initUploadSchema = z.object({
-  fileName: z.string().min(1).max(200),
+  fileName: z.string().min(1).max(200).optional().default('ciphertext.bin'),
   mimeType: z.string().min(1).max(120).optional().default('application/octet-stream'),
   totalSize: z.number().int().min(1).max(MAX_BYTES),
   chunkCount: z.number().int().min(1).max(32),
@@ -131,8 +132,8 @@ router.post(
       iv,
       ttlHours,
       burnAfterRead,
-      createdAt: now,
-      expiresAt: now + sessionTtlMs,
+      createdAt: roundTimestampToMinute(now),
+      expiresAt: roundTimestampToMinute(now + sessionTtlMs),
     };
 
     store.put('warp_session', uploadId, session, sessionTtlMs);
@@ -281,8 +282,8 @@ router.post(
       encrypted: true,
       iv: session.iv,
       burnAfterRead: session.burnAfterRead,
-      createdAt: now,
-      expiresAt: now + ttlMs,
+      createdAt: roundTimestampToMinute(now),
+      expiresAt: roundTimestampToMinute(now + ttlMs),
     };
 
     store.put('warp_share', code, record, ttlMs);
@@ -332,7 +333,7 @@ const handleRawBinaryUpload = (req: Request, res: Response): void => {
   const rawName =
     typeof req.headers['x-w8n-filename'] === 'string'
       ? decodeURIComponent(req.headers['x-w8n-filename'])
-      : 'encrypted.bin';
+      : 'ciphertext.bin';
   const safeName = sanitizeFilename(rawName);
   const mimeType =
     typeof req.headers['x-w8n-mime'] === 'string'
@@ -367,8 +368,8 @@ const handleRawBinaryUpload = (req: Request, res: Response): void => {
     encrypted: true,
     iv: ivHeader,
     burnAfterRead,
-    createdAt: now,
-    expiresAt: now + ttlMs,
+    createdAt: roundTimestampToMinute(now),
+    expiresAt: roundTimestampToMinute(now + ttlMs),
   };
 
   store.put('warp_share', code, record, ttlMs);

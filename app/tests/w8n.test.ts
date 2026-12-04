@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { AddressInfo } from 'node:net';
+import net, { type AddressInfo } from 'node:net';
 import {
   isPrivateOrReservedIp,
   isSafeUrlSyntax,
@@ -26,8 +26,40 @@ import { SqliteStore } from '../server/store/sqliteStore.js';
 import { FilesystemBlobStore } from '../server/store/blobStore.js';
 import { EphemeralHmacRateLimiter } from '../server/middleware/rateLimit.js';
 import { hasZeroKnowledgeViolation } from '../server/routes/ghost-note.js';
-import { server } from '../server/index.js';
+import { server, smtpServer, HtmlTemplateCache } from '../server/index.js';
 import {
+  W8N_ENVELOPE_VERSION,
+  W8N_MODE_XWING_SEALED,
+  W8N_MODE_STREAM,
+  W8N_MODE_MEET_FRAME,
+  primitives,
+  bytesToHex,
+  hexToBytes,
+  bytesToBase64Url,
+  base64UrlToBytes,
+  computePaddingBucket,
+  padToBucket,
+  unpadFromBucket,
+  roundTimestampToMinute,
+  deriveSubkey,
+  derivePassphraseKeyArgon2id,
+  xwingCombineSecrets,
+  xwingKeygen,
+  xwingEncapsulate,
+  xwingDecapsulate,
+  encryptEnvelopeV1Bytes,
+  decryptEnvelopeV1Bytes,
+  sealEnvelopeXWingV1,
+  openEnvelopeXWingV1,
+  encryptPassphraseEnvelopeV1Bytes,
+  decryptPassphraseEnvelopeV1Bytes,
+  encryptStreamV1,
+  decryptStreamV1,
+  decryptBytesStreamV1WithMeta,
+  GroupRatchetSession,
+  encryptMeetFrameV1,
+  decryptMeetFrameV1,
+  attachMeetEncodedTransform,
   generateAesGcmKey,
   encryptTextAesGcm,
   decryptTextAesGcm,
@@ -261,14 +293,155 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
     assert.equal(computeAdaptiveDifficulty(300, 10), 14);
   });
 
-  test('5. @w8n/core WebCrypto Client-Side AES-256-GCM & PBKDF2-SHA256 round-trip and tamper rejection', async () => {
-    const key = await generateAesGcmKey();
-    assert.ok(key.length >= 40);
+  test('5. @w8n/core v1 Envelope (0x01), X-Wing KEM, XChaCha20-Poly1305, HKDF-SHA-256, Argon2id KATs, STREAM Chunked AEAD, Group Ratchet & Wire-Parser Fuzzing', async () => {
+    // 5a. Known-Answer Test (KAT): HKDF-SHA-256 (RFC 5869 Test Case 1) + domain separation
+    const rfc5869Ikm = new Uint8Array(22).fill(0x0b);
+    const rfc5869Salt = hexToBytes('000102030405060708090a0b0c');
+    const rfc5869Info = hexToBytes('f0f1f2f3f4f5f6f7f8f9');
+    const rfc5869Okm = primitives.hkdf(
+      primitives.sha256,
+      rfc5869Ikm,
+      rfc5869Salt,
+      rfc5869Info,
+      42
+    );
+    assert.equal(
+      bytesToHex(rfc5869Okm),
+      '3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865'
+    );
+    assert.throws(() => {
+      deriveSubkey(new Uint8Array(32).fill(1), 'invalid/domain');
+    }, /must start with "w8n\/v1\/"/);
+    const subA = deriveSubkey(new Uint8Array(32).fill(7), 'w8n/v1/purpose-a');
+    const subB = deriveSubkey(new Uint8Array(32).fill(7), 'w8n/v1/purpose-b');
+    assert.notEqual(bytesToHex(subA), bytesToHex(subB));
 
+    // 5b. Known-Answer Test (KAT): XChaCha20-Poly1305 deterministic vector
+    const katKey = hexToBytes(
+      '808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f'
+    );
+    const katNonce = hexToBytes('404142434445464748494a4b4c4d4e4f5051525354555657');
+    const katAad = hexToBytes('50515253c0c1c2c3c4c5c6c7');
+    const katPlain = new TextEncoder().encode(
+      "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it."
+    );
+    const katCipher = primitives.xchacha20poly1305(katKey, katNonce, katAad).encrypt(katPlain);
+    assert.equal(
+      bytesToHex(katCipher),
+      'bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52e' +
+        'c0875924c1c7987947deafd8780acf49'
+    );
+    const katDec = primitives.xchacha20poly1305(katKey, katNonce, katAad).decrypt(katCipher);
+    assert.deepEqual(Array.from(katDec), Array.from(katPlain));
+
+    // 5c. Known-Answer Test (KAT): Argon2id (RFC 9106 Section 5.3 vector)
+    const argonPass = new Uint8Array(32).fill(0x01);
+    const argonSalt = new Uint8Array(16).fill(0x02);
+    const argonSecret = new Uint8Array(8).fill(0x03);
+    const argonAd = new Uint8Array(12).fill(0x04);
+    const argonKat = primitives.argon2id(argonPass, argonSalt, {
+      t: 3,
+      m: 32,
+      p: 4,
+      dkLen: 32,
+      key: argonSecret,
+      personalization: argonAd,
+    });
+    assert.equal(
+      bytesToHex(argonKat),
+      '0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659'
+    );
+    const derivedFast = derivePassphraseKeyArgon2id('test-passphrase', argonSalt, {
+      m: 64,
+      t: 1,
+      p: 1,
+      dkLen: 32,
+    });
+    assert.equal(derivedFast.byteLength, 32);
+
+    // 5d. Known-Answer Test (KAT): ML-KEM-768 and X-Wing Combiner (draft-connolly-cfrg-xwing-kem)
+    const mlkemSeed = new Uint8Array(64);
+    for (let i = 0; i < 64; i++) mlkemSeed[i] = i;
+    const mlkemKeys = primitives.ml_kem768.keygen(mlkemSeed);
+    assert.equal(mlkemKeys.publicKey.byteLength, 1184);
+    assert.equal(mlkemKeys.secretKey.byteLength, 2400);
+    const mlkemEncCoins = new Uint8Array(32).fill(0x42);
+    const mlkemEnc = primitives.ml_kem768.encapsulate(mlkemKeys.publicKey, mlkemEncCoins);
+    assert.equal(mlkemEnc.cipherText.byteLength, 1088);
+    const mlkemDec = primitives.ml_kem768.decapsulate(mlkemEnc.cipherText, mlkemKeys.secretKey);
+    assert.equal(bytesToHex(mlkemDec), bytesToHex(mlkemEnc.sharedSecret));
+
+    // X-Wing combiner KAT verification
+    const ssM = new Uint8Array(32).fill(0x11);
+    const ssX = new Uint8Array(32).fill(0x22);
+    const ctX = new Uint8Array(32).fill(0x33);
+    const pkX = new Uint8Array(32).fill(0x44);
+    const combinedDraft = xwingCombineSecrets({
+      ssMlkem: ssM,
+      ssX25519: ssX,
+      ctX25519: ctX,
+      pkX25519: pkX,
+    });
+    const manualLabel = new Uint8Array([0x5c, 0x2e, 0x2f, 0x2f, 0x5e, 0x5c]);
+    const manualInput = new Uint8Array(32 * 4 + 6);
+    manualInput.set(ssM, 0);
+    manualInput.set(ssX, 32);
+    manualInput.set(ctX, 64);
+    manualInput.set(pkX, 96);
+    manualInput.set(manualLabel, 128);
+    assert.equal(
+      bytesToHex(combinedDraft),
+      bytesToHex(primitives.sha3_256(manualInput))
+    );
+
+    const xwingSeed = new Uint8Array(32);
+    for (let i = 0; i < 32; i++) xwingSeed[i] = (i * 7 + 3) & 0xff;
+    const xwingKp = xwingKeygen(xwingSeed);
+    assert.equal(xwingKp.publicKey.byteLength, 1216);
+    const xwingEnc = xwingEncapsulate(xwingKp.publicKey);
+    assert.equal(xwingEnc.cipherText.byteLength, 1120);
+    const xwingDec = xwingDecapsulate(xwingEnc.cipherText, xwingKp.secretKey);
+    assert.equal(bytesToHex(xwingDec), bytesToHex(xwingEnc.sharedSecret));
+
+    // X-Wing Sealed v1 Envelope (Mode 0x02) round-trip + tamper rejection
+    const sealedPlain = new TextEncoder().encode('Inbound burner mail sealed with X-Wing');
+    const sealedEnv = sealEnvelopeXWingV1(sealedPlain, xwingKp.publicKey);
+    assert.equal(sealedEnv[0], W8N_ENVELOPE_VERSION);
+    assert.equal(sealedEnv[1], 0x02);
+    const openedPlain = openEnvelopeXWingV1(sealedEnv, xwingKp.secretKey);
+    assert.deepEqual(Array.from(openedPlain), Array.from(sealedPlain));
+
+    const wrongXwingKp = xwingKeygen();
+    assert.throws(() => {
+      openEnvelopeXWingV1(sealedEnv, wrongXwingKp.secretKey);
+    });
+
+    // 5e. Traffic-Analysis Hardening: Bucketed Padding & Minute-Rounded Timestamps
+    assert.equal(computePaddingBucket(0), 256);
+    assert.equal(computePaddingBucket(252), 256);
+    assert.equal(computePaddingBucket(253), 1024);
+    assert.equal(computePaddingBucket(1020), 1024);
+    assert.equal(computePaddingBucket(1021), 4096);
+    assert.equal(computePaddingBucket(4092), 4096);
+    assert.equal(computePaddingBucket(4093), 16384);
+    assert.equal(computePaddingBucket(16380), 16384);
+    assert.equal(computePaddingBucket(16381), 65536);
+    assert.equal(computePaddingBucket(70000), 131072);
+
+    const p1 = padToBucket(new TextEncoder().encode('a'));
+    const p2 = padToBucket(new TextEncoder().encode('hello world 1234567890'));
+    assert.equal(p1.byteLength, 256);
+    assert.equal(p2.byteLength, 256, 'Different short plaintexts pad to identical 256-byte bucket');
+    assert.equal(new TextDecoder().decode(unpadFromBucket(p1)), 'a');
+    assert.equal(new TextDecoder().decode(unpadFromBucket(p2)), 'hello world 1234567890');
+
+    const roundedTs = roundTimestampToMinute(1_700_000_031_415);
+    assert.equal(roundedTs % 60_000, 0);
+
+    // 5f. Version 0x01 Symmetric Envelope & Unknown Version Rejection
+    const key = await generateAesGcmKey();
     const secretMessage = 'w8n client-side #fragment test payload';
     const { ciphertextB64, ivB64 } = await encryptTextAesGcm(secretMessage, key);
-    assert.notEqual(ciphertextB64, secretMessage);
-
     const decrypted = await decryptTextAesGcm(ciphertextB64, ivB64, key);
     assert.equal(decrypted, secretMessage);
 
@@ -277,23 +450,146 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
       await decryptTextAesGcm(ciphertextB64, ivB64, wrongKey);
     });
 
-    const rawBytes = new Uint8Array([10, 20, 30, 40, 50, 60]);
-    const digest = await sha256Hex(rawBytes);
-    assert.equal(digest.length, 64);
+    // Unknown envelope version (0x02 or 0x99) must be rejected cleanly
+    const rawKeyBytes = new Uint8Array(32).fill(0x5a);
+    const validEnv = encryptEnvelopeV1Bytes(new Uint8Array([1, 2, 3, 4]), rawKeyBytes);
+    assert.equal(validEnv[0], 0x01);
+    const unknownVerEnv = validEnv.slice();
+    unknownVerEnv[0] = 0x02;
+    assert.throws(() => {
+      decryptEnvelopeV1Bytes(unknownVerEnv, rawKeyBytes);
+    }, /Unsupported w8n envelope version: 0x02/);
 
-    const encBytes = await encryptBytesAesGcm(rawBytes, key);
-    const decBytes = await decryptBytesAesGcm(
-      encBytes.ciphertextBytes,
-      encBytes.ivB64,
-      key
+    // Tampered ciphertext bit must fail Poly1305 authentication
+    const tamperedEnv = validEnv.slice();
+    tamperedEnv[tamperedEnv.length - 1] ^= 0x01;
+    assert.throws(() => {
+      decryptEnvelopeV1Bytes(tamperedEnv, rawKeyBytes);
+    });
+
+    // 5g. Authenticated STREAM Chunked AEAD (1 MiB chunks, encrypted metadata, reorder/truncation detection)
+    const streamKey = new Uint8Array(32).fill(0x77);
+    const multiChunkPlain = new Uint8Array(2500);
+    for (let i = 0; i < multiChunkPlain.length; i++) multiChunkPlain[i] = (i * 17) & 0xff;
+
+    // Use 1024-byte chunk size in test to exercise multi-chunk counter + final-chunk flag
+    const streamCipher = encryptStreamV1(
+      multiChunkPlain,
+      streamKey,
+      {
+        fileName: 'secret-blueprint.pdf',
+        mimeType: 'application/pdf',
+      },
+      1024
     );
-    assert.deepEqual(Array.from(decBytes), Array.from(rawBytes));
+    assert.equal(streamCipher[0], W8N_ENVELOPE_VERSION);
+    assert.equal(streamCipher[1], W8N_MODE_STREAM);
 
+    const streamDec = decryptStreamV1(streamCipher, streamKey);
+    assert.equal(streamDec.metadata.fileName, 'secret-blueprint.pdf');
+    assert.equal(streamDec.metadata.mimeType, 'application/pdf');
+    assert.equal(streamDec.metadata.size, 2500);
+    assert.equal(streamDec.metadata.createdAt % 60_000, 0);
+    assert.deepEqual(Array.from(streamDec.data), Array.from(multiChunkPlain));
+
+    // STREAM Truncation attack: drop the final chunk so chunk 1 is last in buffer -> must fail last-chunk flag check!
+    const headerLenView = new DataView(
+      streamCipher.buffer,
+      streamCipher.byteOffset,
+      streamCipher.byteLength
+    );
+    const hdrCipherLen = headerLenView.getUint32(21, false);
+    const chunk0Start = 21 + 4 + hdrCipherLen;
+    const chunk0CipherLen = headerLenView.getUint32(chunk0Start, false);
+    const chunk1Start = chunk0Start + 4 + chunk0CipherLen;
+    const chunk1CipherLen = headerLenView.getUint32(chunk1Start, false);
+    const chunk2Start = chunk1Start + 4 + chunk1CipherLen;
+
+    const truncatedStream = streamCipher.subarray(0, chunk2Start);
+    assert.throws(() => {
+      decryptStreamV1(truncatedStream, streamKey);
+    }, 'Truncated STREAM missing final chunk must fail authentication');
+
+    // STREAM Reorder attack: swap chunk 0 and chunk 1 -> must fail counter nonce/AAD check!
+    const chunk0Frame = streamCipher.slice(chunk0Start, chunk1Start);
+    const chunk1Frame = streamCipher.slice(chunk1Start, chunk2Start);
+    const reorderedStream = new Uint8Array(streamCipher.byteLength);
+    reorderedStream.set(streamCipher.subarray(0, chunk0Start), 0);
+    reorderedStream.set(chunk1Frame, chunk0Start);
+    reorderedStream.set(chunk0Frame, chunk0Start + chunk1Frame.byteLength);
+    reorderedStream.set(streamCipher.subarray(chunk2Start), chunk2Start);
+    assert.throws(() => {
+      decryptStreamV1(reorderedStream, streamKey);
+    }, 'Reordered STREAM chunks must fail authentication');
+
+    // 5h. Group-Key & Post-Quantum Hash Ratchet (Section 3.4)
+    const roomSecret = bytesToBase64Url(new Uint8Array(32).fill(0x99));
+    const alice = new GroupRatchetSession(roomSecret, 'alice');
+    const bob = new GroupRatchetSession(roomSecret, 'bob');
+
+    const aliceAnnounce = alice.createJoinAnnouncement();
+    const bobAnnounce = bob.createJoinAnnouncement();
+
+    assert.equal(alice.verifyAndStorePeerAnnouncement(bobAnnounce), true);
+    assert.equal(bob.verifyAndStorePeerAnnouncement(aliceAnnounce), true);
+
+    // Server MITM attempt: attacker with no roomSecret substitutes X-Wing public key
+    const mallory = new GroupRatchetSession(bytesToBase64Url(new Uint8Array(32).fill(0x11)), 'mallory');
+    const mitmAnnounce = {
+      ...bobAnnounce,
+      xwingPublicKeyB64: mallory.createJoinAnnouncement().xwingPublicKeyB64,
+    };
+    assert.throws(() => {
+      alice.verifyAndStorePeerAnnouncement(mitmAnnounce);
+    }, /HMAC verification failed/);
+
+    // Pairwise X-Wing sender chain key distribution
+    const welcomeAliceToBob = alice.createSenderKeyWelcomeForPeer('bob');
+    const welcomeBobToAlice = bob.createSenderKeyWelcomeForPeer('alice');
+    assert.equal(bob.acceptSenderKeyWelcome(welcomeAliceToBob), true);
+    assert.equal(alice.acceptSenderKeyWelcome(welcomeBobToAlice), true);
+
+    // Ratchet step 0, 1, 2 + Forward Secrecy verification
+    const pkt0 = alice.encryptRatchetText('hello bob step 0', 'chat');
+    const pkt1 = alice.encryptRatchetText('hello bob step 1', 'chat');
+    const chainAfterStep1 = alice.peekSelfChainKeyForTest();
+
+    // Out-of-order delivery: Bob receives pkt1 first, then pkt0
+    assert.equal(bob.decryptRatchetText(pkt1), 'hello bob step 1');
+    assert.equal(bob.decryptRatchetText(pkt0), 'hello bob step 0');
+
+    // Replay attack: Bob receives pkt0 or pkt1 again -> rejected!
+    assert.throws(() => {
+      bob.decryptRatchetText(pkt0);
+    }, /Replay detected/);
+    assert.throws(() => {
+      bob.decryptRatchetText(pkt1);
+    }, /Replay detected/);
+
+    // Forward Secrecy: chain key after step 1 cannot derive step 0 message key
+    const wrongStep0MsgKey = deriveSubkey(chainAfterStep1, 'w8n/v1/ratchet-msg:chat:0');
+    assert.throws(() => {
+      decryptEnvelopeV1Bytes(hexToBytes(bytesToHex(Uint8Array.from(atob(pkt0.envelopeB64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))), wrongStep0MsgKey, {
+        domain: 'w8n/v1/ratchet-aead',
+      });
+    });
+
+    // Re-key on membership change (join/leave) advances epoch and rotates X-Wing keypair & chain key
+    const rotated = alice.rotateSelfKeysForMembershipChange();
+    assert.equal(rotated.announcement.epoch, 2);
+    assert.equal(bob.verifyAndStorePeerAnnouncement(rotated.announcement), true);
+    assert.equal(bob.acceptSenderKeyWelcome(rotated.welcomes[0]), true);
+    const pktEpoch2 = alice.encryptRatchetText('post-rotation message', 'chat');
+    assert.equal(pktEpoch2.epoch, 2);
+    assert.equal(bob.decryptRatchetText(pktEpoch2), 'post-rotation message');
+
+    // 5i. Passphrase-protected v1 Argon2id envelope round-trip (using fast m=64 KiB for unit test speed)
     const roomMsg = 'Confidential room coordinate';
     const roomEnc = await encryptWithPassphrase(
       roomMsg,
       'correct-horse-battery-staple',
-      'room-42'
+      'room-42',
+      { m: 64, t: 1, p: 1 }
     );
     const roomDec = await decryptWithPassphrase(
       roomEnc.ciphertextB64,
@@ -302,6 +598,30 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
       'room-42'
     );
     assert.equal(roomDec, roomMsg);
+
+    // 5j. Fuzzing of every wire parser across 100 mutated/truncated/random inputs
+    for (let iter = 0; iter < 100; iter++) {
+      const len = (iter * 37) % 1500;
+      const fuzzBuf = new Uint8Array(len);
+      for (let j = 0; j < len; j++) {
+        fuzzBuf[j] = (iter * 131 + j * 17) & 0xff;
+      }
+      assert.throws(() => {
+        decryptEnvelopeV1Bytes(fuzzBuf, rawKeyBytes);
+      });
+      assert.throws(() => {
+        openEnvelopeXWingV1(fuzzBuf, xwingKp.secretKey);
+      });
+      assert.throws(() => {
+        decryptStreamV1(fuzzBuf, streamKey);
+      });
+      assert.throws(() => {
+        unpadFromBucket(fuzzBuf);
+      });
+      await assert.rejects(async () => {
+        await decryptPassphraseEnvelopeV1Bytes(fuzzBuf, 'fuzz-pass');
+      });
+    }
   });
 
   test('6. SqliteStore (WAL) & FilesystemBlobStore persistence, blob routing, and TTL sweep', () => {
@@ -439,22 +759,77 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
     }
   });
 
-  test('10. Multi-Stage linux/amd64 Dockerfile & Zero-Build Production Deployment Artifacts', () => {
+  test('10. Multi-Stage linux/amd64 Dockerfile, Compiled JS Production Runtime, Pre-Split HTML Nonce Cache, Precompress, LibAV Trim & ProgressBar Transform (Defects V7-V11)', () => {
     const dockerfile = fs.readFileSync(path.resolve('deploy/oci/Dockerfile'), 'utf8');
     assert.ok(dockerfile.includes('--platform=linux/amd64 node:24-alpine'));
-    assert.ok(dockerfile.includes('--max-old-space-size=384'));
+    assert.ok(dockerfile.includes('--max-old-space-size=160'));
     assert.ok(dockerfile.includes('/sbin/tini'));
-    assert.ok(dockerfile.includes('app/server/index.ts'));
+    assert.ok(dockerfile.includes('dist/app/server/index.js'));
+    assert.equal(dockerfile.includes('tsx'), false, 'Production Dockerfile must run compiled JS with node, not tsx');
     assert.equal(dockerfile.includes('ambient.d.ts'), false);
     assert.equal(dockerfile.includes('pnpm run typecheck'), false, 'Dockerfile must not run slow typecheck on server');
 
+    // Verify pre-split HTML template cache (Defect V7)
+    const tmpHtmlDir = fs.mkdtempSync(path.join(os.tmpdir(), 'w8n-html-cache-'));
+    try {
+      fs.writeFileSync(
+        path.join(tmpHtmlDir, 'index.html'),
+        '<!doctype html><html><head><style>body{margin:0}</style><script src="/app.js"></script></head><body>ok</body></html>',
+        'utf8'
+      );
+      const cache = new HtmlTemplateCache(tmpHtmlDir);
+      assert.equal(cache.size(), 1);
+      // Delete the file from disk after startup preload to prove render() does zero fs.readFileSync calls!
+      fs.unlinkSync(path.join(tmpHtmlDir, 'index.html'));
+      const rendered = cache.render('/', 'NONCE_TEST_99');
+      assert.ok(rendered);
+      assert.ok(rendered!.includes('<style nonce="NONCE_TEST_99">'));
+      assert.ok(rendered!.includes('<script nonce="NONCE_TEST_99" src="/app.js">'));
+    } finally {
+      fs.rmSync(tmpHtmlDir, { recursive: true, force: true });
+    }
+
+    // Verify precompress: true in web/svelte.config.js (Defect V8)
+    const svelteCfg = fs.readFileSync(path.resolve('web/svelte.config.js'), 'utf8');
+    assert.ok(svelteCfg.includes('precompress: true'), 'Static adapter must precompress assets at build time');
+
+    // Verify exposeLibAV filters out .asm.js / .asm.mjs fallbacks (Defect V10)
+    const viteCfg = fs.readFileSync(path.resolve('web/vite.config.ts'), 'utf8');
+    assert.ok(viteCfg.includes('.asm.js') && viteCfg.includes('.asm.mjs'), 'exposeLibAV must exclude legacy asm.js fallbacks');
+
+    // Verify ProgressBar.svelte animates transform: scaleX(...) instead of layout width (Defect V11)
+    const progressBarSvelte = fs.readFileSync(
+      path.resolve('web/src/components/queue/ProgressBar.svelte'),
+      'utf8'
+    );
+    assert.ok(progressBarSvelte.includes('scaleX('));
+    assert.ok(progressBarSvelte.includes('transition: transform 0.1s'));
+    assert.equal(progressBarSvelte.includes('transition: width'), false);
+
+    // Verify compose.prod.yaml enforces strict resource budget (0.20 CPU / 256m app, 0.05 CPU / 64m caddy & coturn) and Caddy 2.10 for X25519MLKEM768 (Defect V13)
+    const composeProd = fs.readFileSync(path.resolve('deploy/oci/compose.prod.yaml'), 'utf8');
+    assert.ok(composeProd.includes('cpus: 0.20'));
+    assert.ok(composeProd.includes('mem_limit: 256m'));
+    assert.ok(composeProd.includes('NODE_OPTIONS=--max-old-space-size=160'));
+    assert.ok(composeProd.includes('caddy:2.10.0-alpine@sha256:'), 'Caddy must be upgraded to 2.10+ pinned by digest for X25519MLKEM768');
+
+    // Verify version.pollInterval: 0 in web/svelte.config.js (Defect V12)
+    assert.ok(svelteCfg.includes('pollInterval: 0'), 'version.pollInterval must be 0 so idle tabs do not poll every minute');
+
+    // Verify SQLite PRAGMA secure_delete = ON and 0o600 permissions (Section 6)
+    const sqliteStoreSrc = fs.readFileSync(path.resolve('app/server/store/sqliteStore.ts'), 'utf8');
+    assert.ok(sqliteStoreSrc.includes('PRAGMA secure_delete = ON;'));
+    assert.ok(sqliteStoreSrc.includes('0o600'));
+
+    assert.equal(fs.existsSync(path.resolve('tsconfig.server.json')), true);
+    assert.equal(fs.existsSync(path.resolve('scripts/check-vendors.mjs')), true);
     assert.equal(fs.existsSync(path.resolve('.github/workflows/image.yml')), true);
     assert.equal(fs.existsSync(path.resolve('deploy/oci/compose.prod.yaml')), true);
     assert.equal(fs.existsSync(path.resolve('deploy/oci/w8n-deploy')), true);
     assert.equal(fs.existsSync(path.resolve('deploy/oci/w8n-deploy.logrotate')), true);
   });
 
-  test('11. Honest Messaging Guard (zero "zero-knowledge" claims, zero Sparkles icons, zero external brand references, Phireox attribution)', () => {
+  test('11. Honest Messaging Guard (zero "zero-knowledge" claims, zero Sparkles icons, zero external brand references, zero {env.*} placeholders, Contact page & security.txt — Defects V14 & V15)', () => {
     const scanUiAndRoutes = (dir: string): void => {
       const entries = fs.readdirSync(dir, { withFileTypes: true });
       for (const entry of entries) {
@@ -489,14 +864,33 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
     scanUiAndRoutes(path.resolve('app'));
     scanUiAndRoutes(path.resolve('web/src'));
 
-    const aboutGeneral = fs.readFileSync(
-      path.resolve('web/i18n/en/about/general.md'),
+    // Verify all About markdown pages have zero {env.*} placeholders and real Phireox details (Defect V14)
+    for (const mdFile of ['general.md', 'privacy.md', 'terms.md', 'credits.md', 'contact.md']) {
+      const mdPath = path.resolve('web/i18n/en/about', mdFile);
+      assert.equal(fs.existsSync(mdPath), true, `${mdFile} must exist`);
+      const mdText = fs.readFileSync(mdPath, 'utf8');
+      assert.equal(
+        /\{env\.COMPANY_/.test(mdText),
+        false,
+        `${mdFile} must not contain unexpanded {env.COMPANY_*} placeholders`
+      );
+      assert.ok(
+        /phireox technologies pvt ltd/i.test(mdText),
+        `${mdFile} must attribute Phireox Technologies Pvt Ltd`
+      );
+    }
+
+    assert.equal(
+      fs.existsSync(path.resolve('web/static/.well-known/security.txt')),
+      true,
+      'Static .well-known/security.txt must exist'
+    );
+    const secTxt = fs.readFileSync(
+      path.resolve('web/static/.well-known/security.txt'),
       'utf8'
     );
-    assert.ok(
-      /phireox technologies pvt ltd/i.test(aboutGeneral),
-      'About page must attribute Phireox Technologies Pvt Ltd'
-    );
+    assert.ok(secTxt.includes('mailto:security@w8n.pw'));
+    assert.ok(secTxt.includes('https://w8n.pw/about/contact'));
   });
 
   test('12. SvelteKit web/ Frontend & Static Build Alignment: app.html, Sidebar, Mascot, and credits attribution', () => {
@@ -598,14 +992,30 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
         }),
       });
       assert.equal(createGhostRes.status, 201);
-      const ghostCreated = (await createGhostRes.json()) as { code: string; burnToken: string };
+      const ghostCreated = (await createGhostRes.json()) as {
+        code: string;
+        burnToken: string;
+        expiresAt: number;
+      };
       assert.equal(ghostCreated.code.length, 8);
+      assert.equal(
+        ghostCreated.expiresAt % 60_000,
+        0,
+        'Ghost Note expiresAt must be rounded to the nearest minute'
+      );
 
       const peekRes = await fetch(`${base}/ghost/peek/${ghostCreated.code}`);
       assert.equal(peekRes.status, 200);
-      const peekJson = (await peekRes.json()) as { readsLeft: number; burnAfterRead: boolean };
+      const peekJson = (await peekRes.json()) as {
+        readsLeft: number;
+        burnAfterRead: boolean;
+        createdAt: number;
+        expiresAt: number;
+      };
       assert.equal(peekJson.readsLeft, 1);
       assert.equal(peekJson.burnAfterRead, true);
+      assert.equal(peekJson.createdAt % 60_000, 0);
+      assert.equal(peekJson.expiresAt % 60_000, 0);
 
       const readRes = await fetch(`${base}/ghost/read/${ghostCreated.code}`, {
         method: 'POST',
@@ -629,13 +1039,17 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
       });
       assert.equal(secondReadRes.status, 404, 'Burned Ghost Note must return 404 on second read');
 
-      // 13c. Chunked Resumable Warp Share E2E (multi-chunk upload -> complete -> info -> download -> decrypt -> burn)
+      // 13c. Chunked Resumable Warp Share E2E (STREAM v1 with encrypted filename/mimeType inside header, opaque server storage)
       const fileKey = await generateAesGcmKey();
       const rawFileBytes = new Uint8Array(64 * 1024);
       for (let i = 0; i < rawFileBytes.length; i++) {
         rawFileBytes[i] = (i * 31 + 7) & 0xff;
       }
-      const encFile = await encryptBytesAesGcm(rawFileBytes, fileKey);
+      const encFile = await encryptBytesAesGcm(rawFileBytes, fileKey, {
+        fileName: 'verification-archive.bin',
+        mimeType: 'application/x-w8n-test',
+        size: rawFileBytes.byteLength,
+      });
       const cipherBytes = encFile.ciphertextBytes;
       const mid = Math.floor(cipherBytes.byteLength / 2);
       const chunk0 = cipherBytes.slice(0, mid);
@@ -646,8 +1060,6 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...sharePow },
         body: JSON.stringify({
-          fileName: 'verification-archive.bin',
-          mimeType: 'application/octet-stream',
           totalSize: cipherBytes.byteLength,
           chunkCount: 2,
           encrypted: true,
@@ -657,8 +1069,9 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
         }),
       });
       assert.equal(initShareRes.status, 201);
-      const initShareJson = (await initShareRes.json()) as { uploadId: string };
+      const initShareJson = (await initShareRes.json()) as { uploadId: string; expiresAt: number };
       assert.ok(initShareJson.uploadId);
+      assert.equal(initShareJson.expiresAt % 60_000, 0);
 
       const c0Res = await fetch(`${base}/share/chunk/${initShareJson.uploadId}/0`, {
         method: 'PUT',
@@ -685,9 +1098,14 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
         body: JSON.stringify({}),
       });
       assert.equal(completeRes.status, 201);
-      const completeJson = (await completeRes.json()) as { code: string; size: number };
+      const completeJson = (await completeRes.json()) as {
+        code: string;
+        size: number;
+        expiresAt: number;
+      };
       assert.equal(completeJson.code.length, 6);
       assert.equal(completeJson.size, cipherBytes.byteLength);
+      assert.equal(completeJson.expiresAt % 60_000, 0);
 
       const infoRes = await fetch(`${base}/share/info/${completeJson.code}`);
       assert.equal(infoRes.status, 200);
@@ -696,21 +1114,27 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
         encrypted: boolean;
         iv: string;
         burnAfterRead: boolean;
+        createdAt: number;
+        expiresAt: number;
       };
-      assert.equal(infoJson.fileName, 'verification-archive.bin');
+      assert.equal(infoJson.fileName, 'ciphertext.bin', 'Server stores opaque filename');
       assert.equal(infoJson.encrypted, true);
       assert.equal(infoJson.iv, encFile.ivB64);
       assert.equal(infoJson.burnAfterRead, true);
+      assert.equal(infoJson.createdAt % 60_000, 0);
+      assert.equal(infoJson.expiresAt % 60_000, 0);
 
       const dlRes = await fetch(`${base}/share/download/${completeJson.code}`);
       assert.equal(dlRes.status, 200);
       const downloadedCipher = new Uint8Array(await dlRes.arrayBuffer());
-      const decryptedFileBytes = await decryptBytesAesGcm(
+      const decryptedStream = await decryptBytesStreamV1WithMeta(
         downloadedCipher,
-        infoJson.iv,
         fileKey
       );
-      assert.deepEqual(Array.from(decryptedFileBytes), Array.from(rawFileBytes));
+      assert.equal(decryptedStream.metadata.fileName, 'verification-archive.bin');
+      assert.equal(decryptedStream.metadata.mimeType, 'application/x-w8n-test');
+      assert.equal(decryptedStream.metadata.size, rawFileBytes.byteLength);
+      assert.deepEqual(Array.from(decryptedStream.bytes), Array.from(rawFileBytes));
 
       const dlAfterBurnRes = await fetch(`${base}/share/download/${completeJson.code}`);
       assert.equal(dlAfterBurnRes.status, 404, 'Burn-after-read file share must purge after first download');
@@ -750,44 +1174,246 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
       });
       assert.equal(delDropRes.status, 200);
 
-      // 13e. Trim Link SSRF protection & redirect counter
+      // 13e. Private Links E2E: plaintext URL rejection, client-encrypted v1 envelope, one-click burn & minute-rounded timestamps
       const ssrfPow = await getPowHeaders();
-      const ssrfLinkRes = await fetch(`${base}/link/shorten`, {
+      const plaintextUrlLinkRes = await fetch(`${base}/link/shorten`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...ssrfPow },
-        body: JSON.stringify({ url: 'http://169.254.169.254/latest/meta-data/' }),
+        body: JSON.stringify({ url: 'https://example.com/plaintext-not-allowed' }),
       });
-      assert.equal(ssrfLinkRes.status, 400);
+      assert.equal(
+        plaintextUrlLinkRes.status,
+        400,
+        'Server must reject any /link/shorten request containing a plaintext url field'
+      );
 
-      // 13f. Burner Mail E2E (allocate -> simulate -> inbox -> wipe)
+      const linkKey = await generateAesGcmKey();
+      const targetDestination = 'https://example.com/private/roadmap?quarter=q4';
+      const encLink = await encryptTextAesGcm(targetDestination, linkKey);
+      const linkPow = await getPowHeaders();
+      const createLinkRes = await fetch(`${base}/link/shorten`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...linkPow },
+        body: JSON.stringify({
+          ciphertext: encLink.ciphertextB64,
+          iv: encLink.ivB64,
+          burnAfterRead: true,
+          ttlHours: 24,
+        }),
+      });
+      assert.equal(createLinkRes.status, 201);
+      const createdLink = (await createLinkRes.json()) as {
+        slug: string;
+        clicks: number;
+        burnAfterRead: boolean;
+        createdAt: number;
+        expiresAt: number;
+      };
+      assert.equal(createdLink.slug.length, 6);
+      assert.equal(createdLink.burnAfterRead, true);
+      assert.equal(createdLink.createdAt % 60_000, 0);
+      assert.equal(createdLink.expiresAt % 60_000, 0);
+
+      const statsLinkRes = await fetch(`${base}/link/stats/${createdLink.slug}`);
+      assert.equal(statsLinkRes.status, 200);
+      const statsLinkText = await statsLinkRes.text();
+      assert.equal(
+        statsLinkText.includes('roadmap'),
+        false,
+        'Server link stats must never contain plaintext destination URL'
+      );
+
+      const resolveLinkRes = await fetch(`${base}/link/resolve/${createdLink.slug}`, {
+        method: 'POST',
+      });
+      assert.equal(resolveLinkRes.status, 200);
+      const resolvedLink = (await resolveLinkRes.json()) as {
+        slug: string;
+        ciphertext: string;
+        iv: string;
+        clicks: number;
+        burned: boolean;
+      };
+      assert.equal(resolvedLink.clicks, 1);
+      assert.equal(resolvedLink.burned, true);
+      const decryptedUrl = await decryptTextAesGcm(
+        resolvedLink.ciphertext,
+        resolvedLink.iv,
+        linkKey
+      );
+      assert.equal(decryptedUrl, targetDestination);
+
+      const secondResolveRes = await fetch(`${base}/link/resolve/${createdLink.slug}`, {
+        method: 'POST',
+      });
+      assert.equal(
+        secondResolveRes.status,
+        404,
+        'One-click burn private link must return 404 after first resolve'
+      );
+
+      // 13f. Real Inbound Burner Mail E2E over TCP SMTP with Post-Quantum X-Wing Sealing
+      await new Promise<void>((resolve) => {
+        smtpServer.listen(0, '127.0.0.1', () => resolve());
+      });
+      const smtpAddr = smtpServer.address() as AddressInfo;
+
+      // Missing X-Wing public key must return 400
+      const badMailPow = await getPowHeaders();
+      const badGenMailRes = await fetch(`${base}/mail/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...badMailPow },
+        body: JSON.stringify({}),
+      });
+      assert.equal(badGenMailRes.status, 400);
+
+      const browserXwingKp = xwingKeygen();
       const mailPow = await getPowHeaders();
       const genMailRes = await fetch(`${base}/mail/generate`, {
         method: 'POST',
-        headers: { ...mailPow },
+        headers: { 'Content-Type': 'application/json', ...mailPow },
+        body: JSON.stringify({
+          publicKeyB64: bytesToBase64Url(browserXwingKp.publicKey),
+          ttlMinutes: 60,
+        }),
       });
       assert.equal(genMailRes.status, 201);
       const mailGen = (await genMailRes.json()) as {
         address: string;
         sessionRef: string;
-        securityDisclosure: string;
+        createdAt: number;
+        expiresAt: number;
       };
-      assert.ok(mailGen.address.endsWith('@mail.w8n.local'));
-      assert.ok(mailGen.securityDisclosure.includes('unencrypted'));
+      assert.ok(
+        mailGen.address.endsWith('@mail.w8n.pw'),
+        `Expected real @mail.w8n.pw address, got ${mailGen.address}`
+      );
+      assert.equal(mailGen.createdAt % 60_000, 0);
+      assert.equal(mailGen.expiresAt % 60_000, 0);
+      assert.ok(
+        mailGen.expiresAt - mailGen.createdAt <= 60 * 60 * 1000,
+        'Burner Mail TTL must be <= 1 hour'
+      );
 
+      // Fake /simulate endpoint must no longer exist (404)
       const simRes = await fetch(`${base}/mail/${mailGen.sessionRef}/simulate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subject: 'Your OTP is 918273' }),
+        body: JSON.stringify({ subject: 'Fake' }),
       });
-      assert.equal(simRes.status, 200);
+      assert.equal(simRes.status, 404, 'Fake /simulate endpoint must be removed');
+
+      // Deliver a real RFC 5322 email over a live TCP SMTP session
+      const smtpTranscript = await new Promise<string[]>((resolve, reject) => {
+        const responses: string[] = [];
+        let buf = '';
+        let step = 0;
+
+        const client = net.createConnection(
+          { host: '127.0.0.1', port: smtpAddr.port },
+          () => {}
+        );
+
+        const advance = (code: string) => {
+          if (step === 0 && code === '220') {
+            step = 1;
+            client.write('EHLO mta.sender.example.org\r\n');
+          } else if (step === 1 && code === '250') {
+            step = 2;
+            client.write('MAIL FROM:<verify@auth.example.org>\r\n');
+          } else if (step === 2 && code === '250') {
+            step = 3;
+            client.write('RCPT TO:<nonexistent_handle@mail.w8n.pw>\r\n');
+          } else if (step === 3 && code === '550') {
+            step = 4;
+            client.write(`RCPT TO:<${mailGen.address}>\r\n`);
+          } else if (step === 4 && code === '250') {
+            step = 5;
+            client.write('DATA\r\n');
+          } else if (step === 5 && code === '354') {
+            step = 6;
+            const rfc5322Email = [
+              'From: "Verification Service" <verify@auth.example.org>',
+              `To: <${mailGen.address}>`,
+              'Subject: Your login code is 849201',
+              'Content-Type: text/plain; charset=utf-8',
+              '',
+              'Hello,',
+              'Your one-time verification code is 849201.',
+              '.',
+              '',
+            ].join('\r\n');
+            client.write(rfc5322Email);
+          } else if (step === 6 && code === '250') {
+            step = 7;
+            client.write('QUIT\r\n');
+          } else if (step === 7 && code === '221') {
+            client.end();
+            resolve(responses);
+          } else {
+            client.destroy();
+            reject(new Error(`Unexpected SMTP state step=${step} code=${code}`));
+          }
+        };
+
+        client.on('error', reject);
+        client.on('data', (chunk: Buffer) => {
+          buf += chunk.toString('utf8');
+          let idx = buf.indexOf('\n');
+          while (idx !== -1) {
+            const line = buf.slice(0, idx).replace(/\r$/, '');
+            buf = buf.slice(idx + 1);
+            responses.push(line);
+            // Only advance on final line of a multi-line SMTP response (4th char is space)
+            if (/^\d{3}(?: |$)/.test(line)) {
+              advance(line.slice(0, 3));
+            }
+            idx = buf.indexOf('\n');
+          }
+        });
+      });
+
+      assert.ok(
+        smtpTranscript.some((l) => l.includes('550 5.1.1 No such recipient')),
+        'Unknown recipient must be rejected with 550 at RCPT TO'
+      );
+      assert.ok(
+        smtpTranscript.some((l) => l.includes('250 2.0.0 OK: sealed')),
+        'Valid inbound email must be accepted and sealed'
+      );
 
       const inboxRes = await fetch(`${base}/mail/${mailGen.sessionRef}/inbox`);
       assert.equal(inboxRes.status, 200);
-      const inboxJson = (await inboxRes.json()) as {
-        messages: { subject: string }[];
+      const rawInboxBody = await inboxRes.text();
+      assert.equal(
+        rawInboxBody.includes('849201'),
+        false,
+        'Stored/returned inbox JSON must never contain plaintext OTP code'
+      );
+
+      const inboxJson = JSON.parse(rawInboxBody) as {
+        sealedMessages: { id: string; sealedEnvelopeB64: string; receivedAt: number }[];
       };
-      assert.equal(inboxJson.messages.length >= 2, true);
-      assert.equal(inboxJson.messages[0].subject, 'Your OTP is 918273');
+      assert.equal(inboxJson.sealedMessages.length, 1);
+      const sealedItem = inboxJson.sealedMessages[0];
+      assert.equal(sealedItem.receivedAt % 60_000, 0);
+
+      const sealedBytes = base64UrlToBytes(sealedItem.sealedEnvelopeB64);
+      assert.equal(sealedBytes[0], W8N_ENVELOPE_VERSION);
+      assert.equal(sealedBytes[1], W8N_MODE_XWING_SEALED);
+
+      const unsealedBytes = openEnvelopeXWingV1(sealedBytes, browserXwingKp.secretKey);
+      const unsealedMsg = JSON.parse(new TextDecoder().decode(unsealedBytes)) as {
+        from: { address: string; name: string };
+        to: string;
+        subject: string;
+        text: string;
+      };
+      assert.equal(unsealedMsg.from.address, 'verify@auth.example.org');
+      assert.equal(unsealedMsg.from.name, 'Verification Service');
+      assert.equal(unsealedMsg.to, mailGen.address);
+      assert.equal(unsealedMsg.subject, 'Your login code is 849201');
+      assert.ok(unsealedMsg.text.includes('849201'));
 
       const delMailRes = await fetch(`${base}/mail/${mailGen.sessionRef}`, {
         method: 'DELETE',
@@ -825,21 +1451,425 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
       );
       assert.deepEqual(Array.from(decVoice), Array.from(rawVoice));
 
-      // 13h. Whiteboard Snapshot Save & Load E2E
-      const boardPow = await getPowHeaders();
+      // 13h. Encrypted Whiteboard Snapshot Save & Load E2E (Defect V5)
+      const plainBoardPow = await getPowHeaders();
       const fakePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+      // Server must reject plaintext state snapshots
+      const rejectPlainSnapRes = await fetch(`${base}/board/snapshot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...plainBoardPow },
+        body: JSON.stringify({ roomId: 'wb_TESTROOM', state: fakePng }),
+      });
+      assert.equal(
+        rejectPlainSnapRes.status,
+        400,
+        'Server must reject plaintext whiteboard snapshots'
+      );
+
+      const boardKey = await generateAesGcmKey();
+      const encSnap = await encryptTextAesGcm(fakePng, boardKey);
+      const boardPow = await getPowHeaders();
       const saveSnapRes = await fetch(`${base}/board/snapshot`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...boardPow },
-        body: JSON.stringify({ roomId: 'wb_TESTROOM', state: fakePng }),
+        body: JSON.stringify({
+          roomId: 'wb_TESTROOM',
+          ciphertext: encSnap.ciphertextB64,
+          iv: encSnap.ivB64,
+        }),
       });
       assert.equal(saveSnapRes.status, 200);
+      const saveSnapJson = (await saveSnapRes.json()) as {
+        success: boolean;
+        roomId: string;
+        updatedAt: number;
+      };
+      assert.equal(saveSnapJson.success, true);
+      assert.equal(saveSnapJson.updatedAt % 60_000, 0);
 
       const loadSnapRes = await fetch(`${base}/board/snapshot/wb_TESTROOM`);
       assert.equal(loadSnapRes.status, 200);
-      const loadSnapJson = (await loadSnapRes.json()) as { state: string };
-      assert.equal(loadSnapJson.state, fakePng);
+      const loadSnapJson = (await loadSnapRes.json()) as {
+        ciphertext: string;
+        iv: string;
+        updatedAt: number;
+      };
+      assert.equal(loadSnapJson.updatedAt % 60_000, 0);
+      const decSnap = await decryptTextAesGcm(
+        loadSnapJson.ciphertext,
+        loadSnapJson.iv,
+        boardKey
+      );
+      assert.equal(decSnap, fakePng);
+
+      // 13i. Live Socket.IO Forward-Secret Chat & Encrypted Whiteboard Relay E2E (Defects V5 & V6)
+      const connectSioTestClient = (): Promise<{
+        ws: WebSocket;
+        sid: string;
+        emit: (event: string, payload: unknown) => void;
+        waitForEvent: <T = unknown>(event: string, timeoutMs?: number) => Promise<T>;
+        close: () => void;
+      }> => {
+        return new Promise((resolve, reject) => {
+          const ws = new WebSocket(
+            `ws://127.0.0.1:${addr.port}/socket.io/?EIO=4&transport=websocket`
+          );
+          let sid = '';
+          let ready = false;
+          const eventQueue = new Map<string, unknown[]>();
+          const eventWaiters = new Map<string, ((val: any) => void)[]>();
+
+          const pushEvent = (event: string, data: unknown) => {
+            const waiters = eventWaiters.get(event);
+            if (waiters && waiters.length > 0) {
+              const fn = waiters.shift()!;
+              fn(data);
+              return;
+            }
+            const q = eventQueue.get(event) || [];
+            q.push(data);
+            eventQueue.set(event, q);
+          };
+
+          ws.addEventListener('error', (err) => {
+            if (!ready) reject(err);
+          });
+
+          ws.addEventListener('message', (event: { data: unknown }) => {
+            const str =
+              typeof event.data === 'string'
+                ? event.data
+                : Buffer.from(event.data as ArrayBuffer).toString('utf8');
+            if (str.startsWith('0{')) {
+              ws.send('40');
+            } else if (str.startsWith('40{')) {
+              try {
+                const parsed = JSON.parse(str.slice(2)) as { sid: string };
+                sid = parsed.sid;
+              } catch {
+                sid = 'connected';
+              }
+              ready = true;
+              resolve({
+                ws,
+                sid,
+                emit: (event: string, payload: unknown) => {
+                  ws.send(`42${JSON.stringify([event, payload])}`);
+                },
+                waitForEvent: <T = unknown>(
+                  event: string,
+                  timeoutMs = 4000
+                ): Promise<T> => {
+                  const q = eventQueue.get(event);
+                  if (q && q.length > 0) {
+                    return Promise.resolve(q.shift() as T);
+                  }
+                  return new Promise<T>((resWait, rejWait) => {
+                    const timer = setTimeout(() => {
+                      rejWait(new Error(`Timeout waiting for Socket.IO event: ${event}`));
+                    }, timeoutMs);
+                    const list = eventWaiters.get(event) || [];
+                    list.push((val: T) => {
+                      clearTimeout(timer);
+                      resWait(val);
+                    });
+                    eventWaiters.set(event, list);
+                  });
+                },
+                close: () => {
+                  ws.close();
+                },
+              });
+            } else if (str === '2') {
+              ws.send('3');
+            } else if (str.startsWith('42[')) {
+              try {
+                const [evName, evData] = JSON.parse(str.slice(2)) as [
+                  string,
+                  unknown,
+                ];
+                pushEvent(evName, evData);
+              } catch {
+                // Ignore malformed frame
+              }
+            }
+          });
+        });
+      };
+
+      const aliceClient = await connectSioTestClient();
+      const bobClient = await connectSioTestClient();
+      try {
+        const sharedRoomSecret = await generateAesGcmKey();
+        const aliceRatchet = new GroupRatchetSession(sharedRoomSecret, 'alice');
+        const bobRatchet = new GroupRatchetSession(sharedRoomSecret, 'bob');
+        const chatRoom = 'E2E_CHAT_ROOM';
+
+        aliceClient.emit('join-room', {
+          room: chatRoom,
+          memberId: aliceRatchet.memberId,
+        });
+        bobClient.emit('join-room', {
+          room: chatRoom,
+          memberId: bobRatchet.memberId,
+        });
+        await aliceClient.waitForEvent('user-joined');
+
+        // Exchange authenticated X-Wing join announcements
+        aliceClient.emit('group-announce', {
+          room: chatRoom,
+          announcement: aliceRatchet.createJoinAnnouncement(),
+          replyRequested: true,
+        });
+        const bobGotAnnounce = await bobClient.waitForEvent<{
+          fromSocketId: string;
+          announcement: ReturnType<GroupRatchetSession['createJoinAnnouncement']>;
+        }>('group-announce');
+        assert.equal(
+          bobRatchet.verifyAndStorePeerAnnouncement(bobGotAnnounce.announcement),
+          true
+        );
+
+        bobClient.emit('group-announce', {
+          room: chatRoom,
+          toSocketId: bobGotAnnounce.fromSocketId,
+          announcement: bobRatchet.createJoinAnnouncement(),
+          replyRequested: false,
+        });
+        const aliceGotAnnounce = await aliceClient.waitForEvent<{
+          fromSocketId: string;
+          announcement: ReturnType<GroupRatchetSession['createJoinAnnouncement']>;
+        }>('group-announce');
+        assert.equal(
+          aliceRatchet.verifyAndStorePeerAnnouncement(aliceGotAnnounce.announcement),
+          true
+        );
+
+        // Exchange pairwise X-Wing encapsulated sender chain key welcomes
+        const aliceWelcomeForBob = aliceRatchet.createSenderKeyWelcomeForPeer(
+          bobRatchet.memberId
+        );
+        aliceClient.emit('group-welcome', {
+          room: chatRoom,
+          toSocketId: aliceGotAnnounce.fromSocketId,
+          welcome: aliceWelcomeForBob,
+        });
+        const bobGotWelcome = await bobClient.waitForEvent<{
+          welcome: ReturnType<GroupRatchetSession['createSenderKeyWelcomeForPeer']>;
+        }>('group-welcome');
+        assert.equal(bobRatchet.acceptSenderKeyWelcome(bobGotWelcome.welcome), true);
+
+        // Server must reject unencrypted chat-msg and unencrypted wb-draw
+        aliceClient.emit('chat-msg', {
+          room: chatRoom,
+          text: 'plaintext forbidden',
+        });
+        const rejectedChat = await aliceClient.waitForEvent<{
+          event: string;
+          reason: string;
+        }>('relay-rejected');
+        assert.equal(rejectedChat.event, 'chat-msg');
+
+        aliceClient.emit('wb-draw', {
+          room: chatRoom,
+          x0: 0,
+          y0: 0,
+          x1: 10,
+          y1: 10,
+          color: '#e1394b',
+          size: 3,
+        });
+        const rejectedDraw = await aliceClient.waitForEvent<{
+          event: string;
+          reason: string;
+        }>('relay-rejected');
+        assert.equal(rejectedDraw.event, 'wb-draw');
+
+        // Send ratcheted forward-secret chat message
+        const chatPacket = aliceRatchet.encryptRatchetText(
+          JSON.stringify({
+            id: 'MSG1',
+            sender: 'alice',
+            text: 'forward-secret hello',
+            timestamp: Date.now(),
+          }),
+          'chat'
+        );
+        aliceClient.emit('chat-msg', {
+          room: chatRoom,
+          packet: chatPacket,
+        });
+
+        const bobGotChat = await bobClient.waitForEvent<{
+          packet: typeof chatPacket;
+        }>('chat-msg');
+        const decryptedChatJson = bobRatchet.decryptRatchetText(bobGotChat.packet);
+        const parsedChat = JSON.parse(decryptedChatJson) as {
+          id: string;
+          sender: string;
+          text: string;
+        };
+        assert.equal(parsedChat.text, 'forward-secret hello');
+
+        // Replay of the same ratcheted packet must fail (forward secrecy)
+        assert.throws(() => {
+          bobRatchet.decryptRatchetText(bobGotChat.packet);
+        });
+
+        // Send ratcheted encrypted whiteboard stroke batch
+        const strokePacket = aliceRatchet.encryptRatchetText(
+          JSON.stringify({
+            segments: [{ x0: 1, y0: 2, x1: 30, y1: 40, color: '#39a95b', size: 4 }],
+          }),
+          'board'
+        );
+        aliceClient.emit('wb-draw', {
+          room: chatRoom,
+          packet: strokePacket,
+        });
+        const bobGotStroke = await bobClient.waitForEvent<{
+          packet: typeof strokePacket;
+        }>('wb-draw');
+        const decryptedStroke = JSON.parse(
+          bobRatchet.decryptRatchetText(bobGotStroke.packet)
+        ) as {
+          segments: { x0: number; y0: number; x1: number; y1: number }[];
+        };
+        assert.equal(decryptedStroke.segments.length, 1);
+        assert.equal(decryptedStroke.segments[0].x1, 30);
+
+        // When Bob disconnects, Alice receives user-left with Bob's memberId and rotates keys
+        bobClient.close();
+        const leftNotice = await aliceClient.waitForEvent<{
+          id: string;
+          memberId?: string;
+        }>('user-left');
+        assert.equal(leftNotice.memberId, bobRatchet.memberId);
+      } finally {
+        aliceClient.close();
+        bobClient.close();
+      }
+
+      // 13j. Self-Hosted STUN/TURN Credentials, 4-Peer Mesh Limit & Encrypted WebRTC Signaling E2E (Defect V3)
+      const icePow = await getPowHeaders();
+      const iceRes = await fetch(`${base}/meet/ice`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...icePow },
+        body: JSON.stringify({}),
+      });
+      assert.equal(iceRes.status, 200);
+      const iceJson = (await iceRes.json()) as {
+        iceServers: { urls: string[]; username?: string; credential?: string }[];
+        ttlSeconds: number;
+        expiresAt: number;
+        maxPeers: number;
+      };
+      assert.equal(iceJson.maxPeers, 4);
+      assert.equal(iceJson.expiresAt % 60_000, 0);
+      assert.equal(iceJson.iceServers.length, 2);
+      assert.deepEqual(iceJson.iceServers[0].urls, ['stun:w8n.pw:3478']);
+      assert.deepEqual(iceJson.iceServers[1].urls, [
+        'turn:w8n.pw:3478?transport=udp',
+        'turn:w8n.pw:3478?transport=tcp',
+      ]);
+      assert.ok(
+        /^\d+:w8n_[a-z0-9]+$/.test(iceJson.iceServers[1].username || ''),
+        'TURN username must be time-limited <expiryUnixSec>:w8n_<tag>'
+      );
+      assert.ok(
+        (iceJson.iceServers[1].credential || '').length >= 20,
+        'TURN credential must be base64 HMAC-SHA1'
+      );
+
+      // Verify 4-peer mesh limit on meet_* rooms + encrypted rtc-signal
+      const meetPeers = await Promise.all([
+        connectSioTestClient(),
+        connectSioTestClient(),
+        connectSioTestClient(),
+        connectSioTestClient(),
+        connectSioTestClient(),
+      ]);
+      try {
+        const meetRoom = 'meet_TESTMESH4';
+        const meetSecret = await generateAesGcmKey();
+        const r0 = new GroupRatchetSession(meetSecret, 'peer0');
+        const r1 = new GroupRatchetSession(meetSecret, 'peer1');
+
+        for (let i = 0; i < 4; i++) {
+          meetPeers[i].emit('join-room', {
+            room: meetRoom,
+            memberId: `peer${i}`,
+          });
+          const peersList = await meetPeers[i].waitForEvent<{
+            room: string;
+            peers: { id: string; memberId: string | null }[];
+          }>('room-peers');
+          assert.equal(peersList.peers.length, i);
+        }
+
+        // 5th peer attempting to join meet_* room must receive room-full (maxParticipants: 4)
+        meetPeers[4].emit('join-room', {
+          room: meetRoom,
+          memberId: 'peer4',
+        });
+        const fullEvent = await meetPeers[4].waitForEvent<{
+          room: string;
+          maxParticipants: number;
+        }>('room-full');
+        assert.equal(fullEvent.room, meetRoom);
+        assert.equal(fullEvent.maxParticipants, 4);
+
+        // Plaintext rtc-signal must be rejected
+        meetPeers[0].emit('rtc-signal', {
+          room: meetRoom,
+          signal: JSON.stringify({ sdp: { type: 'offer', sdp: 'v=0...' } }),
+        });
+        const rejectedSignal = await meetPeers[0].waitForEvent<{
+          event: string;
+          reason: string;
+        }>('relay-rejected');
+        assert.equal(rejectedSignal.event, 'rtc-signal');
+
+        // Establish X-Wing sender chain from peer0 to peer1 and send encrypted rtc-signal
+        assert.equal(
+          r1.verifyAndStorePeerAnnouncement(r0.createJoinAnnouncement()),
+          true
+        );
+        assert.equal(
+          r0.verifyAndStorePeerAnnouncement(r1.createJoinAnnouncement()),
+          true
+        );
+        const w0to1 = r0.createSenderKeyWelcomeForPeer('peer1');
+        assert.equal(r1.acceptSenderKeyWelcome(w0to1), true);
+
+        const sdpPacket = r0.encryptRatchetText(
+          JSON.stringify({ sdp: { type: 'offer', sdp: 'v=0\r\no=- 1 1 IN IP4 0.0.0.0\r\n' } }),
+          'meet'
+        );
+        meetPeers[0].emit('rtc-signal', {
+          room: meetRoom,
+          packet: sdpPacket,
+        });
+        const gotSignal = await meetPeers[1].waitForEvent<{
+          from: string;
+          packet: typeof sdpPacket;
+        }>('rtc-signal');
+        const decSignal = JSON.parse(
+          r1.decryptRatchetText(gotSignal.packet)
+        ) as { sdp: { type: string } };
+        assert.equal(decSignal.sdp.type, 'offer');
+      } finally {
+        for (const p of meetPeers) {
+          p.close();
+        }
+      }
     } finally {
+      if (smtpServer.listening) {
+        await new Promise<void>((resolve) => {
+          smtpServer.close(() => resolve());
+        });
+      }
       server.closeAllConnections();
       await new Promise<void>((resolve) => {
         server.close(() => resolve());

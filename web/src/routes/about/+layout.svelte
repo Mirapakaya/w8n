@@ -11,6 +11,7 @@
     import IconComet from "@tabler/icons-svelte/IconComet.svelte";
     import IconChecklist from "@tabler/icons-svelte/IconChecklist.svelte";
     import IconHeartHandshake from "@tabler/icons-svelte/IconHeartHandshake.svelte";
+    import IconMail from "@tabler/icons-svelte/IconMail.svelte";
 </script>
 
 <PageNav
@@ -48,6 +49,12 @@
                 title={$t("about.page.credits")}
                 icon={IconHeartHandshake}
                 iconColor="magenta"
+            />
+            <PageNavTab
+                path="/about/contact"
+                title={$t("about.page.contact")}
+                icon={IconMail}
+                iconColor="blue"
             />
         </PageNavSection>
     </svelte:fragment>

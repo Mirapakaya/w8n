@@ -3,11 +3,19 @@
     import { onMount, onDestroy } from "svelte";
     import { browser } from "$app/environment";
     import { page } from "$app/state";
+    import { replaceState } from "$app/navigation";
     import { io, type Socket } from "socket.io-client";
     import { t } from "$lib/i18n/translations";
     import { openFile } from "$lib/download";
     import { hapticSwitch, hapticConfirm } from "$lib/haptics";
-    import { randomShortCode } from "@w8n/core";
+    import {
+        randomShortCode,
+        createSecretKeyString,
+        GroupRatchetSession,
+        type GroupJoinAnnouncement,
+        type GroupSenderKeyWelcome,
+        type GroupRatchetPacket,
+    } from "@w8n/core";
     import { saveBoardSnapshot, loadBoardSnapshot } from "$lib/api";
 
     import SettingsCategory from "$components/settings/SettingsCategory.svelte";
@@ -18,14 +26,28 @@
     import IconDownload from "@tabler/icons-svelte/IconDownload.svelte";
     import IconCopy from "@tabler/icons-svelte/IconCopy.svelte";
 
+    interface StrokeSegment {
+        x0: number;
+        y0: number;
+        x1: number;
+        y1: number;
+        color: string;
+        size: number;
+    }
+
     let canvas: HTMLCanvasElement | undefined = $state();
     let roomCode = $state(randomShortCode(6));
+    let roomKey = $state("");
     let strokeColor = $state("#e1394b");
     let strokeSize = $state(3);
     let drawing = false;
     let lastX = 0;
     let lastY = 0;
     let socket: Socket | null = null;
+    let ratchetSession: GroupRatchetSession | null = null;
+    const memberSocketMap = new Map<string, string>();
+    let pendingSegments: StrokeSegment[] = [];
+    let batchTimer: ReturnType<typeof setTimeout> | null = null;
 
     const colors = [
         { label: "red", hex: "#e1394b" },
@@ -71,49 +93,297 @@
         img.src = dataUrl;
     };
 
-    const joinBoardRoom = async (code: string) => {
+    const flushPendingSegments = () => {
+        if (batchTimer) {
+            clearTimeout(batchTimer);
+            batchTimer = null;
+        }
+        if (pendingSegments.length === 0 || !ratchetSession || !socket) return;
+        const batch = pendingSegments.splice(0, pendingSegments.length);
+        try {
+            const packet = ratchetSession.encryptRatchetText(
+                JSON.stringify({ segments: batch }),
+                "board"
+            );
+            socket.emit("wb-draw", {
+                room: `wb_${roomCode}`,
+                packet,
+            });
+        } catch {
+            // Skip failed batch encryption
+        }
+    };
+
+    const queueStrokeSegment = (seg: StrokeSegment) => {
+        pendingSegments.push(seg);
+        if (pendingSegments.length >= 16) {
+            flushPendingSegments();
+            return;
+        }
+        if (!batchTimer) {
+            batchTimer = setTimeout(() => {
+                flushPendingSegments();
+            }, 24);
+        }
+    };
+
+    const joinBoardRoom = async (code: string, key: string) => {
         const clean = code.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24);
-        if (!clean) return;
+        if (!clean || !key) return;
         roomCode = clean;
-        socket?.emit("join-room", `wb_${roomCode}`);
-        const snap = await loadBoardSnapshot(`wb_${roomCode}`);
+        roomKey = key;
+        const wbRoom = `wb_${roomCode}`;
+
+        memberSocketMap.clear();
+        ratchetSession = new GroupRatchetSession(
+            roomKey,
+            `board-${randomShortCode(4).toLowerCase()}`
+        );
+
+        socket?.emit("join-room", {
+            room: wbRoom,
+            memberId: ratchetSession.memberId,
+        });
+        socket?.emit("group-announce", {
+            room: wbRoom,
+            announcement: ratchetSession.createJoinAnnouncement(),
+            replyRequested: true,
+        });
+
+        const snap = await loadBoardSnapshot(wbRoom, roomKey);
         if (snap.dataUrl) {
             restoreDataUrl(snap.dataUrl);
         }
     };
 
-    onMount(() => {
+    onMount(async () => {
         if (!browser) return;
-        const hashCode = page.url.hash.replace(/^#/, "").trim();
-        if (hashCode) {
-            roomCode = hashCode.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || roomCode;
+        const rawHash = page.url.hash.replace(/^#/, "").trim();
+        if (rawHash && rawHash.includes(".")) {
+            const [c, k] = rawHash.split(".");
+            roomCode =
+                c.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || roomCode;
+            roomKey = k.trim();
+        } else if (rawHash) {
+            roomCode =
+                rawHash.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) ||
+                roomCode;
+            roomKey = await createSecretKeyString();
+        } else {
+            roomKey = await createSecretKeyString();
         }
+
+        try {
+            replaceState(`/tools/board#${roomCode}.${roomKey}`, {});
+        } catch {
+            window.location.hash = `${roomCode}.${roomKey}`;
+        }
+
         socket = io({
             path: "/socket.io",
             transports: ["websocket", "polling"],
         });
+
         socket.on("connect", () => {
-            joinBoardRoom(roomCode);
+            joinBoardRoom(roomCode, roomKey);
         });
+
         socket.on(
-            "wb-draw",
-            (s: {
-                x0: number;
-                y0: number;
-                x1: number;
-                y1: number;
-                color: string;
-                size: number;
+            "group-announce",
+            (payload: {
+                fromSocketId?: string;
+                announcement: GroupJoinAnnouncement;
+                replyRequested?: boolean;
             }) => {
-                drawSegment(s.x0, s.y0, s.x1, s.y1, s.color, s.size);
+                if (!ratchetSession || !payload?.announcement) return;
+                if (payload.announcement.memberId === ratchetSession.memberId) {
+                    return;
+                }
+                const valid = ratchetSession.verifyAndStorePeerAnnouncement(
+                    payload.announcement
+                );
+                if (!valid) return;
+
+                if (payload.fromSocketId) {
+                    memberSocketMap.set(
+                        payload.announcement.memberId,
+                        payload.fromSocketId
+                    );
+                }
+
+                const wbRoom = `wb_${roomCode}`;
+                if (payload.replyRequested !== false) {
+                    socket?.emit("group-announce", {
+                        room: wbRoom,
+                        toSocketId: payload.fromSocketId,
+                        announcement: ratchetSession.createJoinAnnouncement(),
+                        replyRequested: false,
+                    });
+                }
+
+                try {
+                    const welcome =
+                        ratchetSession.createSenderKeyWelcomeForPeer(
+                            payload.announcement.memberId
+                        );
+                    socket?.emit("group-welcome", {
+                        room: wbRoom,
+                        toSocketId: payload.fromSocketId,
+                        welcome,
+                    });
+                } catch {
+                    // Peer announcement invalid
+                }
             }
         );
-        socket.on("wb-clear", () => {
-            clearCanvasLocal();
-        });
+
+        socket.on(
+            "group-welcome",
+            (payload: {
+                fromSocketId?: string;
+                welcome: GroupSenderKeyWelcome;
+            }) => {
+                if (!ratchetSession || !payload?.welcome) return;
+                if (payload.welcome.toMemberId !== ratchetSession.memberId) {
+                    return;
+                }
+                if (payload.fromSocketId) {
+                    memberSocketMap.set(
+                        payload.welcome.fromMemberId,
+                        payload.fromSocketId
+                    );
+                }
+                ratchetSession.acceptSenderKeyWelcome(payload.welcome);
+            }
+        );
+
+        socket.on(
+            "user-left",
+            (payload: { id?: string; memberId?: string }) => {
+                if (!ratchetSession) return;
+                let departedMemberId = payload?.memberId;
+                if (!departedMemberId && payload?.id) {
+                    for (const [mId, sId] of memberSocketMap.entries()) {
+                        if (sId === payload.id) {
+                            departedMemberId = mId;
+                            break;
+                        }
+                    }
+                }
+                if (departedMemberId) {
+                    memberSocketMap.delete(departedMemberId);
+                    const rotated =
+                        ratchetSession.rotateSelfKeysForMembershipChange(
+                            departedMemberId
+                        );
+                    const wbRoom = `wb_${roomCode}`;
+                    socket?.emit("group-announce", {
+                        room: wbRoom,
+                        announcement: rotated.announcement,
+                        replyRequested: false,
+                    });
+                    for (const welcome of rotated.welcomes) {
+                        const targetSocket = memberSocketMap.get(
+                            welcome.toMemberId
+                        );
+                        socket?.emit("group-welcome", {
+                            room: wbRoom,
+                            toSocketId: targetSocket,
+                            welcome,
+                        });
+                    }
+                }
+            }
+        );
+
+        socket.on(
+            "wb-draw",
+            (payload: {
+                fromSocketId?: string;
+                packet?: GroupRatchetPacket;
+            }) => {
+                if (!ratchetSession || !payload?.packet) return;
+                try {
+                    const plainJson = ratchetSession.decryptRatchetText(
+                        payload.packet
+                    );
+                    const decoded = JSON.parse(plainJson) as {
+                        segments?: StrokeSegment[];
+                        x0?: number;
+                        y0?: number;
+                        x1?: number;
+                        y1?: number;
+                        color?: string;
+                        size?: number;
+                    };
+                    if (Array.isArray(decoded.segments)) {
+                        for (const s of decoded.segments) {
+                            if (
+                                typeof s.x0 === "number" &&
+                                typeof s.y0 === "number" &&
+                                typeof s.x1 === "number" &&
+                                typeof s.y1 === "number"
+                            ) {
+                                drawSegment(
+                                    s.x0,
+                                    s.y0,
+                                    s.x1,
+                                    s.y1,
+                                    String(s.color || "#e1394b"),
+                                    Number(s.size || 3)
+                                );
+                            }
+                        }
+                    } else if (
+                        typeof decoded.x0 === "number" &&
+                        typeof decoded.y0 === "number" &&
+                        typeof decoded.x1 === "number" &&
+                        typeof decoded.y1 === "number"
+                    ) {
+                        drawSegment(
+                            decoded.x0,
+                            decoded.y0,
+                            decoded.x1,
+                            decoded.y1,
+                            String(decoded.color || "#e1394b"),
+                            Number(decoded.size || 3)
+                        );
+                    }
+                } catch {
+                    // Reject unauthenticated or replayed stroke packet
+                }
+            }
+        );
+
+        socket.on(
+            "wb-clear",
+            (payload: {
+                fromSocketId?: string;
+                packet?: GroupRatchetPacket;
+            }) => {
+                if (!ratchetSession || !payload?.packet) return;
+                try {
+                    const plainJson = ratchetSession.decryptRatchetText(
+                        payload.packet
+                    );
+                    const decoded = JSON.parse(plainJson) as {
+                        action?: string;
+                    };
+                    if (decoded?.action === "clear") {
+                        clearCanvasLocal();
+                    }
+                } catch {
+                    // Reject unauthenticated clear packet
+                }
+            }
+        );
     });
 
     onDestroy(() => {
+        if (batchTimer) {
+            clearTimeout(batchTimer);
+            batchTimer = null;
+        }
         socket?.disconnect();
     });
 
@@ -139,8 +409,7 @@
         if (!drawing) return;
         const pt = getCoords(e);
         drawSegment(lastX, lastY, pt.x, pt.y, strokeColor, strokeSize);
-        socket?.emit("wb-draw", {
-            room: `wb_${roomCode}`,
+        queueStrokeSegment({
             x0: lastX,
             y0: lastY,
             x1: pt.x,
@@ -155,24 +424,45 @@
     const onPointerUp = () => {
         if (!drawing) return;
         drawing = false;
-        if (canvas) {
+        flushPendingSegments();
+        if (canvas && roomKey) {
             const dataUrl = canvas.toDataURL("image/png");
-            saveBoardSnapshot(`wb_${roomCode}`, dataUrl).catch(() => {});
+            saveBoardSnapshot(`wb_${roomCode}`, dataUrl, roomKey).catch(
+                () => {}
+            );
         }
     };
 
     const clearBoard = () => {
         hapticSwitch();
+        flushPendingSegments();
         clearCanvasLocal();
-        socket?.emit("wb-clear", `wb_${roomCode}`);
-        if (canvas) {
-            saveBoardSnapshot(`wb_${roomCode}`, canvas.toDataURL("image/png")).catch(() => {});
+        if (ratchetSession && socket) {
+            try {
+                const packet = ratchetSession.encryptRatchetText(
+                    JSON.stringify({ action: "clear", ts: Date.now() }),
+                    "board"
+                );
+                socket.emit("wb-clear", {
+                    room: `wb_${roomCode}`,
+                    packet,
+                });
+            } catch {
+                // Skip if session not initialized
+            }
+        }
+        if (canvas && roomKey) {
+            saveBoardSnapshot(
+                `wb_${roomCode}`,
+                canvas.toDataURL("image/png"),
+                roomKey
+            ).catch(() => {});
         }
     };
 
     const copyBoardLink = async () => {
-        if (!browser) return;
-        const url = `${window.location.origin}/tools/board#${roomCode}`;
+        if (!browser || !roomCode || !roomKey) return;
+        const url = `${window.location.origin}/tools/board#${roomCode}.${roomKey}`;
         await navigator.clipboard?.writeText(url);
         hapticConfirm();
     };

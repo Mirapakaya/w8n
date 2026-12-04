@@ -1,149 +1,182 @@
 import express, { type Request, type Response } from 'express';
-import xss from 'xss';
-import crypto from 'node:crypto';
+import {
+  XWING_PUBLIC_KEY_BYTES,
+  base64UrlToBytes,
+  roundTimestampToMinute,
+} from '@w8n/core';
+import { env } from '../config/env.js';
 import { store } from '../store/sqliteStore.js';
 import { randomId, randomCode } from '../utils/http.js';
+import {
+  createInboundSmtpServer,
+  type RecipientMailboxTarget,
+  type SealedBurnerMailItem,
+} from '../smtp/inboundSmtp.js';
 
 const router = express.Router();
 
 const MAX_MESSAGES_PER_INBOX = 25;
+const MAX_INBOX_TTL_MS = 60 * 60 * 1000; // <= 1 hour max TTL per Section 4.2
 
-interface MailItem {
-  id: string;
-  from: { address: string; name: string };
-  subject: string;
-  intro: string;
-  text: string;
-  createdAt: string;
-}
-
-interface MailboxSession {
+export interface MailboxSession {
   sessionRef: string;
+  handle: string;
   address: string;
-  mode: string;
-  messages: MailItem[];
+  xwingPublicKeyB64: string;
+  sealedMessages: SealedBurnerMailItem[];
   createdAt: number;
   expiresAt: number;
 }
 
 const extractSessionRef = (req: Request): string => {
-  if (req.params.sessionRef) return String(req.params.sessionRef);
+  if (req.params.sessionRef) return String(req.params.sessionRef).trim();
   const auth = req.headers.authorization || '';
   if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
   return '';
 };
 
-const handleGenerate = (_req: Request, res: Response): void => {
-  const user = `w8n_${randomCode(6).toLowerCase()}`;
-  const address = `${user}@mail.w8n.local`;
+function isValidXWingPublicKeyB64(raw: unknown): raw is string {
+  if (typeof raw !== 'string' || raw.length < 1500 || raw.length > 1800) {
+    return false;
+  }
+  try {
+    const bytes = base64UrlToBytes(raw);
+    return bytes.byteLength === XWING_PUBLIC_KEY_BYTES;
+  } catch {
+    return false;
+  }
+}
+
+export function resolveBurnerMailRecipient(
+  rawAddress: string
+): RecipientMailboxTarget | null {
+  const cleaned = (rawAddress || '').trim().toLowerCase();
+  if (!cleaned) return null;
+
+  let handle = cleaned;
+  const atIdx = cleaned.indexOf('@');
+  if (atIdx !== -1) {
+    const domainPart = cleaned.slice(atIdx + 1);
+    const configuredDomain = env.MAIL_DOMAIN.toLowerCase();
+    if (domainPart !== configuredDomain) {
+      return null;
+    }
+    handle = cleaned.slice(0, atIdx);
+  }
+
+  const safeHandle = handle.replace(/[^a-z0-9_-]/g, '');
+  if (!safeHandle) return null;
+
+  const sessionRef = store.get<string>('burner_mail_handle', safeHandle);
+  if (!sessionRef) return null;
+
+  const session = store.get<MailboxSession>('burner_mail', sessionRef);
+  if (!session) {
+    store.delete('burner_mail_handle', safeHandle);
+    return null;
+  }
+
+  return {
+    sessionRef: session.sessionRef,
+    address: session.address,
+    handle: session.handle,
+    xwingPublicKeyB64: session.xwingPublicKeyB64,
+  };
+}
+
+export function deliverSealedBurnerMail(
+  sessionRef: string,
+  item: SealedBurnerMailItem
+): boolean {
+  const session = store.get<MailboxSession>('burner_mail', sessionRef);
+  if (!session) return false;
+
+  session.sealedMessages.unshift(item);
+  if (session.sealedMessages.length > MAX_MESSAGES_PER_INBOX) {
+    session.sealedMessages.length = MAX_MESSAGES_PER_INBOX;
+  }
+
+  const remainingTtl = Math.max(1000, session.expiresAt - Date.now());
+  store.put<MailboxSession>('burner_mail', sessionRef, session, remainingTtl);
+  return true;
+}
+
+export const smtpServer = createInboundSmtpServer({
+  mailDomain: env.MAIL_DOMAIN,
+  maxMessageBytes: env.SMTP_MAX_BYTES,
+  callbacks: {
+    resolveRecipient: resolveBurnerMailRecipient,
+    deliverSealedMessage: deliverSealedBurnerMail,
+  },
+});
+
+const handleGenerate = (req: Request, res: Response): void => {
+  const { publicKeyB64, ttlMinutes } = req.body || {};
+
+  if (!isValidXWingPublicKeyB64(publicKeyB64)) {
+    res.status(400).json({
+      error: `Valid ${XWING_PUBLIC_KEY_BYTES}-byte X-Wing publicKeyB64 is required to allocate an inbox.`,
+    });
+    return;
+  }
+
+  const handle = `w8n_${randomCode(8).toLowerCase()}`;
+  const address = `${handle}@${env.MAIL_DOMAIN}`;
   const sessionRef = randomId(16);
   const now = Date.now();
-  const ttlMs = 24 * 60 * 60 * 1000;
-  const expiresAt = now + ttlMs;
+  const requestedMinutes = Number(ttlMinutes) || 60;
+  const clampedMinutes = Math.min(60, Math.max(5, requestedMinutes));
+  const ttlMs = Math.min(MAX_INBOX_TTL_MS, clampedMinutes * 60 * 1000);
+  const createdAt = roundTimestampToMinute(now);
+  const expiresAt = roundTimestampToMinute(now + ttlMs);
 
-  const welcomeMessage: MailItem = {
-    id: `welcome-${randomCode(6)}`,
-    from: { address: 'privacy@w8n.local', name: 'w8n Ephemeral Mail' },
-    subject: 'burner mail active — inbound notice',
-    intro: 'standard internet email (smtp) arrives unencrypted on the mail relay.',
-    text: 'welcome to w8n burner mail.\n\nstandard internet email (smtp) arrives unencrypted. use burner mail for low-trust verification codes and one-time signups — use ghost notes for confidential secrets.\n\nclick "test code" above to simulate an incoming verification code.',
-    createdAt: new Date(now).toISOString(),
+  const session: MailboxSession = {
+    sessionRef,
+    handle,
+    address,
+    xwingPublicKeyB64: publicKeyB64,
+    sealedMessages: [],
+    createdAt,
+    expiresAt,
   };
 
-  store.put<MailboxSession>(
-    'burner_mail',
-    sessionRef,
-    {
-      sessionRef,
-      address,
-      mode: 'w8n-ephemeral-ingest',
-      messages: [welcomeMessage],
-      createdAt: now,
-      expiresAt,
-    },
-    ttlMs
-  );
+  store.put<MailboxSession>('burner_mail', sessionRef, session, ttlMs);
+  store.put<string>('burner_mail_handle', handle, sessionRef, ttlMs);
 
+  res.setHeader('Cache-Control', 'no-store');
   res.status(201).json({
     address,
     email: address,
+    handle,
+    mailDomain: env.MAIL_DOMAIN,
     token: sessionRef,
     sessionRef,
-    mode: 'w8n-ephemeral-ingest',
-    securityDisclosure:
-      'standard smtp email arrives unencrypted on the server.',
+    smtpListening: smtpServer.listening,
     maxMessages: MAX_MESSAGES_PER_INBOX,
+    createdAt,
     expiresAt,
   });
 };
 
-router.post('/generate', handleGenerate);
-router.post('/create', handleGenerate);
-
-const handleSimulate = (req: Request, res: Response): void => {
-  const sessionRef = extractSessionRef(req);
-  const session = store.get<MailboxSession>('burner_mail', sessionRef);
-  if (!session) {
-    res.status(404).json({ error: 'Session expired or not found' });
-    return;
-  }
-
-  const otpNumber = 100000 + (crypto.randomBytes(4).readUInt32BE(0) % 900000);
-  const otp = String(otpNumber);
-  const now = Date.now();
-
-  const customSubject = req.body?.subject
-    ? xss(String(req.body.subject)).slice(0, 180)
-    : `your verification code is ${otp}`;
-  const customText = req.body?.text
-    ? xss(String(req.body.text)).slice(0, 4000)
-    : `your one-time verification code for ${session.address} is: ${otp}`;
-  const customFrom = req.body?.from
-    ? xss(String(req.body.from)).slice(0, 120)
-    : 'verify@auth-relay.w8n.local';
-
-  const newMsg: MailItem = {
-    id: `msg-${randomCode(8)}`,
-    from: { address: customFrom, name: 'verification relay' },
-    subject: customSubject,
-    intro: customText.slice(0, 120),
-    text: customText,
-    createdAt: new Date(now).toISOString(),
-  };
-
-  session.messages.unshift(newMsg);
-  if (session.messages.length > MAX_MESSAGES_PER_INBOX) {
-    session.messages.length = MAX_MESSAGES_PER_INBOX;
-  }
-
-  const remainingTtl = Math.max(1000, session.expiresAt - now);
-  store.put<MailboxSession>('burner_mail', sessionRef, session, remainingTtl);
-
-  res.json({
-    success: true,
-    message: newMsg,
-  });
-};
-
-router.post('/simulate', express.json({ limit: '64kb' }), handleSimulate);
-router.post(
-  '/:sessionRef/simulate',
-  express.json({ limit: '64kb' }),
-  handleSimulate
-);
+router.post('/generate', express.json({ limit: '16kb' }), handleGenerate);
+router.post('/create', express.json({ limit: '16kb' }), handleGenerate);
 
 const handleInbox = (req: Request, res: Response): void => {
   const sessionRef = extractSessionRef(req);
   const session = store.get<MailboxSession>('burner_mail', sessionRef);
   if (!session) {
-    res.status(404).json({ messages: [], error: 'Session not found' });
+    res.status(404).json({ sealedMessages: [], error: 'Inbox session expired or not found' });
     return;
   }
   res.setHeader('Cache-Control', 'no-store');
   res.json({
-    securityDisclosure:
-      'standard smtp email arrives unencrypted on the server.',
-    messages: session.messages,
+    address: session.address,
+    handle: session.handle,
+    mailDomain: env.MAIL_DOMAIN,
+    smtpListening: smtpServer.listening,
+    createdAt: session.createdAt,
+    expiresAt: session.expiresAt,
+    sealedMessages: session.sealedMessages,
   });
 };
 
@@ -156,7 +189,12 @@ const handleDeleteInbox = (req: Request, res: Response): void => {
     res.status(400).json({ error: 'Missing session reference' });
     return;
   }
+  const session = store.get<MailboxSession>('burner_mail', sessionRef);
+  if (session?.handle) {
+    store.delete('burner_mail_handle', session.handle);
+  }
   store.delete('burner_mail', sessionRef);
+  res.setHeader('Cache-Control', 'no-store');
   res.json({ burned: true, sessionRef });
 };
 

@@ -4,7 +4,16 @@ import { browser } from "$app/environment";
 import { officialApiURL } from "$lib/env";
 import settings from "$lib/state/settings";
 import type { ExpiryOption } from "$lib/types/settings";
-import { solveProofOfWork } from "@w8n/core";
+import {
+    base64UrlToBytes,
+    bytesToBase64Url,
+    createSecretKeyString,
+    decryptStringInWorker,
+    encryptStringInWorker,
+    openEnvelopeXWingV1,
+    solveProofOfWorkInWorker,
+    xwingKeygen,
+} from "@w8n/core";
 
 export const MAX_CHUNK_BYTES = 8 * 1024 * 1024; // 8 MB max chunk size
 
@@ -17,7 +26,7 @@ export const expiryToHours = (expiry: ExpiryOption): number => {
         case "4d":
             return 96;
         case "7d":
-            return 96;
+            return 168;
         default:
             return 24;
     }
@@ -50,72 +59,6 @@ const authHeaders = (): Record<string, string> => {
     return {};
 };
 
-const POW_WORKER_SRC = `
-self.onmessage = async (ev) => {
-    const { token, difficulty } = ev.data;
-    const enc = new TextEncoder();
-    const countLeadingZeros = (bytes) => {
-        let bits = 0;
-        for (let i = 0; i < bytes.byteLength; i++) {
-            const b = bytes[i];
-            if (b === 0) {
-                bits += 8;
-            } else {
-                bits += Math.clz32(b) - 24;
-                break;
-            }
-        }
-        return bits;
-    };
-    for (let nonce = 0; nonce < 2000000; nonce++) {
-        const sol = nonce.toString(36);
-        const buf = await crypto.subtle.digest("SHA-256", enc.encode(token + ":" + sol));
-        if (countLeadingZeros(new Uint8Array(buf)) >= difficulty) {
-            self.postMessage({ solution: sol });
-            return;
-        }
-    }
-    self.postMessage({ error: "pow solver budget exceeded" });
-};
-`;
-
-async function solvePowInWorkerOrThread(
-    token: string,
-    difficulty: number
-): Promise<string> {
-    if (browser && typeof Worker !== "undefined" && typeof Blob !== "undefined") {
-        try {
-            return await new Promise<string>((resolve, reject) => {
-                const blob = new Blob([POW_WORKER_SRC], {
-                    type: "application/javascript",
-                });
-                const url = URL.createObjectURL(blob);
-                const worker = new Worker(url);
-                const cleanup = () => {
-                    worker.terminate();
-                    URL.revokeObjectURL(url);
-                };
-                worker.onmessage = (ev) => {
-                    cleanup();
-                    if (ev.data?.solution) {
-                        resolve(String(ev.data.solution));
-                    } else {
-                        reject(new Error(ev.data?.error || "pow worker failed"));
-                    }
-                };
-                worker.onerror = () => {
-                    cleanup();
-                    reject(new Error("pow worker error"));
-                };
-                worker.postMessage({ token, difficulty });
-            });
-        } catch {
-            // Fall back to in-thread WebCrypto solver if blob worker is unavailable
-        }
-    }
-    return solveProofOfWork(token, difficulty);
-}
-
 export async function acquirePowHeaders(): Promise<Record<string, string>> {
     const res = await fetch(`${apiBase()}/pow/challenge`, {
         headers: {
@@ -129,7 +72,7 @@ export async function acquirePowHeaders(): Promise<Record<string, string>> {
         token: string;
         difficulty: number;
     };
-    const solution = await solvePowInWorkerOrThread(
+    const solution = await solveProofOfWorkInWorker(
         challenge.token,
         challenge.difficulty
     );
@@ -140,7 +83,7 @@ export async function acquirePowHeaders(): Promise<Record<string, string>> {
 }
 
 export async function uploadEncryptedShareFiles(params: {
-    files: { blob: Blob; name: string }[];
+    files: { blob: Blob; name?: string }[];
     encrypted: boolean;
     iv?: string;
     ttlHours?: number;
@@ -173,8 +116,8 @@ export async function uploadEncryptedShareFiles(params: {
             ...pow,
         },
         body: JSON.stringify({
-            fileName: item.name,
-            mimeType: item.blob.type || "application/octet-stream",
+            fileName: "ciphertext.bin",
+            mimeType: "application/octet-stream",
             totalSize,
             chunkCount,
             encrypted: true,
@@ -469,18 +412,62 @@ export async function burnTextDrop(
     return data;
 }
 
+export function validateClientDestinationUrl(rawUrl: string): string {
+    const trimmed = (rawUrl || "").trim();
+    if (!trimmed || trimmed.length > 2048) {
+        throw new Error("enter a valid http:// or https:// destination url");
+    }
+    let parsed: URL;
+    try {
+        parsed = new URL(trimmed);
+    } catch {
+        throw new Error("enter a valid http:// or https:// destination url");
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        throw new Error("only http:// and https:// destination urls are allowed");
+    }
+    if (parsed.username || parsed.password) {
+        throw new Error("urls with embedded credentials are not allowed");
+    }
+    const host = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    if (
+        !host ||
+        host === "localhost" ||
+        host.endsWith(".localhost") ||
+        host.endsWith(".local") ||
+        host.endsWith(".internal") ||
+        host === "127.0.0.1" ||
+        host === "0.0.0.0" ||
+        host === "::1" ||
+        host.startsWith("169.254.") ||
+        host.startsWith("10.") ||
+        host.startsWith("192.168.") ||
+        !host.includes(".")
+    ) {
+        throw new Error("local or private network destinations are not allowed");
+    }
+    return parsed.toString();
+}
+
 export async function shortenUrl(
     url: string,
     customSlug?: string,
-    ttlHours?: number
+    ttlHours?: number,
+    burnAfterRead?: boolean
 ): Promise<{
     shortUrl: string;
     slug: string;
     targetUrl: string;
+    secretKey: string;
     clicks: number;
+    burnAfterRead: boolean;
     expiresAt: number;
 }> {
+    const validUrl = validateClientDestinationUrl(url);
+    const secretKey = await createSecretKeyString();
+    const enc = await encryptStringInWorker(validUrl, secretKey);
     const pow = await acquirePowHeaders();
+
     const res = await fetch(`${apiBase()}/link/shorten`, {
         method: "POST",
         headers: {
@@ -488,24 +475,145 @@ export async function shortenUrl(
             ...authHeaders(),
             ...pow,
         },
-        body: JSON.stringify({ url, customSlug, ttlHours }),
+        body: JSON.stringify({
+            ciphertext: enc.ciphertext,
+            iv: enc.iv,
+            customSlug,
+            ttlHours: Math.min(168, Math.max(1, ttlHours ?? 96)),
+            burnAfterRead: Boolean(burnAfterRead),
+        }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         throw new Error(data.error || "could not shorten link");
     }
-    return data;
+
+    const origin = browser ? window.location.origin : "https://w8n.pw";
+    const shortUrl = `${origin}/l/${data.slug}#${secretKey}`;
+
+    return {
+        shortUrl,
+        slug: String(data.slug),
+        targetUrl: validUrl,
+        secretKey,
+        clicks: Number(data.clicks || 0),
+        burnAfterRead: Boolean(data.burnAfterRead),
+        expiresAt: Number(data.expiresAt),
+    };
 }
 
-export async function getLinkStats(slug: string): Promise<{
+export function parseLinkInputToken(
+    rawInput: string
+): { slug: string; secretKey?: string } | null {
+    const trimmed = (rawInput || "").trim();
+    if (!trimmed) return null;
+
+    let hashKey = "";
+    let beforeHash = trimmed;
+    const hashIdx = trimmed.indexOf("#");
+    if (hashIdx !== -1) {
+        beforeHash = trimmed.slice(0, hashIdx);
+        hashKey = trimmed.slice(hashIdx + 1).trim();
+    }
+
+    const pathMatch = beforeHash.match(/\/(?:l|s)\/([A-Za-z0-9_-]{2,32})\/?$/i);
+    if (pathMatch) {
+        return {
+            slug: pathMatch[1].toUpperCase(),
+            secretKey: hashKey || undefined,
+        };
+    }
+
+    const queryMatch = beforeHash.match(/[?&]slug=([A-Za-z0-9_-]{2,32})/i);
+    if (queryMatch) {
+        return {
+            slug: queryMatch[1].toUpperCase(),
+            secretKey: hashKey || undefined,
+        };
+    }
+
+    const dotMatch = trimmed.match(/^([A-Za-z0-9_-]{2,32})\.([A-Za-z0-9_-]{20,})$/);
+    if (dotMatch) {
+        return {
+            slug: dotMatch[1].toUpperCase(),
+            secretKey: dotMatch[2],
+        };
+    }
+
+    if (/^[A-Za-z0-9_-]{2,32}$/.test(beforeHash)) {
+        return {
+            slug: beforeHash.toUpperCase(),
+            secretKey: hashKey || undefined,
+        };
+    }
+
+    return null;
+}
+
+export async function resolvePrivateLink(
+    slug: string,
+    secretKey: string
+): Promise<{
     slug: string;
     targetUrl: string;
     clicks: number;
+    burnAfterRead: boolean;
+    burned: boolean;
+    expiresAt: number;
+}> {
+    if (!secretKey) {
+        throw new Error("missing decryption key in link fragment (#key)");
+    }
+    const res = await fetch(
+        `${apiBase()}/link/resolve/${encodeURIComponent(slug.trim())}`,
+        {
+            method: "POST",
+            headers: {
+                ...authHeaders(),
+            },
+        }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.error || "short link not found or expired");
+    }
+
+    const plainUrl = await decryptStringInWorker(
+        String(data.ciphertext),
+        String(data.iv),
+        secretKey.trim()
+    );
+    const validUrl = validateClientDestinationUrl(plainUrl);
+
+    return {
+        slug: String(data.slug),
+        targetUrl: validUrl,
+        clicks: Number(data.clicks || 0),
+        burnAfterRead: Boolean(data.burnAfterRead),
+        burned: Boolean(data.burned),
+        expiresAt: Number(data.expiresAt),
+    };
+}
+
+export async function getLinkStats(
+    slugOrUrl: string,
+    explicitKey?: string
+): Promise<{
+    slug: string;
+    targetUrl: string;
+    clicks: number;
+    burnAfterRead: boolean;
     createdAt: number;
     expiresAt: number;
 }> {
+    const parsed = parseLinkInputToken(slugOrUrl);
+    if (!parsed) {
+        throw new Error("enter a valid short link code or url");
+    }
+    const keyToUse = explicitKey || parsed.secretKey;
+
     const res = await fetch(
-        `${apiBase()}/link/stats/${encodeURIComponent(slug.trim())}`,
+        `${apiBase()}/link/stats/${encodeURIComponent(parsed.slug)}`,
         {
             headers: {
                 ...authHeaders(),
@@ -516,46 +624,92 @@ export async function getLinkStats(slug: string): Promise<{
     if (!res.ok) {
         throw new Error(data.error || "short link not found");
     }
-    return data;
+
+    let targetUrl = "(encrypted destination)";
+    if (keyToUse && data.ciphertext && data.iv) {
+        try {
+            const decrypted = await decryptStringInWorker(
+                String(data.ciphertext),
+                String(data.iv),
+                keyToUse
+            );
+            targetUrl = validateClientDestinationUrl(decrypted);
+        } catch {
+            targetUrl = "(invalid decryption key)";
+        }
+    }
+
+    return {
+        slug: String(data.slug),
+        targetUrl,
+        clicks: Number(data.clicks || 0),
+        burnAfterRead: Boolean(data.burnAfterRead),
+        createdAt: Number(data.createdAt),
+        expiresAt: Number(data.expiresAt),
+    };
 }
 
 export interface BurnerMailMessage {
     id: string;
     from: { address: string; name: string };
+    to?: string;
     subject: string;
     intro: string;
     text: string;
+    verificationCode?: string;
     createdAt: string;
+}
+
+export function extractVerificationCode(text: string, subject: string): string | undefined {
+    const combined = `${subject}\n${text}`;
+    const match = combined.match(/\b(\d{4,8})\b/);
+    return match ? match[1] : undefined;
 }
 
 export async function generateBurnerMailbox(): Promise<{
     address: string;
     sessionRef: string;
     expiresAt: number;
-    mode?: string;
-    securityDisclosure?: string;
+    smtpListening: boolean;
+    secretKey: Uint8Array;
 }> {
+    const keypair = xwingKeygen();
+    const publicKeyB64 = bytesToBase64Url(keypair.publicKey);
     const pow = await acquirePowHeaders();
+
     const res = await fetch(`${apiBase()}/mail/generate`, {
         method: "POST",
         headers: {
+            "Content-Type": "application/json",
             ...authHeaders(),
             ...pow,
         },
+        body: JSON.stringify({
+            publicKeyB64,
+            ttlMinutes: 60,
+        }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         throw new Error(data.error || "could not create disposable inbox");
     }
-    return data;
+    return {
+        address: String(data.address),
+        sessionRef: String(data.sessionRef),
+        expiresAt: Number(data.expiresAt),
+        smtpListening: Boolean(data.smtpListening),
+        secretKey: keypair.secretKey,
+    };
 }
 
 export async function getBurnerInbox(
-    sessionRef: string
+    sessionRef: string,
+    secretKey: Uint8Array
 ): Promise<{
     messages: BurnerMailMessage[];
-    mode?: string;
-    securityDisclosure?: string;
+    smtpListening: boolean;
+    address: string;
+    expiresAt: number;
 }> {
     const res = await fetch(
         `${apiBase()}/mail/${encodeURIComponent(sessionRef)}/inbox`,
@@ -569,28 +723,52 @@ export async function getBurnerInbox(
     if (!res.ok) {
         throw new Error(data.error || "inbox session expired");
     }
-    return data;
-}
 
-export async function simulateBurnerEmail(
-    sessionRef: string
-): Promise<{ message: BurnerMailMessage }> {
-    const res = await fetch(
-        `${apiBase()}/mail/${encodeURIComponent(sessionRef)}/simulate`,
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                ...authHeaders(),
-            },
-            body: JSON.stringify({}),
+    const sealedList = Array.isArray(data.sealedMessages) ? data.sealedMessages : [];
+    const unsealedMessages: BurnerMailMessage[] = [];
+
+    for (const item of sealedList) {
+        if (!item || typeof item.sealedEnvelopeB64 !== "string") continue;
+        try {
+            const sealedBytes = base64UrlToBytes(item.sealedEnvelopeB64);
+            const plainBytes = openEnvelopeXWingV1(sealedBytes, secretKey);
+            const parsed = JSON.parse(new TextDecoder().decode(plainBytes)) as {
+                id?: string;
+                from?: { address?: string; name?: string };
+                to?: string;
+                subject?: string;
+                text?: string;
+                receivedAt?: number;
+            };
+            const subject = String(parsed.subject || "(no subject)");
+            const text = String(parsed.text || "");
+            const code = extractVerificationCode(text, subject);
+            unsealedMessages.push({
+                id: String(parsed.id || item.id || ""),
+                from: {
+                    address: String(parsed.from?.address || "unknown@sender.invalid"),
+                    name: String(parsed.from?.name || "sender"),
+                },
+                to: parsed.to ? String(parsed.to) : undefined,
+                subject,
+                intro: text.slice(0, 120),
+                text,
+                verificationCode: code,
+                createdAt: new Date(
+                    Number(parsed.receivedAt || item.receivedAt || Date.now())
+                ).toISOString(),
+            });
+        } catch {
+            // Skip any message not sealed to our current inbox keypair
         }
-    );
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-        throw new Error(data.error || "could not deliver test email");
     }
-    return data;
+
+    return {
+        messages: unsealedMessages,
+        smtpListening: Boolean(data.smtpListening),
+        address: String(data.address || ""),
+        expiresAt: Number(data.expiresAt || 0),
+    };
 }
 
 export async function deleteBurnerInbox(sessionRef: string): Promise<void> {
@@ -604,8 +782,13 @@ export async function deleteBurnerInbox(sessionRef: string): Promise<void> {
 
 export async function saveBoardSnapshot(
     roomId: string,
-    dataUrl: string
-): Promise<{ success: boolean; roomId: string }> {
+    dataUrl: string,
+    roomKey: string
+): Promise<{ success: boolean; roomId: string; updatedAt: number }> {
+    if (!roomKey) {
+        throw new Error("missing board room key");
+    }
+    const enc = await encryptStringInWorker(dataUrl, roomKey);
     const pow = await acquirePowHeaders();
     const res = await fetch(`${apiBase()}/board/snapshot`, {
         method: "POST",
@@ -614,19 +797,33 @@ export async function saveBoardSnapshot(
             ...authHeaders(),
             ...pow,
         },
-        body: JSON.stringify({ roomId, state: dataUrl }),
+        body: JSON.stringify({
+            roomId,
+            ciphertext: enc.ciphertext,
+            iv: enc.iv,
+        }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         throw new Error(data.error || "could not save board snapshot");
     }
-    return data;
+    return {
+        success: Boolean(data.success),
+        roomId: String(data.roomId || roomId),
+        updatedAt: Number(data.updatedAt || Date.now()),
+    };
 }
 
-export async function loadBoardSnapshot(roomId: string): Promise<{
+export async function loadBoardSnapshot(
+    roomId: string,
+    roomKey: string
+): Promise<{
     roomId: string;
     dataUrl: string | null;
 }> {
+    if (!roomKey) {
+        return { roomId, dataUrl: null };
+    }
     const res = await fetch(
         `${apiBase()}/board/snapshot/${encodeURIComponent(roomId.trim())}`,
         {
@@ -635,12 +832,47 @@ export async function loadBoardSnapshot(roomId: string): Promise<{
             },
         }
     );
-    const data = await res.json().catch(() => ({ state: null }));
-    if (!res.ok) {
+    const data = await res.json().catch(() => ({ ciphertext: null, iv: null }));
+    if (!res.ok || typeof data.ciphertext !== "string" || typeof data.iv !== "string") {
         return { roomId, dataUrl: null };
     }
+    try {
+        const decrypted = await decryptStringInWorker(
+            data.ciphertext,
+            data.iv,
+            roomKey
+        );
+        return {
+            roomId,
+            dataUrl: decrypted,
+        };
+    } catch {
+        return { roomId, dataUrl: null };
+    }
+}
+
+export async function acquireMeetIceServers(): Promise<{
+    iceServers: RTCIceServer[];
+    ttlSeconds: number;
+    maxPeers: number;
+}> {
+    const pow = await acquirePowHeaders();
+    const res = await fetch(`${apiBase()}/meet/ice`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            ...authHeaders(),
+            ...pow,
+        },
+        body: JSON.stringify({}),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !Array.isArray(data.iceServers)) {
+        throw new Error(data.error || "could not fetch stun/turn credentials");
+    }
     return {
-        roomId,
-        dataUrl: typeof data.state === "string" ? data.state : null,
+        iceServers: data.iceServers as RTCIceServer[],
+        ttlSeconds: Number(data.ttlSeconds || 3600),
+        maxPeers: Number(data.maxPeers || 4),
     };
 }

@@ -30,4 +30,5 @@ export const entries = () => [
     { page: "privacy" },
     { page: "terms" },
     { page: "credits" },
+    { page: "contact" },
 ];

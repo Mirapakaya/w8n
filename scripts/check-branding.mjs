@@ -45,18 +45,16 @@ const BINARY_EXTS = new Set([
 
 const FORBIDDEN_BRAND_REGEX = /cobalt|meowbalt/i;
 
-// Banned copy and vendor terms decoded at runtime so literal vendor strings do not appear in source
-const BANNED_TERMS_B64 = [
-    "emVyby1rbm93bGVkZ2U=",
-    "ZW5kLXRvLWVuZA==",
-    "RTJFRQ==",
-    "QUVT",
-    "QUktcG93ZXJlZA==",
-    "c2VhbWxlc3M=",
-    "ZWZmb3J0bGVzcw==",
-    "bWlsaXRhcnktZ3JhZGU=",
-    "bmV4dC1nZW4=",
-    "Y3V0dGluZy1lZGdl",
+// Always-banned marketing hype and vendor terms (decoded at runtime so literal vendor strings do not appear in source)
+const ALWAYS_BANNED_TERMS_B64 = [
+    "emVyby1rbm93bGVkZ2U=", // zero-knowledge
+    "cXVhbnR1bS1wcm9vZg==", // quantum-proof
+    "QUktcG93ZXJlZA==", // AI-powered
+    "c2VhbWxlc3M=", // seamless
+    "ZWZmb3J0bGVzcw==", // effortless
+    "bWlsaXRhcnktZ3JhZGU=", // military-grade
+    "bmV4dC1nZW4=", // next-gen
+    "Y3V0dGluZy1lZGdl", // cutting-edge
     "T3JhY2xl",
     "Q2xvdWRmbGFyZQ==",
     "UmVuZGVy",
@@ -65,7 +63,20 @@ const BANNED_TERMS_B64 = [
     "RG9ja2Vy",
 ].map((b) => Buffer.from(b, "base64").toString("utf8"));
 
-const BANNED_COPY_REGEX = new RegExp(`\\b(${BANNED_TERMS_B64.join("|")})\\b`);
+// Technical crypto terms permitted ONLY in web/i18n/en/about/privacy.md and docs/SECURITY.md
+const PRIVACY_DOC_ONLY_TERMS_B64 = [
+    "cG9zdC1xdWFudHVt", // post-quantum
+    "ZW5kLXRvLWVuZA==", // end-to-end
+    "RTJFRQ==", // E2EE
+    "QUVT", // AES
+    "WC1XaW5n", // X-Wing
+    "TUwtS0VNLjc2OA==", // ML-KEM-768
+    "WENoYUNoYTIwLVBvbHkxMzA1", // XChaCha20-Poly1305
+    "QXJnb24yaWQ=", // Argon2id
+].map((b) => Buffer.from(b, "base64").toString("utf8"));
+
+const ALWAYS_BANNED_REGEX = new RegExp(`\\b(${ALWAYS_BANNED_TERMS_B64.join("|")})\\b`);
+const PRIVACY_DOC_ONLY_REGEX = new RegExp(`\\b(${PRIVACY_DOC_ONLY_TERMS_B64.join("|")})\\b`);
 
 const violations = [];
 
@@ -147,6 +158,9 @@ const walk = (dir) => {
 
         const checkBannedCopy =
             relPath.startsWith("web/src/") || relPath.startsWith("web/i18n/");
+        const isPrivacyOrSecurityDoc =
+            relPath === "web/i18n/en/about/privacy.md" ||
+            relPath === "docs/SECURITY.md";
 
         const lines = content.split("\n");
         for (let i = 0; i < lines.length; i++) {
@@ -157,9 +171,18 @@ const walk = (dir) => {
             if (FORBIDDEN_BRAND_REGEX.test(line)) {
                 violations.push(`${relPath}:${i + 1}: ${line.trim()}`);
             }
-            if (checkBannedCopy && BANNED_COPY_REGEX.test(line)) {
+            if (checkBannedCopy && ALWAYS_BANNED_REGEX.test(line)) {
                 violations.push(
                     `${relPath}:${i + 1}: banned copy term in "${line.trim()}"`
+                );
+            }
+            if (
+                checkBannedCopy &&
+                !isPrivacyOrSecurityDoc &&
+                PRIVACY_DOC_ONLY_REGEX.test(line)
+            ) {
+                violations.push(
+                    `${relPath}:${i + 1}: technical algorithm term only permitted in privacy.md / SECURITY.md: "${line.trim()}"`
                 );
             }
         }

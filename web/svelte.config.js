@@ -38,14 +38,14 @@ const config = {
             pages: 'build',
             assets: 'build',
             fallback: '404.html',
-            precompress: false,
+            precompress: true,
             strict: true
         }),
         env: {
             publicPrefix: 'WEB_'
         },
         version: {
-            pollInterval: 60000
+            pollInterval: 0
         },
         paths: {
             relative: false

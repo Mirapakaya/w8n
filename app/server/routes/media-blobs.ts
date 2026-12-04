@@ -1,4 +1,10 @@
 import express, { type Request, type Response } from 'express';
+import {
+  W8N_ENVELOPE_VERSION,
+  W8N_MODE_SYMMETRIC,
+  base64UrlToBytes,
+  roundTimestampToMinute,
+} from '@w8n/core';
 import { env } from '../config/env.js';
 import { store } from '../store/sqliteStore.js';
 import { randomCode, buildContentDisposition } from '../utils/http.js';
@@ -22,6 +28,29 @@ export interface MediaBlobMeta {
   iv: string | null;
   createdAt: number;
   expiresAt: number;
+}
+
+export interface EncryptedBoardSnapshotRecord {
+  roomId: string;
+  ciphertext: string;
+  iv: string;
+  updatedAt: number;
+}
+
+function isValidSymmetricEnvelopeB64(ciphertext: unknown, iv: unknown): boolean {
+  if (typeof ciphertext !== 'string' || typeof iv !== 'string') return false;
+  if (ciphertext.length < 36 || iv.length < 16 || iv.length > 64) return false;
+  try {
+    const envBytes = base64UrlToBytes(ciphertext);
+    const ivBytes = base64UrlToBytes(iv);
+    if (envBytes.byteLength < 2 + 24 + 16) return false;
+    if (envBytes[0] !== W8N_ENVELOPE_VERSION) return false;
+    if (envBytes[1] !== W8N_MODE_SYMMETRIC) return false;
+    if (ivBytes.byteLength !== 24) return false;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 voiceRouter.post(
@@ -51,7 +80,7 @@ voiceRouter.post(
 
     const code = randomCode(8);
     const blobKey = `voice_${code}`;
-    const filename = `w8n_memo_${code}.webm`;
+    const filename = `w8n_memo_${code}.bin`;
     const ttlMs = env.DEFAULT_EXPIRY_HOURS * 60 * 60 * 1000;
     const now = Date.now();
 
@@ -63,13 +92,13 @@ voiceRouter.post(
       {
         code,
         blobKey,
-        mime: 'audio/webm',
+        mime: 'application/octet-stream',
         filename,
         size: bodyBuf.byteLength,
         encrypted: true,
         iv,
-        createdAt: now,
-        expiresAt: now + ttlMs,
+        createdAt: roundTimestampToMinute(now),
+        expiresAt: roundTimestampToMinute(now + ttlMs),
       },
       ttlMs
     );
@@ -133,7 +162,7 @@ screenRouter.post(
 
     const code = randomCode(8);
     const blobKey = `screen_${code}`;
-    const filename = `w8n_screen_${code}.webm`;
+    const filename = `w8n_screen_${code}.bin`;
     const ttlMs = env.DEFAULT_EXPIRY_HOURS * 60 * 60 * 1000;
     const now = Date.now();
 
@@ -145,13 +174,13 @@ screenRouter.post(
       {
         code,
         blobKey,
-        mime: 'video/webm',
+        mime: 'application/octet-stream',
         filename,
         size: bodyBuf.byteLength,
         encrypted: true,
         iv,
-        createdAt: now,
-        expiresAt: now + ttlMs,
+        createdAt: roundTimestampToMinute(now),
+        expiresAt: roundTimestampToMinute(now + ttlMs),
       },
       ttlMs
     );
@@ -192,19 +221,44 @@ whiteboardRouter.post(
   '/snapshot',
   express.json({ limit: '512kb' }),
   (req: Request, res: Response) => {
-    const { roomId, state } = req.body || {};
-    if (!roomId || !state) {
-      res.status(400).json({ error: 'Missing roomId or canvas state' });
+    const violated = hasZeroKnowledgeViolation(req.body);
+    if (violated) {
+      res.status(400).json({
+        error: `Client-encryption boundary violation: "${violated}" must never be sent to the server`,
+      });
       return;
     }
+
+    const { roomId, ciphertext, iv, state } = req.body || {};
+    if (state !== undefined) {
+      res.status(400).json({
+        error: 'Plaintext whiteboard state is rejected. Encrypt snapshot in the browser with v1 (0x01) envelope.',
+      });
+      return;
+    }
+
+    if (!roomId || !isValidSymmetricEnvelopeB64(ciphertext, iv)) {
+      res.status(400).json({
+        error: 'Missing roomId or valid v1 (0x01) encrypted snapshot ciphertext and 24-byte iv',
+      });
+      return;
+    }
+
     const cleanRoom = String(roomId).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
-    store.put(
+    const updatedAt = roundTimestampToMinute();
+    store.put<EncryptedBoardSnapshotRecord>(
       'whiteboard',
       cleanRoom,
-      { roomId: cleanRoom, state, updatedAt: Date.now() },
+      {
+        roomId: cleanRoom,
+        ciphertext: String(ciphertext),
+        iv: String(iv),
+        updatedAt,
+      },
       env.DEFAULT_EXPIRY_HOURS * 60 * 60 * 1000
     );
-    res.json({ success: true, roomId: cleanRoom });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, roomId: cleanRoom, updatedAt });
   }
 );
 
@@ -212,13 +266,19 @@ whiteboardRouter.get('/snapshot/:roomId', (req: Request, res: Response) => {
   const cleanRoom = String(req.params.roomId || '')
     .replace(/[^a-zA-Z0-9_-]/g, '')
     .slice(0, 64);
-  const data = store.get<{ state: unknown }>('whiteboard', cleanRoom);
-  if (!data) {
-    res.status(404).json({ error: 'No snapshot found' });
+  const data = store.get<EncryptedBoardSnapshotRecord>('whiteboard', cleanRoom);
+  if (!data || !data.ciphertext || !data.iv) {
+    res.status(404).json({ error: 'No encrypted snapshot found' });
     return;
   }
   res.setHeader('Cache-Control', 'no-store');
-  res.json({ success: true, state: data.state });
+  res.json({
+    success: true,
+    roomId: data.roomId,
+    ciphertext: data.ciphertext,
+    iv: data.iv,
+    updatedAt: data.updatedAt,
+  });
 });
 
 secretChatRouter.post(
@@ -233,10 +293,10 @@ secretChatRouter.post(
       return;
     }
     const { roomId, encryptedTranscript, iv } = req.body || {};
-    if (!roomId || !encryptedTranscript) {
+    if (!roomId || !isValidSymmetricEnvelopeB64(encryptedTranscript, iv)) {
       res
         .status(400)
-        .json({ error: 'Missing roomId or encryptedTranscript' });
+        .json({ error: 'Missing roomId or valid v1 (0x01) encryptedTranscript and iv' });
       return;
     }
     const id = randomCode(8);
@@ -247,7 +307,8 @@ secretChatRouter.post(
         id,
         roomId: String(roomId).slice(0, 64),
         encryptedTranscript: String(encryptedTranscript),
-        iv: iv ? String(iv).slice(0, 64) : null,
+        iv: String(iv).slice(0, 64),
+        createdAt: roundTimestampToMinute(),
       },
       24 * 60 * 60 * 1000
     );

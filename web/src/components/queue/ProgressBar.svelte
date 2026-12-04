@@ -16,12 +16,12 @@
     {#if percentage}
         <div
             class="progress"
-            style="width: {Math.min(100, percentage)}%"
+            style="transform: scaleX({Math.min(100, Math.max(0, percentage)) / 100})"
         ></div>
     {:else if pipelineResults[workerId]}
         <div
             class="progress"
-            style="width: 100%"
+            style="transform: scaleX(1)"
         ></div>
     {:else}
         <Skeleton
@@ -36,13 +36,13 @@
     .file-progress {
         width: 100%;
         background-color: var(--button-elevated);
+        overflow: hidden;
     }
 
     .file-progress,
     .file-progress .progress {
         height: 6px;
         border-radius: 10px;
-        transition: width 0.1s;
     }
 
     .file-progress :global(.indeterminate-progress) {
@@ -50,6 +50,9 @@
     }
 
     .file-progress .progress {
+        width: 100%;
         background-color: var(--blue);
+        transform-origin: left center;
+        transition: transform 0.1s;
     }
 </style>

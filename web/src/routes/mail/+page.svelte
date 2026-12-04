@@ -9,7 +9,6 @@
     import {
         generateBurnerMailbox,
         getBurnerInbox,
-        simulateBurnerEmail,
         deleteBurnerInbox,
         type BurnerMailMessage,
     } from "$lib/api";
@@ -23,14 +22,12 @@
     import IconTrash from "@tabler/icons-svelte/IconTrash.svelte";
     import IconCopy from "@tabler/icons-svelte/IconCopy.svelte";
     import IconRefresh from "@tabler/icons-svelte/IconRefresh.svelte";
-    import IconSend from "@tabler/icons-svelte/IconSend.svelte";
 
     let mood: MascotMood = $state("smile");
     let address = $state("");
     let sessionRef = $state("");
-    let disclosure = $state(
-        "local verification sandbox: standard inbound email is not encrypted in transit. use ghost notes for confidential secrets."
-    );
+    let inboxSecretKey: Uint8Array | null = $state(null);
+    let smtpListening = $state(true);
     let messages: BurnerMailMessage[] = $state([]);
     let selectedId = $state("");
     let busy = $state(false);
@@ -39,18 +36,25 @@
         messages.find((m) => m.id === selectedId) || messages[0]
     );
 
+    const zeroizeCurrentKey = () => {
+        if (inboxSecretKey) {
+            inboxSecretKey.fill(0);
+            inboxSecretKey = null;
+        }
+    };
+
     const allocateInbox = async () => {
         if (busy) return;
         busy = true;
         mood = "think";
         try {
+            zeroizeCurrentKey();
             const res = await generateBurnerMailbox();
             address = res.address;
             sessionRef = res.sessionRef;
-            if (res.securityDisclosure) {
-                disclosure = `${res.securityDisclosure.toLowerCase()} use ghost notes for confidential secrets.`;
-            }
-            const inbox = await getBurnerInbox(sessionRef);
+            inboxSecretKey = res.secretKey;
+            smtpListening = res.smtpListening;
+            const inbox = await getBurnerInbox(res.sessionRef, res.secretKey);
             messages = inbox.messages;
             selectedId = messages[0]?.id || "";
             mood = "done";
@@ -62,33 +66,17 @@
     };
 
     const refreshInbox = async () => {
-        if (!sessionRef || busy) return;
+        if (!sessionRef || !inboxSecretKey || busy) return;
         busy = true;
         hapticSwitch();
         try {
-            const inbox = await getBurnerInbox(sessionRef);
+            const inbox = await getBurnerInbox(sessionRef, inboxSecretKey);
             messages = inbox.messages;
+            smtpListening = inbox.smtpListening;
             if (!selectedId && messages[0]) {
                 selectedId = messages[0].id;
             }
             mood = "smile";
-        } catch {
-            mood = "error";
-        } finally {
-            busy = false;
-        }
-    };
-
-    const receiveTestCode = async () => {
-        if (!sessionRef || busy) return;
-        busy = true;
-        mood = "think";
-        try {
-            const res = await simulateBurnerEmail(sessionRef);
-            messages = [res.message, ...messages];
-            selectedId = res.message.id;
-            mood = "done";
-            hapticConfirm();
         } catch {
             mood = "error";
         } finally {
@@ -102,17 +90,45 @@
         hapticConfirm();
     };
 
+    const copyVerificationCode = async (code: string) => {
+        if (!browser || !code) return;
+        await navigator.clipboard?.writeText(code);
+        hapticConfirm();
+    };
+
     const wipeInbox = async () => {
         if (!sessionRef) return;
         hapticSwitch();
-        await deleteBurnerInbox(sessionRef);
+        const oldRef = sessionRef;
+        zeroizeCurrentKey();
         messages = [];
         selectedId = "";
+        address = "";
+        sessionRef = "";
+        await deleteBurnerInbox(oldRef);
         await allocateInbox();
     };
 
     onMount(() => {
         allocateInbox();
+        const pollTimer = setInterval(() => {
+            if (sessionRef && inboxSecretKey && !busy) {
+                getBurnerInbox(sessionRef, inboxSecretKey)
+                    .then((inbox) => {
+                        messages = inbox.messages;
+                        smtpListening = inbox.smtpListening;
+                        if (!selectedId && messages[0]) {
+                            selectedId = messages[0].id;
+                        }
+                    })
+                    .catch(() => {});
+            }
+        }, 10_000);
+
+        return () => {
+            clearInterval(pollTimer);
+            zeroizeCurrentKey();
+        };
     });
 </script>
 
@@ -122,6 +138,7 @@
         property="og:title"
         content="{$t('tabs.mail')} ~ {$t('general.w8n')}"
     />
+    <meta name="referrer" content="no-referrer" />
 </svelte:head>
 
 <div id="mail-page-container" class="center-column-container">
@@ -130,7 +147,7 @@
 
         <div class="mail-panel">
             <div class="address-bar">
-                <div class="address-box">{address || "allocating..."}</div>
+                <div class="address-box">{address || "—"}</div>
                 <div class="address-actions">
                     <ActionButton id="copy-mail" click={copyAddress}>
                         <IconCopy />
@@ -140,10 +157,6 @@
                         <IconRefresh />
                         <span>refresh</span>
                     </ActionButton>
-                    <ActionButton id="test-mail" click={receiveTestCode}>
-                        <IconSend />
-                        <span>test code</span>
-                    </ActionButton>
                     <ActionButton id="wipe-mail" click={wipeInbox}>
                         <IconTrash />
                         <span>new inbox</span>
@@ -151,29 +164,59 @@
                 </div>
             </div>
 
-            <div class="subtext">{disclosure}</div>
+            <div class="subtext">
+                inbound mail is sealed to your browser key on arrival and
+                expires in 1 hour.
+                {#if !smtpListening}
+                    (local dev: inbound smtp port not bound)
+                {/if}
+            </div>
 
             <div class="inbox-grid">
-                <div class="message-items">
-                    {#each messages as item (item.id)}
-                        <button
-                            class="button msg-button"
-                            class:active={selectedMessage?.id === item.id}
-                            onclick={() => {
-                                hapticSwitch();
-                                selectedId = item.id;
-                            }}
-                        >
-                            <span class="msg-subject">{item.subject}</span>
-                            <span class="msg-from">{item.from.address}</span>
-                        </button>
-                    {/each}
-                </div>
+                {#if messages.length === 0}
+                    <div class="subtext">
+                        {address
+                            ? `no messages yet for ${address}`
+                            : "generating browser keypair..."}
+                    </div>
+                {:else}
+                    <div class="message-items">
+                        {#each messages as item (item.id)}
+                            <button
+                                class="button msg-button"
+                                class:active={selectedMessage?.id === item.id}
+                                onclick={() => {
+                                    hapticSwitch();
+                                    selectedId = item.id;
+                                }}
+                            >
+                                <span class="msg-subject">{item.subject}</span>
+                                <span class="msg-from">{item.from.address}</span>
+                            </button>
+                        {/each}
+                    </div>
+                {/if}
 
                 {#if selectedMessage}
                     <div class="message-viewer">
-                        <div class="viewer-subject">
-                            {selectedMessage.subject}
+                        <div class="viewer-header">
+                            <div class="viewer-subject">
+                                {selectedMessage.subject}
+                            </div>
+                            {#if selectedMessage.verificationCode}
+                                <ActionButton
+                                    id="copy-otp-code"
+                                    click={() =>
+                                        copyVerificationCode(
+                                            selectedMessage.verificationCode || ""
+                                        )}
+                                >
+                                    <IconCopy />
+                                    <span
+                                        >copy code ({selectedMessage.verificationCode})</span
+                                    >
+                                </ActionButton>
+                            {/if}
                         </div>
                         <div class="viewer-meta subtext">
                             from: {selectedMessage.from.name} &lt;{selectedMessage
@@ -297,6 +340,14 @@
         box-shadow: var(--button-box-shadow);
         border-radius: var(--border-radius);
         padding: 14px;
+    }
+
+    .viewer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
     }
 
     .viewer-subject {

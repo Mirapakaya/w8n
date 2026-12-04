@@ -12,10 +12,10 @@
 
     import {
         createSecretKeyString,
-        encryptBytesWithKey,
-        decryptBytesWithKey,
-        encryptStringWithKey,
-        decryptStringWithKey,
+        encryptStreamInWorker,
+        decryptStreamInWorker,
+        encryptStringInWorker,
+        decryptStringInWorker,
     } from "@w8n/core";
     import {
         uploadEncryptedShareFiles,
@@ -24,6 +24,7 @@
         createGhostNote,
         readGhostNote,
         shortenUrl,
+        resolvePrivateLink,
         expiryToHours,
     } from "$lib/api";
 
@@ -64,17 +65,21 @@
             const secretKey = await createSecretKeyString();
             const fileFile = items[0];
             const rawBuf = new Uint8Array(await fileFile.arrayBuffer());
-            const enc = await encryptBytesWithKey(rawBuf, secretKey);
+            const enc = await encryptStreamInWorker(rawBuf, secretKey, {
+                fileName: fileFile.name,
+                mimeType: fileFile.type || "application/octet-stream",
+                size: rawBuf.byteLength,
+            });
 
             const cipherBlob = new Blob(
                 [enc.ciphertextBytes as unknown as BlobPart],
                 {
-                    type: fileFile.type || "application/octet-stream",
+                    type: "application/octet-stream",
                 }
             );
 
             const res = await uploadEncryptedShareFiles({
-                files: [{ blob: cipherBlob, name: fileFile.name }],
+                files: [{ blob: cipherBlob }],
                 encrypted: true,
                 iv: enc.iv,
                 ttlHours: expiryToHours($settings.save.defaultExpiry),
@@ -89,7 +94,7 @@
                 id: `share-ready-${res.code}`,
                 type: "saving",
                 url: shareUrl,
-                bodyText: `${res.fileName} (${res.code})`,
+                bodyText: `${fileFile.name} (${res.code})`,
             });
         } catch (err) {
             showErrorDialog(
@@ -122,24 +127,33 @@
             const rawBytes = await downloadShareBytes(code);
 
             let outBytes = rawBytes;
-            if (meta.encrypted && meta.iv) {
+            let resolvedName = meta.fileName || `w8n_${code}`;
+            let resolvedMime = meta.mimeType || "application/octet-stream";
+
+            if (meta.encrypted) {
                 if (!secretKey) {
                     throw new Error(
                         "missing decryption key in share link (expected CODE.KEY)"
                     );
                 }
-                outBytes = await decryptBytesWithKey(
+                const streamResult = await decryptStreamInWorker(
                     rawBytes,
-                    meta.iv,
                     secretKey
                 );
+                outBytes = streamResult.bytes;
+                if (streamResult.metadata?.fileName) {
+                    resolvedName = streamResult.metadata.fileName;
+                }
+                if (streamResult.metadata?.mimeType) {
+                    resolvedMime = streamResult.metadata.mimeType;
+                }
             }
 
             const decryptedFile = new File(
                 [outBytes as unknown as BlobPart],
-                meta.fileName || `w8n_${code}`,
+                resolvedName,
                 {
-                    type: meta.mimeType || "application/octet-stream",
+                    type: resolvedMime,
                 }
             );
 
@@ -149,7 +163,7 @@
                 id: `share-download-${code}`,
                 type: "saving",
                 file: decryptedFile,
-                bodyText: `${meta.fileName} (${Math.max(1, Math.round(outBytes.byteLength / 1024))} KB)`,
+                bodyText: `${resolvedName} (${Math.max(1, Math.round(outBytes.byteLength / 1024))} KB)`,
             });
         } catch (err) {
             showErrorDialog(
@@ -162,7 +176,7 @@
         mood = "think";
         try {
             const note = await readGhostNote(code);
-            const plain = await decryptStringWithKey(
+            const plain = await decryptStringInWorker(
                 note.ciphertext,
                 note.iv,
                 secretKey
@@ -224,6 +238,32 @@
             return;
         }
 
+        const privateLinkMatch = input.match(
+            /\/(?:l|s)\/([A-Za-z0-9_-]{2,32})#([A-Za-z0-9_-]{20,})/i
+        );
+        if (privateLinkMatch) {
+            mood = "think";
+            try {
+                const resolved = await resolvePrivateLink(
+                    privateLinkMatch[1],
+                    privateLinkMatch[2]
+                );
+                mood = "done";
+                $link = "";
+                createDialog({
+                    id: `link-resolved-${resolved.slug}`,
+                    type: "saving",
+                    url: resolved.targetUrl,
+                    bodyText: `${resolved.slug} -> ${resolved.targetUrl}`,
+                });
+            } catch (err) {
+                showErrorDialog(
+                    err instanceof Error ? err.message : $t("error.general")
+                );
+            }
+            return;
+        }
+
         const dotTokenMatch = input.match(
             /^([A-Za-z0-9]{6,8})\.([A-Za-z0-9_-]{20,})$/
         );
@@ -251,7 +291,8 @@
                 const res = await shortenUrl(
                     input,
                     undefined,
-                    expiryToHours($settings.save.defaultExpiry)
+                    expiryToHours($settings.save.defaultExpiry),
+                    $settings.save.burnAfterReading
                 );
                 mood = "done";
                 $link = "";
@@ -273,7 +314,7 @@
         mood = "think";
         try {
             const secretKey = await createSecretKeyString();
-            const enc = await encryptStringWithKey(input, secretKey);
+            const enc = await encryptStringInWorker(input, secretKey);
             const res = await createGhostNote({
                 ciphertext: enc.ciphertext,
                 iv: enc.iv,

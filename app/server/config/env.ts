@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 const DEFAULT_STORAGE_QUOTA_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB
 const DEFAULT_LOW_RAM_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB per upload
+const DEFAULT_SMTP_MAX_BYTES = 256 * 1024; // 256 KiB per inbound SMTP message
 
 const BaseEnvSchema = z.object({
   NODE_ENV: z
@@ -11,6 +12,19 @@ const BaseEnvSchema = z.object({
     .default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   W8N_DOMAIN: z.string().min(1).default('localhost:3000'),
+  MAIL_DOMAIN: z.string().min(1).default('mail.w8n.pw'),
+  SMTP_HOST: z.string().min(1).default('0.0.0.0'),
+  SMTP_PORT: z.coerce.number().int().min(0).max(65535).default(2525),
+  SMTP_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(16 * 1024)
+    .max(1024 * 1024)
+    .default(DEFAULT_SMTP_MAX_BYTES),
+  TURN_HOST: z.string().min(1).default('w8n.pw'),
+  TURN_PORT: z.coerce.number().int().min(1).max(65535).default(3478),
+  TURN_TTL_SECONDS: z.coerce.number().int().min(300).max(86400).default(3600),
+  TURN_STATIC_SECRET: z.string().optional().default(''),
   DATA_DIR: z.string().min(1).default('./data'),
   SQLITE_PATH: z.string().optional(),
   MAX_UPLOAD_BYTES: z.coerce
@@ -35,6 +49,14 @@ export interface ValidatedEnv {
   NODE_ENV: 'development' | 'production' | 'test';
   PORT: number;
   W8N_DOMAIN: string;
+  MAIL_DOMAIN: string;
+  SMTP_HOST: string;
+  SMTP_PORT: number;
+  SMTP_MAX_BYTES: number;
+  TURN_HOST: string;
+  TURN_PORT: number;
+  TURN_TTL_SECONDS: number;
+  TURN_STATIC_SECRET: string;
   DATA_DIR: string;
   SQLITE_PATH: string;
   BLOB_DIR: string;
@@ -79,10 +101,23 @@ export function validateEnv(
       ? cfg.HMAC_RATE_LIMIT_SECRET
       : crypto.randomBytes(32).toString('hex');
 
+  const turnSecret =
+    cfg.TURN_STATIC_SECRET && cfg.TURN_STATIC_SECRET.length >= 16
+      ? cfg.TURN_STATIC_SECRET
+      : hmacSecret;
+
   return {
     NODE_ENV: cfg.NODE_ENV,
     PORT: cfg.PORT,
     W8N_DOMAIN: cfg.W8N_DOMAIN,
+    MAIL_DOMAIN: cfg.MAIL_DOMAIN.trim().toLowerCase(),
+    SMTP_HOST: cfg.SMTP_HOST,
+    SMTP_PORT: cfg.SMTP_PORT,
+    SMTP_MAX_BYTES: cfg.SMTP_MAX_BYTES,
+    TURN_HOST: cfg.TURN_HOST.trim().toLowerCase().replace(/:\d+$/, ''),
+    TURN_PORT: cfg.TURN_PORT,
+    TURN_TTL_SECONDS: cfg.TURN_TTL_SECONDS,
+    TURN_STATIC_SECRET: turnSecret,
     DATA_DIR: resolvedDataDir,
     SQLITE_PATH: sqlitePath,
     BLOB_DIR: path.join(resolvedDataDir, 'blobs'),

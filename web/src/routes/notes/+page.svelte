@@ -11,8 +11,8 @@
 
     import {
         createSecretKeyString,
-        encryptStringWithKey,
-        decryptStringWithKey,
+        encryptStringInWorker,
+        decryptStringInWorker,
     } from "@w8n/core";
     import {
         createGhostNote,
@@ -91,7 +91,7 @@
 
         try {
             const secretKey = await createSecretKeyString();
-            const enc = await encryptStringWithKey(noteText, secretKey);
+            const enc = await encryptStringInWorker(noteText, secretKey);
             const origin = browser ? window.location.origin : "https://w8n.pw";
 
             if (mode === "ghost") {
@@ -185,7 +185,7 @@
                     if (!keyPart) {
                         throw new Error("missing decryption key after dot");
                     }
-                    unlockedText = await decryptStringWithKey(
+                    unlockedText = await decryptStringInWorker(
                         drop.content,
                         drop.iv,
                         keyPart
@@ -201,7 +201,7 @@
                     throw new Error("missing decryption key (expected CODE.KEY)");
                 }
                 const note = await readGhostNote(code);
-                unlockedText = await decryptStringWithKey(
+                unlockedText = await decryptStringInWorker(
                     note.ciphertext,
                     note.iv,
                     keyPart

@@ -46,7 +46,21 @@ const exposeLibAV: PluginOption = (() => {
 
             for (const module of modules) {
                 const distFolder = join(IMPUT_MODULE_DIR, module, 'dist/');
-                await cp(distFolder, assets, { recursive: true });
+                await cp(distFolder, assets, {
+                    recursive: true,
+                    filter: (src) => {
+                        const name = basename(src);
+                        if (
+                            name.endsWith('.asm.js') ||
+                            name.endsWith('.asm.mjs') ||
+                            name.endsWith('.d.ts') ||
+                            name.endsWith('.map')
+                        ) {
+                            return false;
+                        }
+                        return true;
+                    },
+                });
             }
         }
     };

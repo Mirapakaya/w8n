@@ -14,8 +14,10 @@
     import {
         randomShortCode,
         createSecretKeyString,
-        encryptStringWithKey,
-        decryptStringWithKey,
+        GroupRatchetSession,
+        type GroupJoinAnnouncement,
+        type GroupSenderKeyWelcome,
+        type GroupRatchetPacket,
     } from "@w8n/core";
 
     import Mascot from "$components/misc/Mascot.svelte";
@@ -46,18 +48,32 @@
     let messages: ChatMessage[] = $state([]);
 
     let socket: Socket | null = null;
+    let ratchetSession: GroupRatchetSession | null = null;
+    const memberSocketMap = new Map<string, string>();
 
-    const connectToRoom = (code: string) => {
-        if (!browser || !code) return;
+    const connectToRoom = (code: string, key: string) => {
+        if (!browser || !code || !key) return;
         socket?.disconnect();
+        memberSocketMap.clear();
+        ratchetSession = new GroupRatchetSession(key, alias);
+
         socket = io({
             path: "/socket.io",
             transports: ["websocket", "polling"],
         });
 
         socket.on("connect", () => {
+            if (!ratchetSession) return;
             connected = true;
-            socket?.emit("join-room", code);
+            socket?.emit("join-room", {
+                room: code,
+                memberId: ratchetSession.memberId,
+            });
+            socket?.emit("group-announce", {
+                room: code,
+                announcement: ratchetSession.createJoinAnnouncement(),
+                replyRequested: true,
+            });
             mood = "smile";
         });
 
@@ -77,6 +93,112 @@
             ];
         });
 
+        socket.on(
+            "group-announce",
+            (payload: {
+                fromSocketId?: string;
+                announcement: GroupJoinAnnouncement;
+                replyRequested?: boolean;
+            }) => {
+                if (!ratchetSession || !payload?.announcement) return;
+                if (payload.announcement.memberId === ratchetSession.memberId) {
+                    return;
+                }
+                const valid = ratchetSession.verifyAndStorePeerAnnouncement(
+                    payload.announcement
+                );
+                if (!valid) return;
+
+                if (payload.fromSocketId) {
+                    memberSocketMap.set(
+                        payload.announcement.memberId,
+                        payload.fromSocketId
+                    );
+                }
+
+                if (payload.replyRequested !== false) {
+                    socket?.emit("group-announce", {
+                        room: code,
+                        toSocketId: payload.fromSocketId,
+                        announcement: ratchetSession.createJoinAnnouncement(),
+                        replyRequested: false,
+                    });
+                }
+
+                try {
+                    const welcome =
+                        ratchetSession.createSenderKeyWelcomeForPeer(
+                            payload.announcement.memberId
+                        );
+                    socket?.emit("group-welcome", {
+                        room: code,
+                        toSocketId: payload.fromSocketId,
+                        welcome,
+                    });
+                } catch {
+                    // Peer announcement was invalid
+                }
+            }
+        );
+
+        socket.on(
+            "group-welcome",
+            (payload: {
+                fromSocketId?: string;
+                welcome: GroupSenderKeyWelcome;
+            }) => {
+                if (!ratchetSession || !payload?.welcome) return;
+                if (payload.welcome.toMemberId !== ratchetSession.memberId) {
+                    return;
+                }
+                if (payload.fromSocketId) {
+                    memberSocketMap.set(
+                        payload.welcome.fromMemberId,
+                        payload.fromSocketId
+                    );
+                }
+                ratchetSession.acceptSenderKeyWelcome(payload.welcome);
+            }
+        );
+
+        socket.on(
+            "user-left",
+            (payload: { id?: string; memberId?: string }) => {
+                if (!ratchetSession) return;
+                let departedMemberId = payload?.memberId;
+                if (!departedMemberId && payload?.id) {
+                    for (const [mId, sId] of memberSocketMap.entries()) {
+                        if (sId === payload.id) {
+                            departedMemberId = mId;
+                            break;
+                        }
+                    }
+                }
+                if (departedMemberId) {
+                    memberSocketMap.delete(departedMemberId);
+                    const rotated =
+                        ratchetSession.rotateSelfKeysForMembershipChange(
+                            departedMemberId
+                        );
+                    socket?.emit("group-announce", {
+                        room: code,
+                        announcement: rotated.announcement,
+                        replyRequested: false,
+                    });
+                    for (const welcome of rotated.welcomes) {
+                        const targetSocket = memberSocketMap.get(
+                            welcome.toMemberId
+                        );
+                        socket?.emit("group-welcome", {
+                            room: code,
+                            toSocketId: targetSocket,
+                            welcome,
+                        });
+                    }
+                }
+            }
+        );
+
         socket.on("room-nuked", () => {
             messages = [];
             mood = "fast";
@@ -84,35 +206,39 @@
 
         socket.on(
             "chat-msg",
-            async (payload: {
-                id: string;
-                sender: string;
-                text: string;
-                encrypted?: boolean;
-                iv?: string;
-                timestamp?: number;
+            (payload: {
+                fromSocketId?: string;
+                packet?: GroupRatchetPacket;
             }) => {
-                let plain = payload.text;
-                if (payload.encrypted && payload.iv && roomKey) {
-                    try {
-                        plain = await decryptStringWithKey(
-                            payload.text,
-                            payload.iv,
-                            roomKey
-                        );
-                    } catch {
-                        plain = "[encrypted message - key mismatch]";
-                    }
+                if (!ratchetSession || !payload?.packet) return;
+                try {
+                    const plainJson = ratchetSession.decryptRatchetText(
+                        payload.packet
+                    );
+                    const decoded = JSON.parse(plainJson) as {
+                        id?: string;
+                        sender?: string;
+                        text?: string;
+                        timestamp?: number;
+                    };
+                    if (!decoded || typeof decoded.text !== "string") return;
+                    messages = [
+                        ...messages,
+                        {
+                            id: decoded.id || randomShortCode(8),
+                            sender:
+                                decoded.sender ||
+                                payload.packet.senderId ||
+                                "peer",
+                            text: decoded.text,
+                            timestamp:
+                                decoded.timestamp ||
+                                Date.now(),
+                        },
+                    ];
+                } catch {
+                    // Reject unauthenticated or replayed packet
                 }
-                messages = [
-                    ...messages,
-                    {
-                        id: payload.id || randomShortCode(8),
-                        sender: payload.sender || "peer",
-                        text: plain,
-                        timestamp: payload.timestamp || Date.now(),
-                    },
-                ];
             }
         );
     };
@@ -129,7 +255,7 @@
                 keepFocus: true,
             });
         }
-        connectToRoom(roomCode);
+        connectToRoom(roomCode, roomKey);
     };
 
     onMount(async () => {
@@ -139,7 +265,7 @@
             const [c, k] = hash.split(".");
             roomCode = c;
             roomKey = k;
-            connectToRoom(roomCode);
+            connectToRoom(roomCode, roomKey);
         } else {
             await startNewRoom();
         }
@@ -149,32 +275,37 @@
         socket?.disconnect();
     });
 
-    const sendMessage = async () => {
+    const sendMessage = () => {
         const text = draft.trim();
-        if (!text || !roomCode || !roomKey) return;
+        if (!text || !roomCode || !roomKey || !ratchetSession) return;
         draft = "";
 
         const msgId = randomShortCode(8);
+        const now = Date.now();
         messages = [
             ...messages,
             {
                 id: msgId,
                 sender: alias,
                 text,
-                timestamp: Date.now(),
+                timestamp: now,
                 self: true,
             },
         ];
 
         try {
-            const enc = await encryptStringWithKey(text, roomKey);
+            const packet = ratchetSession.encryptRatchetText(
+                JSON.stringify({
+                    id: msgId,
+                    sender: alias,
+                    text,
+                    timestamp: now,
+                }),
+                "chat"
+            );
             socket?.emit("chat-msg", {
                 room: roomCode,
-                id: msgId,
-                sender: alias,
-                text: enc.ciphertext,
-                encrypted: true,
-                iv: enc.iv,
+                packet,
             });
         } catch {
             mood = "error";

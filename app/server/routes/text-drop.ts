@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
+import { roundTimestampToMinute } from '@w8n/core';
 import { env } from '../config/env.js';
 import { store } from '../store/sqliteStore.js';
 import { randomCode, randomId } from '../utils/http.js';
@@ -90,7 +91,8 @@ const handleCreateDrop = (req: Request, res: Response): void => {
     : 'plaintext';
   const ttlMs = Math.min(96, Math.max(1, parsed.data.ttlHours)) * 60 * 60 * 1000;
   const now = Date.now();
-  const expiresAt = now + ttlMs;
+  const createdAt = roundTimestampToMinute(now);
+  const expiresAt = roundTimestampToMinute(now + ttlMs);
 
   store.put<TextDropRecord>(
     'text_drop',
@@ -105,7 +107,7 @@ const handleCreateDrop = (req: Request, res: Response): void => {
       isEncrypted: true,
       iv: parsed.data.iv,
       burnTokenHash,
-      createdAt: now,
+      createdAt,
       expiresAt,
     },
     ttlMs

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
+import { roundTimestampToMinute } from '@w8n/core';
 import { store } from '../store/sqliteStore.js';
 import { randomCode, randomId } from '../utils/http.js';
 
@@ -78,7 +79,8 @@ router.post(
     const burnTokenHash = hashBurnToken(burnToken);
     const ttlMs = ttlHours * 3600 * 1000;
     const now = Date.now();
-    const expiresAt = now + ttlMs;
+    const createdAt = roundTimestampToMinute(now);
+    const expiresAt = roundTimestampToMinute(now + ttlMs);
 
     store.put<GhostNoteRecord>(
       'ghost_note',
@@ -91,7 +93,7 @@ router.post(
         reads: 0,
         maxReads,
         burnTokenHash,
-        createdAt: now,
+        createdAt,
         expiresAt,
       },
       ttlMs
