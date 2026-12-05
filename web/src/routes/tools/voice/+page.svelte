@@ -9,7 +9,8 @@
     import { createSecretKeyString, encryptStreamInWorker } from "@w8n/core";
     import { uploadEncryptedShareFiles } from "$lib/api";
 
-    import SettingsCategory from "$components/settings/SettingsCategory.svelte";
+    import ToolPage from "$components/tools/ToolPage.svelte";
+    import ButtonRow from "$components/buttons/ButtonRow.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";
 
     import IconMicrophone from "@tabler/icons-svelte/IconMicrophone.svelte";
@@ -123,11 +124,13 @@
     });
 </script>
 
-<SettingsCategory sectionId="voice" title={$t("tools.page.voice")}>
-    <div class="subtext">{$t("tools.voice.description")}</div>
-
+<ToolPage
+    id="voice"
+    title={$t("tools.page.voice")}
+    subtitle={$t("tools.voice.description")}
+>
     <div class="voice-stack">
-        <div class="voice-controls">
+        <ButtonRow>
             {#if !recording}
                 <ActionButton id="start-voice" click={startRecording}>
                     <IconMicrophone />
@@ -150,31 +153,31 @@
                     <span>{$t("button.share")}</span>
                 </ActionButton>
             {/if}
-        </div>
+        </ButtonRow>
 
-        <div class="subtext">{statusText}</div>
+        <div class="subtext status-text">{statusText}</div>
 
         {#if audioUrl}
             <audio class="audio-player" controls src={audioUrl}></audio>
         {/if}
     </div>
-</SettingsCategory>
+</ToolPage>
 
 <style>
     .voice-stack {
         display: flex;
         flex-direction: column;
         gap: 10px;
+        min-width: 0;
     }
 
-    .voice-controls {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
+    .status-text {
+        padding: 0;
     }
 
     .audio-player {
         width: 100%;
+        max-width: 100%;
         border-radius: var(--border-radius);
     }
 </style>

@@ -15,6 +15,7 @@
     import env from "$lib/env";
     import locale from "$lib/i18n/locale";
     import settings from "$lib/state/settings";
+    import { swipeTabs } from "$lib/swipe-tabs";
 
     import { t } from "$lib/i18n/translations";
 
@@ -84,7 +85,7 @@
         <DialogHolder />
         <Sidebar />
         <ProcessingQueue />
-        <div id="content">
+        <div id="content" use:swipeTabs>
             <slot></slot>
         </div>
     </div>
@@ -97,7 +98,7 @@
         display: grid;
         grid-template-columns:
             calc(var(--sidebar-width) + var(--sidebar-inner-padding) * 2)
-            1fr;
+            minmax(0, 1fr);
         overflow: hidden;
         background-color: var(--sidebar-bg);
         color: var(--secondary);
@@ -111,7 +112,7 @@
                     var(--sidebar-width) + var(--sidebar-inner-padding) * 2 +
                         env(safe-area-inset-left)
                 )
-                1fr;
+                minmax(0, 1fr);
         }
 
         #w8n-app[data-iphone="true"] #content {
@@ -121,6 +122,7 @@
 
     #content {
         display: flex;
+        min-width: 0;
         overflow: scroll;
         background-color: var(--primary);
         box-shadow: 0 0 0 var(--content-border-thickness) var(--content-border);
@@ -152,9 +154,9 @@
 
         #w8n-app {
             display: grid;
-            grid-template-columns: unset;
+            grid-template-columns: minmax(0, 1fr);
             grid-template-rows:
-                1fr
+                minmax(0, 1fr)
                 calc(
                     var(--sidebar-height-mobile) + var(--sidebar-inner-padding) * 2
                 );

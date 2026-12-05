@@ -15,5 +15,5 @@ The w8n web interface is based on cobalt by imput (https://github.com/imputnet/c
 
 w8n is operated by Phireox Technologies Pvt Ltd. the frontend modifications in `web/` are distributed under the same CC-BY-NC-SA-4.0 license (`web/LICENSE`).
 
-local media remuxing and transcoding workers use libav.js (an optimized browser build of ffmpeg), Tabler Icons (MIT), IBM Plex Mono (OFL), Noto Sans Mono (OFL), and Redaction (OFL).
+local media remuxing and transcoding workers use `@imput/libav.js-remux-cli` and `@imput/libav.js-encode-cli` (LGPL-2.1, kept as separate dynamically loaded worker and WebAssembly files under `/_libav/`), `@noble/ciphers`, `@noble/curves`, `@noble/hashes`, and `@noble/post-quantum` (MIT), Tabler Icons (MIT), IBM Plex Mono (OFL), Noto Sans Mono (OFL), and Redaction (OFL).
 </section>

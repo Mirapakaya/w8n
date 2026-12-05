@@ -1,8 +1,8 @@
 {
     "bullet.purpose.title": "what does convert do?",
-    "bullet.purpose.description": "convert remuxes video and audio containers or converts images between png, jpg, and webp right in your browser.",
+    "bullet.purpose.description": "convert handles images, video, audio, pdfs, documents, structured data, archives, subtitles, and file hashes right in your browser.",
     "bullet.explainer.title": "how does it work?",
-    "bullet.explainer.description": "media remuxing copies existing streams into a clean container without quality loss, while image conversion runs on a local canvas.",
+    "bullet.explainer.description": "each category loads lazily inside a local web worker. metadata (exif, gps, author) is stripped by default and files over 500 mb are refused to protect browser memory.",
     "bullet.privacy.title": "on-device processing",
-    "bullet.privacy.description": "w8n converts files locally in your browser. files never leave your device, so processing is private and fast."
+    "bullet.privacy.description": "w8n converts files locally on your device. nothing is uploaded unless you explicitly click send to share to create an encrypted link."
 }

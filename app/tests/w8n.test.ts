@@ -72,6 +72,42 @@ import {
   sha256Hex,
   solveProofOfWork,
   verifyProofOfWorkHash,
+  MAX_CONVERTER_FILE_BYTES,
+  assertWithinMemoryGuard,
+  detectConverterInput,
+  stripJpegMetadata,
+  stripPngMetadata,
+  stripWebpMetadata,
+  encodePngRgba,
+  decodePngToRgba,
+  encodeBmpRgba,
+  decodeBmpToRgba,
+  encodeGifRgba,
+  decodeGifToRgba,
+  encodeIcoMultiSize,
+  decodeIcoToRgba,
+  decodeTiffToRgba,
+  encodeAnimatedWebp,
+  encodeWavPcm,
+  decodeWavPcm,
+  textToPdf,
+  imagesToPdf,
+  extractPdfText,
+  transformPdf,
+  mergePdfs,
+  markdownToHtml,
+  htmlToMarkdown,
+  docxBytesToMarkdown,
+  convertDataFormatText,
+  createZipArchive,
+  extractZipEntries,
+  createTarArchive,
+  extractTarEntries,
+  createTarGzArchive,
+  inspectArchiveBytes,
+  convertSubtitlesText,
+  computeHashOrEncoding,
+  runConverterJobInWorker,
 } from '@w8n/core';
 
 describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () => {
@@ -1874,6 +1910,256 @@ describe('w8n Production Verification Suite (Phireox Technologies Pvt Ltd)', () 
       await new Promise<void>((resolve) => {
         server.close(() => resolve());
       });
+    }
+  });
+
+  test('16. Phase 2 Multi-Category Local Converter: Images, Animated, Audio, PDF, Docs, Data, Archives, Subtitles, Hashes, Metadata Strip & 500 MB Guard', async () => {
+    // 1. 500 MB memory guard
+    assert.equal(MAX_CONVERTER_FILE_BYTES, 500 * 1024 * 1024);
+    assert.doesNotThrow(() => assertWithinMemoryGuard(500 * 1024 * 1024, 'ok.bin'));
+    assert.throws(
+      () => assertWithinMemoryGuard(500 * 1024 * 1024 + 1, 'huge.mp4'),
+      /500 mb/i
+    );
+
+    // 2. Category detection
+    assert.equal(detectConverterInput('photo.png').category, 'image');
+    assert.equal(detectConverterInput('clip.mp4').category, 'video');
+    assert.equal(detectConverterInput('track.flac').category, 'audio');
+    assert.equal(detectConverterInput('report.pdf').category, 'pdf');
+    assert.equal(detectConverterInput('paper.docx').category, 'document');
+    assert.equal(detectConverterInput('config.toml').category, 'data');
+    assert.equal(detectConverterInput('bundle.tar.gz').category, 'archive');
+    assert.equal(detectConverterInput('captions.ass').category, 'subtitle');
+
+    // 3. Images: PNG <-> BMP <-> GIF <-> multi-size ICO <-> TIFF -> PDF + Metadata stripping
+    const sampleRgba = {
+      width: 4,
+      height: 4,
+      data: new Uint8Array([
+        255, 0, 0, 255,   0, 255, 0, 255,   0, 0, 255, 255,   255, 255, 0, 255,
+        255, 0, 255, 255, 0, 255, 255, 255, 128, 128, 128, 255, 255, 255, 255, 255,
+        10, 20, 30, 255,  40, 50, 60, 255,  70, 80, 90, 255,  100, 110, 120, 255,
+        200, 150, 100, 255, 50, 100, 150, 255, 20, 40, 60, 255, 80, 160, 240, 255,
+      ]),
+    };
+
+    const pngBytes = await encodePngRgba(sampleRgba);
+    assert.equal(pngBytes[0], 0x89);
+    assert.equal(pngBytes[1], 0x50);
+    const decodedPng = await decodePngToRgba(pngBytes);
+    assert.equal(decodedPng.width, 4);
+    assert.equal(decodedPng.height, 4);
+    assert.deepEqual(decodedPng.data, sampleRgba.data);
+
+    const bmpBytes = encodeBmpRgba(sampleRgba);
+    assert.equal(bmpBytes[0], 0x42);
+    assert.equal(bmpBytes[1], 0x4d);
+    const decodedBmp = decodeBmpToRgba(bmpBytes);
+    assert.deepEqual(decodedBmp.data, sampleRgba.data);
+
+    const gifBytes = encodeGifRgba([sampleRgba]);
+    assert.equal(new TextDecoder().decode(gifBytes.subarray(0, 6)), 'GIF89a');
+    const decodedGif = decodeGifToRgba(gifBytes);
+    assert.equal(decodedGif.width, 4);
+    assert.equal(decodedGif.height, 4);
+
+    const icoBytes = await encodeIcoMultiSize(sampleRgba, [16, 32, 48]);
+    assert.equal(icoBytes[0], 0x00);
+    assert.equal(icoBytes[2], 0x01);
+    assert.equal(icoBytes[4], 3); // 3 icon sizes embedded
+    const decodedIco = await decodeIcoToRgba(icoBytes);
+    assert.equal(decodedIco.width, 48);
+    assert.equal(decodedIco.height, 48);
+
+    // Baseline uncompressed little-endian TIFF (2x2 RGB)
+    const tiffBuf = new Uint8Array([
+      0x49, 0x49, 42, 0, 8, 0, 0, 0, // II*42, IFD at offset 8
+      6, 0, // 6 IFD entries
+      0x00, 0x01, 3, 0, 1, 0, 0, 0, 2, 0, 0, 0, // ImageWidth = 2
+      0x01, 0x01, 3, 0, 1, 0, 0, 0, 2, 0, 0, 0, // ImageLength = 2
+      0x03, 0x01, 3, 0, 1, 0, 0, 0, 1, 0, 0, 0, // Compression = 1 (None)
+      0x11, 0x01, 4, 0, 1, 0, 0, 0, 86, 0, 0, 0, // StripOffsets = 86
+      0x15, 0x01, 3, 0, 1, 0, 0, 0, 3, 0, 0, 0, // SamplesPerPixel = 3
+      0x17, 0x01, 4, 0, 1, 0, 0, 0, 12, 0, 0, 0, // StripByteCounts = 12
+      0, 0, 0, 0, // next IFD = 0
+      255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, // 4 RGB pixels
+    ]);
+    const decodedTiff = decodeTiffToRgba(tiffBuf);
+    assert.equal(decodedTiff.width, 2);
+    assert.equal(decodedTiff.height, 2);
+    assert.equal(decodedTiff.data[0], 255);
+
+    // JPEG EXIF/APP1 & COM metadata stripping
+    const fakeJpegWithExif = new Uint8Array([
+      0xff, 0xd8, // SOI
+      0xff, 0xe1, 0x00, 0x0a, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0x47, 0x50, // APP1 EXIF/GP
+      0xff, 0xfe, 0x00, 0x06, 0x75, 0x73, 0x65, 0x72, // COM "user"
+      0xff, 0xda, 0x00, 0x02, 0x11, 0x22, // SOS + scan
+      0xff, 0xd9, // EOI
+    ]);
+    const strippedJpeg = stripJpegMetadata(fakeJpegWithExif);
+    const strippedJpegStr = new TextDecoder('latin1').decode(strippedJpeg);
+    assert.equal(strippedJpegStr.includes('Exif'), false);
+    assert.equal(strippedJpegStr.includes('user'), false);
+    assert.equal(strippedJpeg[0], 0xff);
+    assert.equal(strippedJpeg[1], 0xd8);
+
+    // 4. Animated GIF & Animated WebP muxer
+    const animGif = encodeGifRgba([
+      { ...sampleRgba, delayMs: 80 },
+      { ...sampleRgba, delayMs: 80 },
+    ]);
+    assert.ok(new TextDecoder('latin1').decode(animGif).includes('NETSCAPE2.0'));
+
+    const fakeSingleWebp = new Uint8Array([
+      0x52, 0x49, 0x46, 0x46, 16, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, // RIFF....WEBP
+      0x56, 0x50, 0x38, 0x20, 4, 0, 0, 0, 1, 2, 3, 4, // VP8 chunk
+    ]);
+    const animWebp = encodeAnimatedWebp(
+      [
+        { webpBytes: fakeSingleWebp, durationMs: 100 },
+        { webpBytes: fakeSingleWebp, durationMs: 100 },
+      ],
+      64,
+      64
+    );
+    const animWebpHeader = new TextDecoder('latin1').decode(animWebp.subarray(0, 36));
+    assert.ok(animWebpHeader.startsWith('RIFF'));
+    assert.ok(animWebpHeader.includes('WEBPVP8X'));
+    assert.ok(animWebpHeader.includes('ANIM'));
+    assert.ok(new TextDecoder('latin1').decode(animWebp).includes('ANMF'));
+    assert.ok(stripWebpMetadata(animWebp).byteLength > 20);
+    assert.ok(stripPngMetadata(pngBytes).byteLength > 20);
+
+    // 5. Audio: WAV PCM round-trip with sample-rate & trim
+    const wavSamples = new Float32Array(4410); // 0.1s at 44.1kHz
+    for (let i = 0; i < wavSamples.length; i++) {
+      wavSamples[i] = Math.sin((2 * Math.PI * 440 * i) / 44100);
+    }
+    const wavBytes = encodeWavPcm({
+      sampleRate: 44100,
+      channels: 1,
+      samples: [wavSamples],
+    });
+    assert.equal(new TextDecoder().decode(wavBytes.subarray(0, 4)), 'RIFF');
+    const decodedWav = decodeWavPcm(wavBytes);
+    assert.equal(decodedWav.sampleRate, 44100);
+    assert.equal(decodedWav.samples[0].length, 4410);
+
+    // 6. PDF: Images to PDF, Text to PDF, Text extraction, Metadata stripping, Page rotation & merge
+    const imgPdf = await imagesToPdf([sampleRgba], { stripMetadata: true, rotateDegrees: 90 });
+    assert.equal(new TextDecoder().decode(imgPdf.subarray(0, 5)), '%PDF-');
+
+    const docPdf = textToPdf('confidential project notes line 1\nsecond line here', {
+      title: 'AuthorSecret',
+      stripMetadata: false,
+    });
+    const extractedText = await extractPdfText(docPdf);
+    assert.ok(extractedText.includes('confidential project notes line 1'));
+
+    const cleanedPdf = await transformPdf(docPdf, {
+      stripMetadata: true,
+      rotateDegrees: 180,
+    });
+    const cleanedPdfStr = new TextDecoder('latin1').decode(cleanedPdf);
+    assert.equal(cleanedPdfStr.includes('AuthorSecret'), false);
+    assert.ok(cleanedPdfStr.includes('/Rotate 180'));
+
+    const mergedPdf = await mergePdfs([docPdf, imgPdf], { stripMetadata: true });
+    assert.equal(new TextDecoder().decode(mergedPdf.subarray(0, 5)), '%PDF-');
+
+    // 7. Documents: Markdown <-> HTML <-> TXT & DOCX -> Markdown/HTML/PDF
+    const htmlFromMd = markdownToHtml('# Title\n\nParagraph with **bold** and <script>evil()</script>');
+    assert.ok(htmlFromMd.includes('<h1>Title</h1>'));
+    assert.ok(htmlFromMd.includes('<strong>bold</strong>'));
+    assert.equal(htmlFromMd.includes('<script>'), false);
+    const mdFromHtml = htmlToMarkdown(htmlFromMd);
+    assert.ok(mdFromHtml.includes('# Title'));
+
+    const fakeDocxZip = await createZipArchive([
+      {
+        path: 'word/document.xml',
+        data: new TextEncoder().encode(
+          '<w:document><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Docx Header</w:t></w:r></w:p><w:p><w:r><w:b/><w:t>Body text</w:t></w:r></w:p></w:body></w:document>'
+        ),
+      },
+    ]);
+    const docxMd = await docxBytesToMarkdown(fakeDocxZip);
+    assert.ok(docxMd.includes('# Docx Header'));
+    assert.ok(docxMd.includes('**Body text**'));
+
+    // 8. Data Formats: JSON <-> YAML <-> TOML <-> CSV <-> TSV <-> XML
+    const sampleJson = JSON.stringify([
+      { name: 'alice', score: 42, active: true },
+      { name: 'bob', score: 99, active: false },
+    ]);
+    const asYaml = convertDataFormatText(sampleJson, 'json', 'yaml');
+    const backFromYaml = JSON.parse(convertDataFormatText(asYaml, 'yaml', 'json'));
+    assert.equal(backFromYaml[0].name, 'alice');
+    assert.equal(backFromYaml[1].score, 99);
+
+    const asToml = convertDataFormatText(sampleJson, 'json', 'toml');
+    const backFromToml = JSON.parse(convertDataFormatText(asToml, 'toml', 'json'));
+    assert.equal(backFromToml.items[0].name, 'alice');
+
+    const asCsv = convertDataFormatText(sampleJson, 'json', 'csv');
+    const backFromCsv = JSON.parse(convertDataFormatText(asCsv, 'csv', 'json'));
+    assert.equal(backFromCsv[1].name, 'bob');
+    assert.equal(backFromCsv[1].score, 99);
+
+    const asTsv = convertDataFormatText(sampleJson, 'json', 'tsv');
+    const backFromTsv = JSON.parse(convertDataFormatText(asTsv, 'tsv', 'json'));
+    assert.equal(backFromTsv[0].active, true);
+
+    const asXml = convertDataFormatText(sampleJson, 'json', 'xml');
+    const backFromXml = JSON.parse(convertDataFormatText(asXml, 'xml', 'json'));
+    assert.equal(backFromXml.item[0].name, 'alice');
+
+    // 9. Archives: ZIP, TAR, TAR.GZ inspect, extract, repackage
+    const archiveInput = [
+      { path: 'hello.txt', data: new TextEncoder().encode('hello archive world') },
+      { path: 'sub/data.json', data: new TextEncoder().encode('{"ok":true}') },
+    ];
+    const zipArchive = await createZipArchive(archiveInput);
+    const zipEntries = await extractZipEntries(zipArchive);
+    assert.equal(zipEntries.length, 2);
+    assert.equal(new TextDecoder().decode(zipEntries[0].data), 'hello archive world');
+
+    const tarArchive = createTarArchive(archiveInput);
+    const tarEntries = extractTarEntries(tarArchive);
+    assert.equal(tarEntries.length, 2);
+    assert.equal(tarEntries[1].path, 'sub/data.json');
+
+    const tgzArchive = await createTarGzArchive(archiveInput);
+    const inspected = await inspectArchiveBytes(tgzArchive, 'bundle.tar.gz');
+    assert.equal(inspected.length, 2);
+    assert.equal(inspected[0].path, 'hello.txt');
+    assert.equal(inspected[0].sha256.length, 64);
+
+    // 10. Subtitles: SRT <-> VTT & ASS -> SRT/VTT with time-shift offset
+    const sampleSrt = '1\n00:00:01,000 --> 00:00:03,500\nfirst caption line\n';
+    const shiftedVtt = convertSubtitlesText(sampleSrt, 'srt', 'vtt', 1500);
+    assert.ok(shiftedVtt.startsWith('WEBVTT'));
+    assert.ok(shiftedVtt.includes('00:00:02.500 --> 00:00:05.000'));
+
+    const sampleAss =
+      '[Script Info]\nTitle: Test\n[Events]\nDialogue: 0,0:00:10.00,0:00:12.50,Default,,0,0,0,,{\\b1}Hello ASS\\NLine 2{\\b0}\n';
+    const srtFromAss = convertSubtitlesText(sampleAss, 'ass', 'srt', -2000);
+    assert.ok(srtFromAss.includes('00:00:08,000 --> 00:00:10,500'));
+    assert.ok(srtFromAss.includes('Hello ASS\nLine 2'));
+
+    // 11. Hashes & Encoding via unified worker entrypoint
+    const payloadBytes = new TextEncoder().encode('w8n converter verification payload');
+    for (const target of ['sha256', 'sha512', 'blake3', 'base64', 'hex'] as const) {
+      const res = await runConverterJobInWorker(
+        payloadBytes,
+        'sample.bin',
+        'application/octet-stream',
+        { targetFormat: target }
+      );
+      assert.ok(res.bytes.byteLength > 0);
+      assert.equal(res.textPreview, computeHashOrEncoding(payloadBytes, target));
     }
   });
 });

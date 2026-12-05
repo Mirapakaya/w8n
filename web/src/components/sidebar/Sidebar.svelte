@@ -56,7 +56,7 @@
 
     #sidebar {
         background: var(--sidebar-bg);
-        height: 100vh;
+        height: 100dvh;
         width: calc(var(--sidebar-width) + var(--sidebar-inner-padding) * 2);
         position: sticky;
     }

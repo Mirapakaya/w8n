@@ -14,6 +14,8 @@
     } from "$lib/api";
 
     import Mascot from "$components/misc/Mascot.svelte";
+    import ToolPage from "$components/tools/ToolPage.svelte";
+    import ButtonRow from "$components/buttons/ButtonRow.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";
     import BulletExplain from "$components/misc/BulletExplain.svelte";
 
@@ -141,177 +143,162 @@
     <meta name="referrer" content="no-referrer" />
 </svelte:head>
 
-<div id="mail-page-container" class="center-column-container">
-    <main id="mail-main-content" tabindex="-1" data-first-focus>
+<ToolPage id="mail">
+    <div class="mascot-row">
         <Mascot {mood} />
+    </div>
 
-        <div class="mail-panel">
-            <div class="address-bar">
-                <div class="address-box">{address || "—"}</div>
-                <div class="address-actions">
-                    <ActionButton id="copy-mail" click={copyAddress}>
-                        <IconCopy />
-                        <span>{$t("button.copy")}</span>
-                    </ActionButton>
-                    <ActionButton id="refresh-mail" click={refreshInbox}>
-                        <IconRefresh />
-                        <span>refresh</span>
-                    </ActionButton>
-                    <ActionButton id="wipe-mail" click={wipeInbox}>
-                        <IconTrash />
-                        <span>new inbox</span>
-                    </ActionButton>
+    <div class="mail-panel">
+        <div class="address-box">{address || "—"}</div>
+
+        <ButtonRow>
+            <ActionButton id="copy-mail" click={copyAddress}>
+                <IconCopy />
+                <span>{$t("button.copy")}</span>
+            </ActionButton>
+            <ActionButton id="refresh-mail" click={refreshInbox}>
+                <IconRefresh />
+                <span>refresh</span>
+            </ActionButton>
+            <ActionButton id="wipe-mail" click={wipeInbox}>
+                <IconTrash />
+                <span>new inbox</span>
+            </ActionButton>
+        </ButtonRow>
+
+        <div class="subtext mail-note">
+            inbound mail is sealed to your browser key on arrival and
+            expires in 1 hour.
+            {#if !smtpListening}
+                (local dev: inbound smtp port not bound)
+            {/if}
+        </div>
+
+        <div class="inbox-grid">
+            {#if messages.length === 0}
+                <div class="subtext mail-note">
+                    {address
+                        ? `no messages yet for ${address}`
+                        : "generating browser keypair..."}
                 </div>
-            </div>
+            {:else}
+                <div class="message-items">
+                    {#each messages as item (item.id)}
+                        <ActionButton
+                            id="mail-msg-{item.id}"
+                            className="msg-button"
+                            active={selectedMessage?.id === item.id}
+                            click={() => {
+                                hapticSwitch();
+                                selectedId = item.id;
+                            }}
+                        >
+                            <span class="msg-subject">{item.subject}</span>
+                            <span class="msg-from">{item.from.address}</span>
+                        </ActionButton>
+                    {/each}
+                </div>
+            {/if}
 
-            <div class="subtext">
-                inbound mail is sealed to your browser key on arrival and
-                expires in 1 hour.
-                {#if !smtpListening}
-                    (local dev: inbound smtp port not bound)
-                {/if}
-            </div>
-
-            <div class="inbox-grid">
-                {#if messages.length === 0}
-                    <div class="subtext">
-                        {address
-                            ? `no messages yet for ${address}`
-                            : "generating browser keypair..."}
-                    </div>
-                {:else}
-                    <div class="message-items">
-                        {#each messages as item (item.id)}
-                            <button
-                                class="button msg-button"
-                                class:active={selectedMessage?.id === item.id}
-                                onclick={() => {
-                                    hapticSwitch();
-                                    selectedId = item.id;
-                                }}
+            {#if selectedMessage}
+                <div class="message-viewer">
+                    <div class="viewer-header">
+                        <div class="viewer-subject">
+                            {selectedMessage.subject}
+                        </div>
+                        {#if selectedMessage.verificationCode}
+                            <ActionButton
+                                id="copy-otp-code"
+                                click={() =>
+                                    copyVerificationCode(
+                                        selectedMessage.verificationCode || ""
+                                    )}
                             >
-                                <span class="msg-subject">{item.subject}</span>
-                                <span class="msg-from">{item.from.address}</span>
-                            </button>
-                        {/each}
-                    </div>
-                {/if}
-
-                {#if selectedMessage}
-                    <div class="message-viewer">
-                        <div class="viewer-header">
-                            <div class="viewer-subject">
-                                {selectedMessage.subject}
-                            </div>
-                            {#if selectedMessage.verificationCode}
-                                <ActionButton
-                                    id="copy-otp-code"
-                                    click={() =>
-                                        copyVerificationCode(
-                                            selectedMessage.verificationCode || ""
-                                        )}
+                                <IconCopy />
+                                <span
+                                    >copy code ({selectedMessage.verificationCode})</span
                                 >
-                                    <IconCopy />
-                                    <span
-                                        >copy code ({selectedMessage.verificationCode})</span
-                                    >
-                                </ActionButton>
-                            {/if}
-                        </div>
-                        <div class="viewer-meta subtext">
-                            from: {selectedMessage.from.name} &lt;{selectedMessage
-                                .from.address}&gt;
-                        </div>
-                        <div class="viewer-body">{selectedMessage.text}</div>
+                            </ActionButton>
+                        {/if}
                     </div>
-                {/if}
-            </div>
+                    <div class="viewer-meta subtext">
+                        from: {selectedMessage.from.name} &lt;{selectedMessage
+                            .from.address}&gt;
+                    </div>
+                    <div class="viewer-body">{selectedMessage.text}</div>
+                </div>
+            {/if}
         </div>
+    </div>
 
-        <div class="explainer">
-            <BulletExplain
-                title={$t("mail.bullet.purpose.title")}
-                description={$t("mail.bullet.purpose.description")}
-                icon={IconMail}
-            />
-            <BulletExplain
-                title={$t("mail.bullet.timer.title")}
-                description={$t("mail.bullet.timer.description")}
-                icon={IconClock}
-            />
-            <BulletExplain
-                title={$t("mail.bullet.wipe.title")}
-                description={$t("mail.bullet.wipe.description")}
-                icon={IconTrash}
-            />
-        </div>
-    </main>
-</div>
+    <div class="explainer">
+        <BulletExplain
+            title={$t("mail.bullet.purpose.title")}
+            description={$t("mail.bullet.purpose.description")}
+            icon={IconMail}
+        />
+        <BulletExplain
+            title={$t("mail.bullet.timer.title")}
+            description={$t("mail.bullet.timer.description")}
+            icon={IconClock}
+        />
+        <BulletExplain
+            title={$t("mail.bullet.wipe.title")}
+            description={$t("mail.bullet.wipe.description")}
+            icon={IconTrash}
+        />
+    </div>
+</ToolPage>
 
 <style>
-    #mail-page-container {
-        justify-content: unset;
-        padding: calc(var(--padding) * 2);
-    }
-
-    #mail-main-content {
+    .mascot-row {
         display: flex;
-        flex-direction: column;
-        align-items: center;
         justify-content: center;
-        max-width: 620px;
         width: 100%;
-        gap: calc(var(--padding) * 2);
-        margin: auto;
     }
 
     .mail-panel {
         display: flex;
         flex-direction: column;
         width: 100%;
+        min-width: 0;
         gap: 10px;
     }
 
-    .address-bar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
-
     .address-box {
-        flex: 1;
-        min-width: 200px;
-        font-family: var(--font-mono);
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
         font-size: 13.5px;
         color: var(--secondary);
         background: var(--button);
         box-shadow: var(--button-box-shadow);
         padding: 10px 14px;
         border-radius: var(--border-radius);
+        overflow-wrap: anywhere;
         user-select: all;
+        -webkit-user-select: all;
     }
 
-    .address-actions {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
+    .mail-note {
+        padding: 0;
     }
 
     .inbox-grid {
         display: flex;
         flex-direction: column;
         gap: 8px;
+        min-width: 0;
     }
 
     .message-items {
         display: flex;
         flex-direction: column;
         gap: 6px;
+        min-width: 0;
     }
 
-    .msg-button {
+    .message-items :global(.msg-button) {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -323,16 +310,19 @@
     }
 
     .msg-subject {
-        font-weight: 600;
+        font-weight: 500;
         font-size: 13.5px;
+        overflow-wrap: anywhere;
     }
 
     .msg-from {
         font-size: 11.5px;
         opacity: 0.75;
+        overflow-wrap: anywhere;
     }
 
     .message-viewer {
+        box-sizing: border-box;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -340,6 +330,7 @@
         box-shadow: var(--button-box-shadow);
         border-radius: var(--border-radius);
         padding: 14px;
+        min-width: 0;
     }
 
     .viewer-header {
@@ -348,12 +339,19 @@
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
+        min-width: 0;
     }
 
     .viewer-subject {
         font-size: 15px;
-        font-weight: 600;
+        font-weight: 500;
         color: var(--secondary);
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .viewer-meta {
+        padding: 0;
     }
 
     .viewer-body {
@@ -361,6 +359,7 @@
         line-height: 1.55;
         color: var(--secondary);
         white-space: pre-wrap;
+        overflow-wrap: anywhere;
     }
 
     .explainer {
@@ -368,5 +367,7 @@
         flex-direction: column;
         gap: calc(var(--padding) * 1.5);
         width: 100%;
+        min-width: 0;
+        padding-top: var(--padding);
     }
 </style>

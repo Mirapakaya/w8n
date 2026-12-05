@@ -30,6 +30,7 @@
 
     import Omnibox from "$components/save/Omnibox.svelte";
     import Mascot from "$components/misc/Mascot.svelte";
+    import ToolPage from "$components/tools/ToolPage.svelte";
     import DropReceiver from "$components/misc/DropReceiver.svelte";
 
     let mood: MascotMood = $state("smile");
@@ -348,7 +349,12 @@
             /^(?:share=|share:|note=|note:)/i.test(rawHash) ||
             /^([A-Za-z0-9]{6,8})\.([A-Za-z0-9_-]{20,})$/.test(rawHash)
         ) {
-            replaceState(window.location.pathname + window.location.search, {});
+            const cleanUrl = window.location.pathname + window.location.search;
+            try {
+                replaceState(cleanUrl, {});
+            } catch {
+                window.history.replaceState(window.history.state, "", cleanUrl);
+            }
             handleOmniboxSubmit(rawHash);
         }
     };
@@ -382,17 +388,19 @@
     bind:draggedOver
     onDrop={handleDropFiles}
 >
-    <main id="w8n-share" tabindex="-1" data-first-focus>
-        <Mascot {mood} />
-        <Omnibox
-            onSubmit={handleOmniboxSubmit}
-            onPickFile={handlePickFileClick}
-        />
-    </main>
-    <div id="terms-note">
-        {$t("save.terms.note.agreement")}
-        <a href="/about/terms">{$t("save.terms.note.link")}</a>
-    </div>
+    <ToolPage id="share" centered>
+        <main id="w8n-share">
+            <Mascot {mood} />
+            <Omnibox
+                onSubmit={handleOmniboxSubmit}
+                onPickFile={handlePickFileClick}
+            />
+        </main>
+        <div id="terms-note">
+            {$t("save.terms.note.agreement")}
+            <a href="/about/terms">{$t("save.terms.note.link")}</a>
+        </div>
+    </ToolPage>
 </DropReceiver>
 
 <style>
@@ -403,12 +411,8 @@
     :global(#w8n-share-container) {
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        align-items: center;
         width: 100%;
-        height: 100%;
-        padding: var(--padding);
-        overflow: hidden;
+        min-height: 100%;
     }
 
     #w8n-share {
@@ -417,27 +421,21 @@
         align-items: center;
         justify-content: center;
         width: 100%;
-        height: 100%;
         gap: 15px;
     }
 
     #terms-note {
-        bottom: 0;
         color: var(--gray);
         font-size: 12px;
         text-align: center;
-        padding-bottom: 6px;
+        padding-top: 6px;
         font-weight: 500;
+        overflow-wrap: anywhere;
     }
 
     @media screen and (max-width: 535px) {
-        :global(#w8n-share-container) {
-            padding-top: calc(var(--padding) / 2);
-        }
-
         #terms-note {
             font-size: 11px;
-            padding-bottom: 6px;
         }
     }
 </style>

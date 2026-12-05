@@ -19,8 +19,11 @@
     "lint": "WEB_DEFAULT_API=\"http://localhost:3000/api/v1\" pnpm --filter @w8n/web check",
     "check:branding": "node scripts/check-branding.mjs",
     "check:vendors": "node scripts/check-vendors.mjs",
+    "check:licenses": "node scripts/check-licenses.mjs",
     "test": "tsx --test app/tests/w8n.test.ts",
-    "verify": "pnpm run check:branding && pnpm run check:vendors && pnpm run typecheck && pnpm test && pnpm run build"
+    "test:layout": "node scripts/test-layout-matrix.mjs",
+    "test:crypto": "node scripts/test-e2e-crypto.mjs",
+    "verify": "pnpm run check:branding && pnpm run check:vendors && pnpm run check:licenses && pnpm run typecheck && pnpm test && pnpm run build && pnpm run test:layout && pnpm run test:crypto"
   },
   "dependencies": {
     "@noble/ciphers": "2.4.0",

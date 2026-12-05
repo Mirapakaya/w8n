@@ -5,14 +5,19 @@
     import { hapticSwitch, hapticConfirm } from "$lib/haptics";
     import { getRandomBytes, bytesToBase64Url } from "@w8n/core";
 
-    import SettingsCategory from "$components/settings/SettingsCategory.svelte";
+    import ToolPage from "$components/tools/ToolPage.svelte";
     import Switcher from "$components/buttons/Switcher.svelte";
+    import ButtonRow from "$components/buttons/ButtonRow.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";
 
     import IconRefresh from "@tabler/icons-svelte/IconRefresh.svelte";
     import IconCopy from "@tabler/icons-svelte/IconCopy.svelte";
 
     type KeyMode = "password" | "hex" | "base64url" | "passphrase";
+    type KeyLength = 16 | 32 | 64;
+
+    const keyModes: KeyMode[] = ["password", "hex", "base64url", "passphrase"];
+    const keyLengths: KeyLength[] = [16, 32, 64];
 
     const WORDS = [
         "melon",
@@ -50,10 +55,10 @@
     ];
 
     let mode: KeyMode = $state("password");
-    let length: 16 | 32 | 64 = $state(32);
+    let length: KeyLength = $state(32);
     let generated = $state("");
 
-    const makeSecret = (m: KeyMode, len: 16 | 32 | 64): string => {
+    const makeSecret = (m: KeyMode, len: KeyLength): string => {
         if (!browser) return "";
         if (m === "hex") {
             const bytes = getRandomBytes(len / 2);
@@ -97,92 +102,92 @@
     };
 </script>
 
-<SettingsCategory sectionId="keys" title={$t("tools.page.keys")}>
-    <div class="subtext">{$t("tools.keys.description")}</div>
-
+<ToolPage
+    id="keys"
+    title={$t("tools.page.keys")}
+    subtitle={$t("tools.keys.description")}
+>
     <div class="keys-stack">
         <div class="output-box">
             <span class="secret-value">{generated}</span>
         </div>
 
-        <div class="controls-row">
+        <div class="switchers-row">
             <Switcher>
-                {#each ["password", "hex", "base64url", "passphrase"] as m}
-                    <button
-                        class="button"
-                        class:active={mode === m}
-                        onclick={() => {
+                {#each keyModes as m}
+                    <ActionButton
+                        id="key-mode-{m}"
+                        active={mode === m}
+                        click={() => {
                             hapticSwitch();
-                            mode = m as KeyMode;
+                            mode = m;
                         }}
                     >
-                        {m}
-                    </button>
+                        <span>{m}</span>
+                    </ActionButton>
                 {/each}
             </Switcher>
 
             <Switcher>
-                {#each [16, 32, 64] as len}
-                    <button
-                        class="button"
-                        class:active={length === len}
-                        onclick={() => {
+                {#each keyLengths as len}
+                    <ActionButton
+                        id="key-len-{len}"
+                        active={length === len}
+                        click={() => {
                             hapticSwitch();
-                            length = len as 16 | 32 | 64;
+                            length = len;
                         }}
                     >
-                        {len}
-                    </button>
+                        <span>{len}</span>
+                    </ActionButton>
                 {/each}
             </Switcher>
-
-            <div class="action-pair">
-                <ActionButton id="regen-key" click={regenerate}>
-                    <IconRefresh />
-                    <span>generate</span>
-                </ActionButton>
-                <ActionButton id="copy-key" click={copySecret}>
-                    <IconCopy />
-                    <span>{$t("button.copy")}</span>
-                </ActionButton>
-            </div>
         </div>
+
+        <ButtonRow>
+            <ActionButton id="regen-key" click={regenerate}>
+                <IconRefresh />
+                <span>generate</span>
+            </ActionButton>
+            <ActionButton id="copy-key" click={copySecret}>
+                <IconCopy />
+                <span>{$t("button.copy")}</span>
+            </ActionButton>
+        </ButtonRow>
     </div>
-</SettingsCategory>
+</ToolPage>
 
 <style>
     .keys-stack {
         display: flex;
         flex-direction: column;
         gap: 10px;
+        min-width: 0;
     }
 
     .output-box {
+        box-sizing: border-box;
         background: var(--button);
         box-shadow: var(--button-box-shadow);
         border-radius: var(--border-radius);
         padding: 14px;
-        overflow-x: auto;
+        min-width: 0;
     }
 
     .secret-value {
-        font-family: var(--font-mono);
         font-size: 14px;
         color: var(--secondary);
-        word-break: break-all;
+        overflow-wrap: anywhere;
         user-select: all;
+        -webkit-user-select: all;
     }
 
-    .controls-row {
+    .switchers-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
-    }
-
-    .action-pair {
-        display: flex;
-        gap: 6px;
+        min-width: 0;
     }
 </style>

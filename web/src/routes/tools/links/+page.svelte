@@ -14,7 +14,8 @@
         expiryToHours,
     } from "$lib/api";
 
-    import SettingsCategory from "$components/settings/SettingsCategory.svelte";
+    import ToolPage from "$components/tools/ToolPage.svelte";
+    import ButtonRow from "$components/buttons/ButtonRow.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";
 
     import IconLink from "@tabler/icons-svelte/IconLink.svelte";
@@ -103,7 +104,11 @@
         const rawHash = window.location.hash.replace(/^#/, "").trim();
         if (!slugParam) return;
 
-        replaceState("/tools/links", {});
+        try {
+            replaceState("/tools/links", {});
+        } catch {
+            window.history.replaceState(window.history.state, "", "/tools/links");
+        }
         if (!rawHash) {
             unlockStatus = "missing decryption key in link fragment (#key)";
             return;
@@ -135,15 +140,17 @@
     <meta name="referrer" content="no-referrer" />
 </svelte:head>
 
-<SettingsCategory sectionId="links" title={$t("tools.page.links")}>
-    <div class="subtext">{$t("tools.links.description")}</div>
-
+<ToolPage
+    id="links"
+    title={$t("tools.page.links")}
+    subtitle={$t("tools.links.description")}
+>
     {#if unlockStatus}
-        <div class="subtext">{unlockStatus}</div>
+        <div class="subtext status-text">{unlockStatus}</div>
     {/if}
 
     <div class="tool-stack">
-        <div class="field-row">
+        <div class="field-grid">
             <input
                 class="tool-input"
                 bind:value={targetUrl}
@@ -151,14 +158,19 @@
                 spellcheck="false"
             />
             <input
-                class="tool-input slug-input"
+                class="tool-input"
                 bind:value={customSlug}
                 placeholder="custom code (optional)"
                 maxlength="32"
                 spellcheck="false"
             />
+        </div>
+
+        <ButtonRow>
             <ActionButton
                 id="toggle-link-burn"
+                active={oneClickBurn}
+                ariaPressed={oneClickBurn}
                 click={toggleOneClick}
             >
                 <IconFlame />
@@ -168,7 +180,7 @@
                 <IconLink />
                 <span>shorten</span>
             </ActionButton>
-        </div>
+        </ButtonRow>
 
         {#if shortResult}
             <div class="result-bar">
@@ -194,27 +206,40 @@
         </div>
 
         {#if statsResult}
-            <div class="subtext">{statsResult}</div>
+            <div class="subtext status-text">{statsResult}</div>
         {/if}
     </div>
-</SettingsCategory>
+</ToolPage>
 
 <style>
     .tool-stack {
         display: flex;
         flex-direction: column;
         gap: 10px;
+        min-width: 0;
+    }
+
+    .field-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
     }
 
     .field-row {
         display: flex;
         gap: 6px;
         flex-wrap: wrap;
+        width: 100%;
+        min-width: 0;
     }
 
     .tool-input {
-        flex: 1;
-        min-width: 180px;
+        box-sizing: border-box;
+        flex: 1 1 140px;
+        width: 100%;
+        min-width: 0;
         background: var(--button);
         color: var(--secondary);
         box-shadow: var(--button-box-shadow);
@@ -225,31 +250,35 @@
         font-weight: 500;
     }
 
-    .slug-input {
-        flex: 0.5;
-        min-width: 140px;
-    }
-
     .tool-input:focus {
         outline: 2px solid var(--secondary);
         outline-offset: -1px;
     }
 
     .result-bar {
+        box-sizing: border-box;
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-wrap: wrap;
         gap: 8px;
         background: var(--button);
         box-shadow: var(--button-box-shadow);
         border-radius: var(--border-radius);
         padding: 8px 12px;
+        min-width: 0;
     }
 
     .mono-text {
-        font-family: var(--font-mono);
         font-size: 13px;
         color: var(--secondary);
+        min-width: 0;
+        overflow-wrap: anywhere;
         user-select: all;
+        -webkit-user-select: all;
+    }
+
+    .status-text {
+        padding: 0;
     }
 </style>

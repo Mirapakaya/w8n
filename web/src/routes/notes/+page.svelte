@@ -26,7 +26,9 @@
     } from "$lib/api";
 
     import Mascot from "$components/misc/Mascot.svelte";
+    import ToolPage from "$components/tools/ToolPage.svelte";
     import Switcher from "$components/buttons/Switcher.svelte";
+    import ButtonRow from "$components/buttons/ButtonRow.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";
     import BulletExplain from "$components/misc/BulletExplain.svelte";
 
@@ -53,6 +55,8 @@
     let unlockedIsDrop = $state(false);
     let lastBurnTokens: Record<string, string> = $state({});
     let busy = $state(false);
+
+    const expiryOptions: ExpiryOption[] = ["1h", "1d", "4d", "7d"];
 
     $effect(() => {
         if (browser) {
@@ -266,195 +270,188 @@
     />
 </svelte:head>
 
-<div id="notes-page-container" class="center-column-container">
-    <main id="notes-main-content" tabindex="-1" data-first-focus>
+<ToolPage id="notes">
+    <div class="mascot-row">
         <Mascot {mood} />
+    </div>
 
-        <div class="tool-panel">
-            <Switcher big>
-                <button
-                    class="button"
-                    class:active={mode === "ghost"}
-                    onclick={() => {
-                        hapticSwitch();
-                        mode = "ghost";
-                    }}
-                >
-                    ghost note
-                </button>
-                <button
-                    class="button"
-                    class:active={mode === "drop"}
-                    onclick={() => {
-                        hapticSwitch();
-                        mode = "drop";
-                    }}
-                >
-                    text drop
-                </button>
-                <button
-                    class="button"
-                    class:active={mode === "read"}
-                    onclick={() => {
-                        hapticSwitch();
-                        mode = "read";
-                    }}
-                >
-                    unlock note
-                </button>
-            </Switcher>
+    <div class="tool-panel">
+        <Switcher big>
+            <ActionButton
+                id="mode-ghost"
+                active={mode === "ghost"}
+                click={() => {
+                    hapticSwitch();
+                    mode = "ghost";
+                }}
+            >
+                <span>ghost note</span>
+            </ActionButton>
+            <ActionButton
+                id="mode-drop"
+                active={mode === "drop"}
+                click={() => {
+                    hapticSwitch();
+                    mode = "drop";
+                }}
+            >
+                <span>text drop</span>
+            </ActionButton>
+            <ActionButton
+                id="mode-read"
+                active={mode === "read"}
+                click={() => {
+                    hapticSwitch();
+                    mode = "read";
+                }}
+            >
+                <span>unlock note</span>
+            </ActionButton>
+        </Switcher>
 
-            {#if mode === "ghost" || mode === "drop"}
-                {#if mode === "drop"}
-                    <div class="input-row">
-                        <input
-                            class="text-field"
-                            bind:value={noteTitle}
-                            placeholder="snippet title (optional)"
-                            maxlength="120"
-                        />
-                        <select class="select-field" bind:value={dropLanguage}>
-                            <option value="plaintext">plaintext</option>
-                            <option value="typescript">typescript</option>
-                            <option value="javascript">javascript</option>
-                            <option value="python">python</option>
-                            <option value="json">json</option>
-                            <option value="bash">bash</option>
-                            <option value="markdown">markdown</option>
-                        </select>
-                    </div>
-                {/if}
-
-                <textarea
-                    class="note-textarea"
-                    bind:value={noteText}
-                    placeholder="type or paste secret text here... encrypted in your browser before upload"
-                    rows="6"
-                ></textarea>
-
-                <div class="controls-row">
-                    <Switcher>
-                        {#each ["1h", "1d", "4d", "7d"] as opt}
-                            <button
-                                class="button"
-                                class:active={expiry === opt}
-                                onclick={() => {
-                                    hapticSwitch();
-                                    expiry = opt as ExpiryOption;
-                                }}
-                            >
-                                {$t(`save.expiry.${opt}`)}
-                            </button>
-                        {/each}
-                    </Switcher>
-
-                    <div class="right-controls">
-                        <Switcher>
-                            <button
-                                class="button"
-                                class:active={burnAfterRead}
-                                onclick={() => {
-                                    hapticSwitch();
-                                    burnAfterRead = !burnAfterRead;
-                                }}
-                            >
-                                <IconFlame />
-                                {$t("save.burn")}
-                            </button>
-                        </Switcher>
-
-                        <ActionButton id="create-note" click={handleCreate}>
-                            <IconSend />
-                            <span>seal &amp; share</span>
-                        </ActionButton>
-                    </div>
-                </div>
-            {:else}
+        {#if mode === "ghost" || mode === "drop"}
+            {#if mode === "drop"}
                 <div class="input-row">
                     <input
                         class="text-field"
-                        bind:value={lookupToken}
-                        placeholder="paste CODE.KEY or drop:CODE.KEY"
-                        spellcheck="false"
+                        bind:value={noteTitle}
+                        placeholder="snippet title (optional)"
+                        maxlength="120"
                     />
-                    <ActionButton id="peek-note" click={handlePeek}>
-                        <IconEye />
-                        <span>peek</span>
-                    </ActionButton>
-                    <ActionButton id="unlock-note" click={handleUnlock}>
-                        <IconLock />
-                        <span>unlock</span>
-                    </ActionButton>
+                    <select class="select-field" bind:value={dropLanguage}>
+                        <option value="plaintext">plaintext</option>
+                        <option value="typescript">typescript</option>
+                        <option value="javascript">javascript</option>
+                        <option value="python">python</option>
+                        <option value="json">json</option>
+                        <option value="bash">bash</option>
+                        <option value="markdown">markdown</option>
+                    </select>
                 </div>
-
-                {#if unlockedMeta}
-                    <div class="subtext">{unlockedMeta}</div>
-                {/if}
-
-                {#if unlockedText}
-                    <textarea
-                        class="note-textarea"
-                        readonly
-                        value={unlockedText}
-                        rows="6"
-                    ></textarea>
-                    <div class="controls-row">
-                        <ActionButton id="copy-note" click={copyUnlocked}>
-                            <IconCopy />
-                            <span>{$t("button.copy")}</span>
-                        </ActionButton>
-                        {#if unlockedCode && lastBurnTokens[unlockedCode]}
-                            <ActionButton id="burn-note-now" click={handleBurnNow}>
-                                <IconFlame />
-                                <span>{$t("save.burn")}</span>
-                            </ActionButton>
-                        {/if}
-                    </div>
-                {/if}
             {/if}
-        </div>
 
-        <div class="explainer">
-            <BulletExplain
-                title={$t("notes.bullet.purpose.title")}
-                description={$t("notes.bullet.purpose.description")}
-                icon={IconNotes}
-            />
-            <BulletExplain
-                title={$t("notes.bullet.burn.title")}
-                description={$t("notes.bullet.burn.description")}
-                icon={IconFlame}
-            />
-            <BulletExplain
-                title={$t("notes.bullet.privacy.title")}
-                description={$t("notes.bullet.privacy.description")}
-                icon={IconLock}
-            />
-        </div>
-    </main>
-</div>
+            <textarea
+                class="note-textarea"
+                bind:value={noteText}
+                placeholder="type or paste secret text here... encrypted in your browser before upload"
+                rows="6"
+            ></textarea>
+
+            <div class="controls-stack">
+                <Switcher>
+                    {#each expiryOptions as opt}
+                        <ActionButton
+                            id="expiry-{opt}"
+                            active={expiry === opt}
+                            click={() => {
+                                hapticSwitch();
+                                expiry = opt;
+                            }}
+                        >
+                            <span>{$t(`save.expiry.${opt}`)}</span>
+                        </ActionButton>
+                    {/each}
+                </Switcher>
+
+                <ButtonRow>
+                    <ActionButton
+                        id="toggle-note-burn"
+                        active={burnAfterRead}
+                        ariaPressed={burnAfterRead}
+                        click={() => {
+                            hapticSwitch();
+                            burnAfterRead = !burnAfterRead;
+                        }}
+                    >
+                        <IconFlame />
+                        <span>{$t("save.burn")}</span>
+                    </ActionButton>
+
+                    <ActionButton id="create-note" click={handleCreate}>
+                        <IconSend />
+                        <span>seal &amp; share</span>
+                    </ActionButton>
+                </ButtonRow>
+            </div>
+        {:else}
+            <div class="input-row">
+                <input
+                    class="text-field"
+                    bind:value={lookupToken}
+                    placeholder="paste CODE.KEY or drop:CODE.KEY"
+                    spellcheck="false"
+                />
+            </div>
+
+            <ButtonRow>
+                <ActionButton id="peek-note" click={handlePeek}>
+                    <IconEye />
+                    <span>peek</span>
+                </ActionButton>
+                <ActionButton id="unlock-note" click={handleUnlock}>
+                    <IconLock />
+                    <span>unlock</span>
+                </ActionButton>
+            </ButtonRow>
+
+            {#if unlockedMeta}
+                <div class="subtext">{unlockedMeta}</div>
+            {/if}
+
+            {#if unlockedText}
+                <textarea
+                    class="note-textarea"
+                    readonly
+                    value={unlockedText}
+                    rows="6"
+                ></textarea>
+                <ButtonRow>
+                    <ActionButton id="copy-note" click={copyUnlocked}>
+                        <IconCopy />
+                        <span>{$t("button.copy")}</span>
+                    </ActionButton>
+                    {#if unlockedCode && lastBurnTokens[unlockedCode]}
+                        <ActionButton id="burn-note-now" click={handleBurnNow}>
+                            <IconFlame />
+                            <span>{$t("save.burn")}</span>
+                        </ActionButton>
+                    {/if}
+                </ButtonRow>
+            {/if}
+        {/if}
+    </div>
+
+    <div class="explainer">
+        <BulletExplain
+            title={$t("notes.bullet.purpose.title")}
+            description={$t("notes.bullet.purpose.description")}
+            icon={IconNotes}
+        />
+        <BulletExplain
+            title={$t("notes.bullet.burn.title")}
+            description={$t("notes.bullet.burn.description")}
+            icon={IconFlame}
+        />
+        <BulletExplain
+            title={$t("notes.bullet.privacy.title")}
+            description={$t("notes.bullet.privacy.description")}
+            icon={IconLock}
+        />
+    </div>
+</ToolPage>
 
 <style>
-    #notes-page-container {
-        justify-content: unset;
-        padding: calc(var(--padding) * 2);
-    }
-
-    #notes-main-content {
+    .mascot-row {
         display: flex;
-        flex-direction: column;
-        align-items: center;
         justify-content: center;
-        max-width: 600px;
         width: 100%;
-        gap: calc(var(--padding) * 2);
-        margin: auto;
     }
 
     .tool-panel {
         display: flex;
         flex-direction: column;
         width: 100%;
+        min-width: 0;
         gap: 10px;
     }
 
@@ -462,12 +459,14 @@
         display: flex;
         gap: 6px;
         width: 100%;
+        min-width: 0;
         flex-wrap: wrap;
     }
 
     .text-field,
     .select-field,
     .note-textarea {
+        box-sizing: border-box;
         background-color: var(--button);
         color: var(--secondary);
         box-shadow: var(--button-box-shadow);
@@ -477,19 +476,23 @@
         font-size: 13.5px;
         font-weight: 500;
         font-family: inherit;
+        min-width: 0;
     }
 
     .text-field {
-        flex: 1;
-        min-width: 180px;
+        flex: 1 1 140px;
+        width: 100%;
+    }
+
+    .select-field {
+        flex: 0 1 auto;
+        max-width: 100%;
     }
 
     .note-textarea {
         width: 100%;
-        box-sizing: border-box;
         resize: vertical;
         min-height: 120px;
-        font-family: var(--font-mono);
         line-height: 1.5;
     }
 
@@ -500,18 +503,12 @@
         outline-offset: -1px;
     }
 
-    .controls-row {
+    .controls-stack {
         display: flex;
-        justify-content: space-between;
-        align-items: center;
+        flex-direction: column;
         gap: 6px;
-        flex-wrap: wrap;
-    }
-
-    .right-controls {
-        display: flex;
-        gap: 6px;
-        align-items: center;
+        width: 100%;
+        min-width: 0;
     }
 
     .explainer {
@@ -519,5 +516,7 @@
         flex-direction: column;
         gap: calc(var(--padding) * 1.5);
         width: 100%;
+        min-width: 0;
+        padding-top: var(--padding);
     }
 </style>

@@ -183,7 +183,7 @@
 html,
 body {
     margin: 0;
-    height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     overscroll-behavior-y: none;
 }
@@ -221,19 +221,39 @@ img {
     pointer-events: none;
 }
 
-button, .button {
+canvas,
+video,
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+button,
+.button {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
+    min-height: 36px;
     padding: 6px 13px;
     gap: 6px;
     border: none;
     border-radius: var(--border-radius);
     font-size: 14.5px;
+    line-height: 1.25;
     cursor: pointer;
     background-color: var(--button);
     color: var(--button-text);
     box-shadow: var(--button-box-shadow);
+}
+
+button :global(svg),
+.button :global(svg),
+button svg,
+.button svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
 }
 
 :focus-visible {
@@ -304,9 +324,28 @@ button[disabled] {
 }
 
 /* workaround for typing into inputs being ignored on iPadOS 15 */
-input {
+input,
+textarea {
     user-select: text;
     -webkit-user-select: text;
+}
+
+@media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+        font-size: 16px !important;
+        min-height: 44px;
+    }
+
+    button,
+    .button,
+    a.sidebar-tab,
+    a.subnav-tab,
+    a.back-button {
+        box-sizing: border-box;
+        min-height: 44px;
+    }
 }
 
 .center-column-container {
@@ -359,6 +398,7 @@ h6 {
     line-height: 1.4;
     padding: 0 var(--padding);
     white-space: pre-line;
+    overflow-wrap: anywhere;
     user-select: text;
     -webkit-user-select: text;
 }
@@ -368,6 +408,7 @@ h6 {
     line-height: 1.8;
     font-size: 14.5px;
     font-family: "IBM Plex Mono", monospace;
+    overflow-wrap: anywhere;
     user-select: text;
     -webkit-user-select: text;
 }
@@ -429,10 +470,17 @@ th {
     padding: 3px 8px;
 }
 
+pre {
+    max-width: 100%;
+    overflow-x: auto;
+    box-sizing: border-box;
+}
+
 code {
     background: var(--button-elevated);
     padding: 1px 4px;
     border-radius: 4px;
+    overflow-wrap: anywhere;
 }
 
 tr td:first-child,

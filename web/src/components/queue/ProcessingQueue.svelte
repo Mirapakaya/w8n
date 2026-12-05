@@ -161,7 +161,7 @@
     #processing-list {
         display: flex;
         flex-direction: column;
-        max-height: 65vh;
+        max-height: 65dvh;
         overflow-y: scroll;
         overflow-x: hidden;
     }

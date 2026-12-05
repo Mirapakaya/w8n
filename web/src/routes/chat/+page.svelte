@@ -21,6 +21,8 @@
     } from "@w8n/core";
 
     import Mascot from "$components/misc/Mascot.svelte";
+    import ToolPage from "$components/tools/ToolPage.svelte";
+    import ButtonRow from "$components/buttons/ButtonRow.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";
     import BulletExplain from "$components/misc/BulletExplain.svelte";
 
@@ -341,128 +343,112 @@
     />
 </svelte:head>
 
-<div id="chat-page-container" class="center-column-container">
-    <main id="chat-main-content" tabindex="-1" data-first-focus>
+<ToolPage id="chat">
+    <div class="mascot-row">
         <Mascot {mood} />
+    </div>
 
-        <div class="chat-shell">
-            <div class="room-bar">
-                <div class="room-badge">
-                    <span class="dot" class:online={connected}></span>
-                    <span>room: {roomCode || "---"}</span>
-                </div>
-                <div class="room-actions">
-                    <ActionButton id="copy-room" click={copyInviteLink}>
-                        <IconCopy />
-                        <span>invite link</span>
-                    </ActionButton>
-                    <ActionButton id="new-room" click={startNewRoom}>
-                        <IconRefresh />
-                        <span>new room</span>
-                    </ActionButton>
-                    <ActionButton id="nuke-room" click={nukeRoom}>
-                        <IconFlame />
-                        <span>wipe</span>
-                    </ActionButton>
-                </div>
-            </div>
-
-            <div class="message-list" aria-live="polite">
-                {#if messages.length === 0}
-                    <div class="empty-hint subtext">
-                        share the invite link to start chatting. messages are
-                        encrypted in your browser with the room key in the url
-                        hash.
-                    </div>
-                {/if}
-                {#each messages as msg (msg.id)}
-                    <div class="message-row" class:self={msg.self}>
-                        <span class="sender">{msg.sender}:</span>
-                        <span class="body">{msg.text}</span>
-                    </div>
-                {/each}
-            </div>
-
-            <div class="composer-row">
-                <input
-                    class="chat-input"
-                    bind:value={draft}
-                    placeholder="write a message..."
-                    maxlength="2000"
-                    onkeydown={(e) => {
-                        if (e.key === "Enter") sendMessage();
-                    }}
-                />
-                <ActionButton id="send-chat" click={sendMessage}>
-                    <IconSend />
-                    <span>send</span>
-                </ActionButton>
-            </div>
+    <div class="chat-shell">
+        <div class="room-badge">
+            <span class="dot" class:online={connected}></span>
+            <span>room: {roomCode || "---"}</span>
         </div>
 
-        <div class="explainer">
-            <BulletExplain
-                title={$t("chat.bullet.purpose.title")}
-                description={$t("chat.bullet.purpose.description")}
-                icon={IconMessages}
-            />
-            <BulletExplain
-                title={$t("chat.bullet.ephemeral.title")}
-                description={$t("chat.bullet.ephemeral.description")}
-                icon={IconFlame}
-            />
-            <BulletExplain
-                title={$t("chat.bullet.privacy.title")}
-                description={$t("chat.bullet.privacy.description")}
-                icon={IconLock}
-            />
+        <ButtonRow>
+            <ActionButton id="copy-room" click={copyInviteLink}>
+                <IconCopy />
+                <span>invite link</span>
+            </ActionButton>
+            <ActionButton id="new-room" click={startNewRoom}>
+                <IconRefresh />
+                <span>new room</span>
+            </ActionButton>
+            <ActionButton id="nuke-room" click={nukeRoom}>
+                <IconFlame />
+                <span>wipe</span>
+            </ActionButton>
+        </ButtonRow>
+
+        <div class="message-list" aria-live="polite">
+            {#if messages.length === 0}
+                <div class="empty-hint subtext">
+                    share the invite link to start chatting. messages are
+                    encrypted in your browser with the room key in the url
+                    hash.
+                </div>
+            {/if}
+            {#each messages as msg (msg.id)}
+                <div class="message-row" class:self={msg.self}>
+                    <span class="sender">{msg.sender}:</span>
+                    <span class="body">{msg.text}</span>
+                </div>
+            {/each}
         </div>
-    </main>
-</div>
+
+        <div class="composer-row">
+            <input
+                class="chat-input"
+                bind:value={draft}
+                placeholder="write a message..."
+                maxlength="2000"
+                onkeydown={(e) => {
+                    if (e.key === "Enter") sendMessage();
+                }}
+            />
+            <ActionButton id="send-chat" click={sendMessage}>
+                <IconSend />
+                <span>send</span>
+            </ActionButton>
+        </div>
+    </div>
+
+    <div class="explainer">
+        <BulletExplain
+            title={$t("chat.bullet.purpose.title")}
+            description={$t("chat.bullet.purpose.description")}
+            icon={IconMessages}
+        />
+        <BulletExplain
+            title={$t("chat.bullet.ephemeral.title")}
+            description={$t("chat.bullet.ephemeral.description")}
+            icon={IconFlame}
+        />
+        <BulletExplain
+            title={$t("chat.bullet.privacy.title")}
+            description={$t("chat.bullet.privacy.description")}
+            icon={IconLock}
+        />
+    </div>
+</ToolPage>
 
 <style>
-    #chat-page-container {
-        justify-content: unset;
-        padding: calc(var(--padding) * 2);
-    }
-
-    #chat-main-content {
+    .mascot-row {
         display: flex;
-        flex-direction: column;
-        align-items: center;
         justify-content: center;
-        max-width: 600px;
         width: 100%;
-        gap: calc(var(--padding) * 2);
-        margin: auto;
     }
 
     .chat-shell {
         display: flex;
         flex-direction: column;
         width: 100%;
+        min-width: 0;
         gap: 8px;
-    }
-
-    .room-bar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
     }
 
     .room-badge {
+        box-sizing: border-box;
         display: flex;
         align-items: center;
         gap: 8px;
-        font-family: var(--font-mono);
         font-size: 13px;
         color: var(--secondary);
         background: var(--button);
         box-shadow: var(--button-box-shadow);
-        padding: 8px 12px;
+        padding: 10px 12px;
         border-radius: var(--border-radius);
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .dot {
@@ -470,19 +456,15 @@
         height: 8px;
         border-radius: 50%;
         background: var(--gray);
+        flex-shrink: 0;
     }
 
     .dot.online {
         background: var(--green);
     }
 
-    .room-actions {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
-    }
-
     .message-list {
+        box-sizing: border-box;
         display: flex;
         flex-direction: column;
         gap: 6px;
@@ -493,6 +475,11 @@
         min-height: 180px;
         max-height: 280px;
         overflow-y: auto;
+        min-width: 0;
+    }
+
+    .empty-hint {
+        padding: 0;
     }
 
     .message-row {
@@ -500,13 +487,14 @@
         gap: 8px;
         font-size: 13.5px;
         line-height: 1.45;
-        word-break: break-word;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .message-row .sender {
-        font-family: var(--font-mono);
         color: var(--gray);
-        font-weight: 600;
+        font-weight: 500;
+        flex-shrink: 0;
     }
 
     .message-row.self .sender {
@@ -515,15 +503,21 @@
 
     .message-row .body {
         color: var(--secondary);
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .composer-row {
         display: flex;
         gap: 6px;
+        width: 100%;
+        min-width: 0;
     }
 
     .chat-input {
-        flex: 1;
+        box-sizing: border-box;
+        flex: 1 1 0;
+        min-width: 0;
         background: var(--button);
         color: var(--secondary);
         box-shadow: var(--button-box-shadow);
@@ -544,5 +538,7 @@
         flex-direction: column;
         gap: calc(var(--padding) * 1.5);
         width: 100%;
+        min-width: 0;
+        padding-top: var(--padding);
     }
 </style>

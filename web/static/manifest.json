@@ -1,17 +1,31 @@
 {
+    "id": "/",
     "name": "w8n",
     "short_name": "w8n",
+    "description": "w8n gives you quick, private tools for files, notes, chat, mail, links, calls, and conversion.",
     "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "theme_color": "#000000",
+    "background_color": "#000000",
     "icons": [
+        {
+            "src": "/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        },
         {
             "src": "/icons/android-chrome-192x192.png",
             "sizes": "192x192",
-            "type": "image/png"
+            "type": "image/png",
+            "purpose": "any"
         },
         {
             "src": "/icons/android-chrome-512x512.png",
             "sizes": "512x512",
-            "type": "image/png"
+            "type": "image/png",
+            "purpose": "any"
         },
         {
             "src": "/icons/generic.png",
@@ -62,6 +76,73 @@
             "purpose": "maskable"
         }
     ],
+    "shortcuts": [
+        {
+            "name": "share",
+            "short_name": "share",
+            "description": "encrypt and send files or text",
+            "url": "/",
+            "icons": [
+                {
+                    "src": "/icons/maskable/192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "notes",
+            "short_name": "notes",
+            "description": "create a burn-after-read note or text drop",
+            "url": "/notes",
+            "icons": [
+                {
+                    "src": "/icons/maskable/192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "chat",
+            "short_name": "chat",
+            "description": "open an encrypted live chat room",
+            "url": "/chat",
+            "icons": [
+                {
+                    "src": "/icons/maskable/192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "mail",
+            "short_name": "mail",
+            "description": "open a temporary encrypted inbox",
+            "url": "/mail",
+            "icons": [
+                {
+                    "src": "/icons/maskable/192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "convert",
+            "short_name": "convert",
+            "description": "convert files locally in your browser",
+            "url": "/convert",
+            "icons": [
+                {
+                    "src": "/icons/maskable/192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        }
+    ],
     "share_target": {
         "method": "GET",
         "action": "/",
@@ -70,8 +151,5 @@
             "text": "u",
             "url": "u"
         }
-    },
-    "theme_color": "#000000",
-    "background_color": "#000000",
-    "display": "standalone"
+    }
 }

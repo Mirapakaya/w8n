@@ -204,18 +204,15 @@
         </Switcher>
 
         <div class="right-actions">
-            <Switcher>
-                <button
-                    id="burn-button"
-                    class="button"
-                    class:active={$settings.save.burnAfterReading}
-                    aria-pressed={$settings.save.burnAfterReading}
-                    onclick={toggleBurn}
-                >
-                    <IconFlame />
-                    {$t("save.burn")}
-                </button>
-            </Switcher>
+            <ActionButton
+                id="burn"
+                active={$settings.save.burnAfterReading}
+                ariaPressed={$settings.save.burnAfterReading}
+                click={toggleBurn}
+            >
+                <IconFlame />
+                <span>{$t("save.burn")}</span>
+            </ActionButton>
 
             <ActionButton id="pick-file" click={onPickFile}>
                 <IconUpload />
@@ -235,15 +232,17 @@
     #omnibox {
         display: flex;
         flex-direction: column;
-        max-width: 640px;
         width: 100%;
+        min-width: 0;
         gap: 6px;
         position: relative;
     }
 
     #input-container {
         --input-padding: 10px;
+        box-sizing: border-box;
         display: flex;
+        min-height: 44px;
         box-shadow: 0 0 0 1.5px var(--input-border) inset;
         outline: 1.5px solid var(--input-border);
         outline-offset: -1.5px;
@@ -252,6 +251,7 @@
         gap: var(--input-padding);
         font-size: 14px;
         flex: 1;
+        min-width: 0;
     }
 
     #input-container:not(.clear-visible) :global(#clear-button) {
@@ -294,12 +294,13 @@
     }
 
     #link-area {
+        box-sizing: border-box;
         display: flex;
         width: 100%;
+        min-width: 0;
         margin: 0;
         padding: var(--input-padding) 0;
         padding-left: calc(var(--input-padding) + 28px);
-        height: 18px;
 
         align-items: center;
 
@@ -336,13 +337,16 @@
         justify-content: space-between;
         gap: 6px;
         flex-wrap: wrap;
+        min-width: 0;
     }
 
     .right-actions {
         display: flex;
         flex-direction: row;
         gap: 6px;
-        align-items: center;
+        align-items: stretch;
+        flex-wrap: wrap;
+        min-width: 0;
     }
 
     #paste-mobile-text {
@@ -352,7 +356,7 @@
     @media screen and (max-width: 535px) {
         #action-container {
             flex-direction: column;
-            gap: 5px;
+            gap: 6px;
         }
 
         .right-actions {
@@ -361,9 +365,9 @@
             flex-wrap: wrap;
         }
 
-        .right-actions :global(.switcher-parent),
         .right-actions :global(.button) {
-            flex: 1;
+            flex: 1 1 0;
+            min-width: 0;
         }
     }
 </style>

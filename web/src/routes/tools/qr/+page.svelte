@@ -5,17 +5,21 @@
     import { openFile } from "$lib/download";
     import { hapticSwitch, hapticConfirm } from "$lib/haptics";
 
-    import SettingsCategory from "$components/settings/SettingsCategory.svelte";
+    import ToolPage from "$components/tools/ToolPage.svelte";
     import Switcher from "$components/buttons/Switcher.svelte";
+    import ButtonRow from "$components/buttons/ButtonRow.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";
 
     import IconDownload from "@tabler/icons-svelte/IconDownload.svelte";
 
+    type EcLevel = "L" | "M" | "Q" | "H";
+    const ecLevels: EcLevel[] = ["L", "M", "Q", "H"];
+
     let qrInput = $state("https://w8n.pw");
-    let ecLevel: "L" | "M" | "Q" | "H" = $state("M");
+    let ecLevel: EcLevel = $state("M");
     let qrDataUrl = $state("");
 
-    const renderQr = async (value: string, level: "L" | "M" | "Q" | "H") => {
+    const renderQr = async (value: string, level: EcLevel) => {
         const text = value.trim() || "https://w8n.pw";
         try {
             qrDataUrl = await QRCode.toDataURL(text, {
@@ -46,9 +50,11 @@
     };
 </script>
 
-<SettingsCategory sectionId="qr" title={$t("tools.page.qr")}>
-    <div class="subtext">{$t("tools.qr.description")}</div>
-
+<ToolPage
+    id="qr"
+    title={$t("tools.page.qr")}
+    subtitle={$t("tools.qr.description")}
+>
     <div class="qr-stack">
         <input
             class="qr-input"
@@ -58,45 +64,52 @@
             spellcheck="false"
         />
 
-        <div class="qr-controls">
-            <Switcher description="error correction level">
-                {#each ["L", "M", "Q", "H"] as lvl}
-                    <button
-                        class="button"
-                        class:active={ecLevel === lvl}
-                        onclick={() => {
-                            hapticSwitch();
-                            ecLevel = lvl as "L" | "M" | "Q" | "H";
-                        }}
-                    >
-                        {lvl}
-                    </button>
-                {/each}
-            </Switcher>
+        <Switcher description="error correction level">
+            {#each ecLevels as lvl}
+                <ActionButton
+                    id="qr-ec-{lvl.toLowerCase()}"
+                    active={ecLevel === lvl}
+                    click={() => {
+                        hapticSwitch();
+                        ecLevel = lvl;
+                    }}
+                >
+                    <span>{lvl}</span>
+                </ActionButton>
+            {/each}
+        </Switcher>
 
+        <ButtonRow>
             <ActionButton id="download-qr" click={downloadPng}>
                 <IconDownload />
                 <span>{$t("button.download")} png</span>
             </ActionButton>
-        </div>
+        </ButtonRow>
 
         {#if qrDataUrl}
             <div class="qr-preview">
-                <img src={qrDataUrl} alt="generated qr code" width="220" height="220" />
+                <img
+                    src={qrDataUrl}
+                    alt="generated qr code"
+                    width="220"
+                    height="220"
+                />
             </div>
         {/if}
     </div>
-</SettingsCategory>
+</ToolPage>
 
 <style>
     .qr-stack {
         display: flex;
         flex-direction: column;
         gap: 10px;
+        min-width: 0;
     }
 
     .qr-input {
         width: 100%;
+        min-width: 0;
         box-sizing: border-box;
         background: var(--button);
         color: var(--secondary);
@@ -113,15 +126,8 @@
         outline-offset: -1px;
     }
 
-    .qr-controls {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
-
     .qr-preview {
+        box-sizing: border-box;
         display: flex;
         justify-content: center;
         align-items: center;
@@ -130,10 +136,13 @@
         border-radius: var(--border-radius);
         padding: 16px;
         width: fit-content;
+        max-width: 100%;
     }
 
     .qr-preview img {
         border-radius: 8px;
         display: block;
+        max-width: 100%;
+        height: auto;
     }
 </style>

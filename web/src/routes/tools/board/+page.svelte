@@ -18,8 +18,9 @@
     } from "@w8n/core";
     import { saveBoardSnapshot, loadBoardSnapshot } from "$lib/api";
 
-    import SettingsCategory from "$components/settings/SettingsCategory.svelte";
+    import ToolPage from "$components/tools/ToolPage.svelte";
     import Switcher from "$components/buttons/Switcher.svelte";
+    import ButtonRow from "$components/buttons/ButtonRow.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";
 
     import IconTrash from "@tabler/icons-svelte/IconTrash.svelte";
@@ -55,6 +56,7 @@
         { label: "blue", hex: "#268bd2" },
         { label: "white", hex: "#e5e5e5" },
     ];
+    const strokeSizes = [2, 4, 8];
 
     const drawSegment = (
         x0: number,
@@ -480,59 +482,62 @@
     };
 </script>
 
-<SettingsCategory sectionId="board" title={$t("tools.page.board")}>
-    <div class="subtext">{$t("tools.board.description")}</div>
-
+<ToolPage
+    id="board"
+    title={$t("tools.page.board")}
+    subtitle={$t("tools.board.description")}
+>
     <div class="board-stack">
-        <div class="board-toolbar">
+        <div class="board-switchers">
             <Switcher>
                 {#each colors as c}
-                    <button
-                        class="button"
-                        class:active={strokeColor === c.hex}
-                        onclick={() => {
+                    <ActionButton
+                        id="board-color-{c.label}"
+                        active={strokeColor === c.hex}
+                        click={() => {
                             hapticSwitch();
                             strokeColor = c.hex;
                         }}
                     >
-                        {c.label}
-                    </button>
+                        <span>{c.label}</span>
+                    </ActionButton>
                 {/each}
             </Switcher>
 
             <Switcher>
-                {#each [2, 4, 8] as sz}
-                    <button
-                        class="button"
-                        class:active={strokeSize === sz}
-                        onclick={() => {
+                {#each strokeSizes as sz}
+                    <ActionButton
+                        id="board-size-{sz}"
+                        active={strokeSize === sz}
+                        click={() => {
                             hapticSwitch();
                             strokeSize = sz;
                         }}
                     >
-                        {sz}px
-                    </button>
+                        <span>{sz}px</span>
+                    </ActionButton>
                 {/each}
             </Switcher>
-
-            <div class="board-actions">
-                <ActionButton id="copy-board-room" click={copyBoardLink}>
-                    <IconCopy />
-                    <span>room {roomCode}</span>
-                </ActionButton>
-                <ActionButton id="clear-board" click={clearBoard}>
-                    <IconTrash />
-                    <span>clear</span>
-                </ActionButton>
-                <ActionButton id="export-board" click={exportPng}>
-                    <IconDownload />
-                    <span>{$t("button.download")}</span>
-                </ActionButton>
-            </div>
         </div>
+
+        <ButtonRow>
+            <ActionButton id="copy-board-room" click={copyBoardLink}>
+                <IconCopy />
+                <span>room {roomCode}</span>
+            </ActionButton>
+            <ActionButton id="clear-board" click={clearBoard}>
+                <IconTrash />
+                <span>clear</span>
+            </ActionButton>
+            <ActionButton id="export-board" click={exportPng}>
+                <IconDownload />
+                <span>{$t("button.download")}</span>
+            </ActionButton>
+        </ButtonRow>
 
         <canvas
             class="board-canvas"
+            data-no-swipe="true"
             bind:this={canvas}
             width="640"
             height="360"
@@ -542,31 +547,31 @@
             onpointerleave={onPointerUp}
         ></canvas>
     </div>
-</SettingsCategory>
+</ToolPage>
 
 <style>
     .board-stack {
         display: flex;
         flex-direction: column;
         gap: 10px;
+        min-width: 0;
     }
 
-    .board-toolbar {
+    .board-switchers {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
-    }
-
-    .board-actions {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
+        min-width: 0;
     }
 
     .board-canvas {
+        box-sizing: border-box;
+        display: block;
         width: 100%;
+        max-width: 100%;
+        height: auto;
         aspect-ratio: 16 / 9;
         background: var(--button);
         box-shadow: var(--button-box-shadow);

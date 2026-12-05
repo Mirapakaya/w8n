@@ -18,11 +18,13 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
+        min-width: 0;
     }
 
     .switcher {
         display: flex;
         width: auto;
+        min-width: 0;
         flex-direction: row;
         flex-wrap: nowrap;
         scrollbar-width: none;
@@ -79,6 +81,13 @@
         height: calc(40px - var(--switcher-padding) * 2);
         border-radius: calc(var(--border-radius) - var(--switcher-padding));
         box-shadow: none;
+    }
+
+    @media (pointer: coarse) {
+        .switcher.big :global(.button) {
+            min-height: 44px;
+            height: 44px;
+        }
     }
 
     .switcher.big :global(.button:not(.active, :hover, :active)) {

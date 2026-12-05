@@ -16,7 +16,8 @@
     class="subnav-tab"
     href={path}
     class:active={isActive}
-    role="button"
+    role="tab"
+    aria-selected={isActive}
 >
     <div class="subnav-tab-left" style="--icon-color: var(--{iconColor})">
         <div class="tab-icon">
@@ -45,6 +46,7 @@
         color: var(--button-text);
         border-radius: var(--border-radius);
         overflow: hidden;
+        min-width: 0;
 
         text-decoration: none;
         text-decoration-line: none;
@@ -58,6 +60,7 @@
         align-items: center;
         gap: calc(var(--big-padding) * 1.5);
         font-weight: 500;
+        min-width: 0;
     }
 
     .tab-icon {
@@ -67,6 +70,7 @@
         padding: var(--small-padding);
         border-radius: 5px;
         background: var(--icon-color);
+        flex-shrink: 0;
     }
 
     .subnav-tab .tab-icon :global(svg) {
@@ -122,6 +126,8 @@
     .subnav-tab-text {
         font-size: 14.5px;
         line-height: 1.35;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     @media screen and (max-width: 750px) {

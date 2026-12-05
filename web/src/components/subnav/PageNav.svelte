@@ -86,9 +86,10 @@
             {/if}
         </div>
 
-        <nav
+        <div
             class="subnav-navigation"
             class:visible-mobile={isMobile && isHome}
+            role="tablist"
         >
             <slot name="navigation"></slot>
             {#if isMobile && isHome && pageSubtitle}
@@ -99,7 +100,7 @@
                     {pageSubtitle}
                 </div>
             {/if}
-        </nav>
+        </div>
     </div>
 
     {#if !isMobile || !isHome}
@@ -123,10 +124,12 @@
         --subnav-padding-small: calc(var(--subnav-padding) - var(--padding));
         display: grid;
         width: 100%;
-        grid-template-columns: var(--subnav-nav-width) 1fr;
+        min-width: 0;
+        grid-template-columns: var(--subnav-nav-width) minmax(0, 1fr);
         overflow: hidden;
         padding-left: var(--subnav-padding);
         column-gap: calc(var(--subnav-padding) / 2);
+        box-sizing: border-box;
     }
 
     .subnav-page:dir(rtl) {
@@ -137,17 +140,21 @@
     .subnav-page-content {
         display: flex;
         flex-direction: column;
-        max-width: 600px;
-        padding: calc(var(--subnav-padding) / 2);
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        padding: 0;
         overflow-y: scroll;
+        box-sizing: border-box;
+    }
+
+    .subnav-page-content.padding {
+        max-width: 600px;
+        padding: var(--subnav-padding);
     }
 
     .subnav-page-content.wide {
         max-width: 700px;
-    }
-
-    .subnav-page-content.padding {
-        padding: var(--subnav-padding);
     }
 
     .subnav-sidebar,
@@ -155,11 +162,13 @@
         display: flex;
         flex-direction: column;
         overflow-y: scroll;
+        min-width: 0;
     }
 
     .subnav-sidebar {
         width: var(--subnav-nav-width);
         padding-top: var(--subnav-padding);
+        box-sizing: border-box;
     }
 
     .subnav-sidebar.back-visible {
@@ -195,6 +204,7 @@
     .back-button {
         display: flex;
         align-items: center;
+        justify-content: center;
         color: var(--secondary);
         gap: var(--back-padding);
         padding: var(--back-padding);
@@ -242,9 +252,8 @@
         }
 
         .subnav-page-content {
-            padding: var(--padding) 0;
-            padding-top: 0;
-            max-width: unset;
+            padding: 0;
+            max-width: 100%;
         }
 
         .subnav-page-content.padding {

@@ -6,5 +6,5 @@
     "types": "index.d.ts",
     "type": "module",
     "author": "Phireox Technologies Pvt Ltd",
-    "license": "AGPL-3.0"
+    "license": "MIT"
 }

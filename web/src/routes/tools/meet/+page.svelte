@@ -18,7 +18,8 @@
     } from "@w8n/core";
     import { acquireMeetIceServers } from "$lib/api";
 
-    import SettingsCategory from "$components/settings/SettingsCategory.svelte";
+    import ToolPage from "$components/tools/ToolPage.svelte";
+    import ButtonRow from "$components/buttons/ButtonRow.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";
 
     import IconVideo from "@tabler/icons-svelte/IconVideo.svelte";
@@ -547,18 +548,21 @@
     });
 </script>
 
-<SettingsCategory sectionId="meet" title={$t("tools.page.meet")}>
-    <div class="subtext">{$t("tools.meet.description")}</div>
-
+<ToolPage
+    id="meet"
+    title={$t("tools.page.meet")}
+    subtitle={$t("tools.meet.description")}
+>
     <div class="meet-stack">
-        <div class="room-controls">
-            <input
-                class="room-input"
-                bind:value={roomCode}
-                placeholder="room code"
-                disabled={active}
-                maxlength="24"
-            />
+        <input
+            class="room-input"
+            bind:value={roomCode}
+            placeholder="room code"
+            disabled={active}
+            maxlength="24"
+        />
+
+        <ButtonRow>
             <ActionButton id="copy-meet-code" click={copyRoom}>
                 <IconCopy />
                 <span>{$t("button.copy")} code</span>
@@ -582,9 +586,9 @@
                     <span>leave</span>
                 </ActionButton>
             {/if}
-        </div>
+        </ButtonRow>
 
-        <div class="subtext">{statusText}</div>
+        <div class="subtext status-text">{statusText}</div>
 
         <div class="video-grid">
             <video
@@ -604,45 +608,56 @@
             {/each}
         </div>
     </div>
-</SettingsCategory>
+</ToolPage>
 
 <style>
     .meet-stack {
         display: flex;
         flex-direction: column;
         gap: 10px;
-    }
-
-    .room-controls {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
+        min-width: 0;
     }
 
     .room-input {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
         background: var(--button);
         color: var(--secondary);
         box-shadow: var(--button-box-shadow);
         border: none;
         border-radius: var(--border-radius);
         padding: 10px 14px;
-        font-family: var(--font-mono);
         font-size: 13px;
-        width: 140px;
+        font-weight: 500;
+    }
+
+    .room-input:focus {
+        outline: 2px solid var(--secondary);
+        outline-offset: -1px;
+    }
+
+    .status-text {
+        padding: 0;
     }
 
     .video-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
         gap: 8px;
+        width: 100%;
+        min-width: 0;
     }
 
     .video-tile {
+        box-sizing: border-box;
         width: 100%;
+        max-width: 100%;
         aspect-ratio: 16 / 9;
         background: var(--button);
         box-shadow: var(--button-box-shadow);
         border-radius: var(--border-radius);
         object-fit: cover;
+        display: block;
     }
 </style>

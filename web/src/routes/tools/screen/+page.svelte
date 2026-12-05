@@ -9,7 +9,8 @@
     import { createSecretKeyString, encryptStreamInWorker } from "@w8n/core";
     import { uploadEncryptedShareFiles } from "$lib/api";
 
-    import SettingsCategory from "$components/settings/SettingsCategory.svelte";
+    import ToolPage from "$components/tools/ToolPage.svelte";
+    import ButtonRow from "$components/buttons/ButtonRow.svelte";
     import ActionButton from "$components/buttons/ActionButton.svelte";
 
     import IconDeviceDesktop from "@tabler/icons-svelte/IconDeviceDesktop.svelte";
@@ -122,11 +123,13 @@
     });
 </script>
 
-<SettingsCategory sectionId="screen" title={$t("tools.page.screen")}>
-    <div class="subtext">{$t("tools.screen.description")}</div>
-
+<ToolPage
+    id="screen"
+    title={$t("tools.page.screen")}
+    subtitle={$t("tools.screen.description")}
+>
     <div class="screen-stack">
-        <div class="screen-controls">
+        <ButtonRow>
             {#if !recording}
                 <ActionButton id="start-screen" click={startCapture}>
                     <IconDeviceDesktop />
@@ -149,36 +152,37 @@
                     <span>{$t("button.share")}</span>
                 </ActionButton>
             {/if}
-        </div>
+        </ButtonRow>
 
-        <div class="subtext">{statusText}</div>
+        <div class="subtext status-text">{statusText}</div>
 
         {#if videoUrl}
             <!-- svelte-ignore a11y_media_has_caption -->
             <video class="screen-preview" controls src={videoUrl}></video>
         {/if}
     </div>
-</SettingsCategory>
+</ToolPage>
 
 <style>
     .screen-stack {
         display: flex;
         flex-direction: column;
         gap: 10px;
+        min-width: 0;
     }
 
-    .screen-controls {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
+    .status-text {
+        padding: 0;
     }
 
     .screen-preview {
+        box-sizing: border-box;
         width: 100%;
-        max-width: 560px;
+        max-width: 100%;
         aspect-ratio: 16 / 9;
         background: var(--button);
         box-shadow: var(--button-box-shadow);
         border-radius: var(--border-radius);
+        display: block;
     }
 </style>
